@@ -15,3 +15,5 @@
 - [ ] 2026-11-16 [prd-focusapp](998-2026-11-05-19-33-58-prd-focusapp.md) — gå gjennom middels/lave review-funn (lokale `review-*.md`) ved arkitekturen
 - [ ] 2026-11-16 [prd-focusapp](998-2026-11-05-19-33-58-prd-focusapp.md) — bygg teknisk prototype før arkitekturen; avklarer åpne spørsmål 2 og 5 i PRD-en
 - [ ] 2026-11-16 [prd-focusapp](998-2026-11-05-19-33-58-prd-focusapp.md) — neste BMAD-steg: UX (`bmad-ux`), inkl. byggnavn og én fane vs. popup
+- [ ] 2026-11-16 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — fortsett `bmad-ux`: svar på kilder, brainstorm, hva som står på spill og arbeidsmåte
+- [ ] 2026-11-16 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — avgjør om PRD-ens review-filer (git-ignorert) skal deles med gruppen
