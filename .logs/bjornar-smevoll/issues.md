@@ -14,7 +14,12 @@
 - [x] 2026-11-10 [prd-focusapp](998-2026-11-05-19-33-58-prd-focusapp.md) — fullfør PRD-en: gå gjennom beslutningsloggen, kjør reviewere, puss språket, sett status `final` (løst 2026-11-16)
 - [ ] 2026-11-16 [prd-focusapp](998-2026-11-05-19-33-58-prd-focusapp.md) — gå gjennom middels/lave review-funn (lokale `review-*.md`) ved arkitekturen
 - [ ] 2026-11-16 [prd-focusapp](998-2026-11-05-19-33-58-prd-focusapp.md) — bygg teknisk prototype før arkitekturen; avklarer åpne spørsmål 2 og 5 i PRD-en
-- [ ] 2026-11-16 [prd-focusapp](998-2026-11-05-19-33-58-prd-focusapp.md) — neste BMAD-steg: UX (`bmad-ux`), inkl. byggnavn og én fane vs. popup
+- [x] 2026-11-16 [prd-focusapp](998-2026-11-05-19-33-58-prd-focusapp.md) — neste BMAD-steg: UX (`bmad-ux`), inkl. byggnavn og én fane vs. popup (løst 2026-12-06)
 - [x ] 2026-11-16 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — fortsett `bmad-ux`: svar på kilder, brainstorm, hva som står på spill og arbeidsmåte (løst 2026-11-30, unntatt brainstorm)
 - [ ] 2026-11-16 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — avgjør om PRD-ens review-filer (git-ignorert) skal deles med gruppen
-- [ ] 2026-11-30 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — fortsett `bmad-ux`: brainstorm (byen, varselvinduet, stemningen), deretter coaching-gjennomgang av IA, byggnavn, fane eller popup og UI-språk
+- [x] 2026-11-30 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — fortsett `bmad-ux`: brainstorm (byen, varselvinduet, stemningen), deretter coaching-gjennomgang av IA, byggnavn, fane eller popup og UI-språk (løst 2026-12-06, varselvinduet gjenstår)
+- [ ] 2026-12-06 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — skriv `EXPERIENCE.md` i UX-mappa
+- [ ] 2026-12-06 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — oppdater PRD-en: seks byggtyper med navn (Brygge 360 min) og én fane (Q3, Q4)
+- [ ] 2026-12-06 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — design varselvindu, påminnelsesvindu, blokkeringsliste og innstillinger i Fjordbygda-verdenen
+- [ ] 2026-12-06 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — informer gruppen om Impeccable i repoet og nye `PRODUCT.md`/`DESIGN.md` i roten
+- [ ] 2026-12-06 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — avklar `architecture/technology.md` på `main`, som gjelder et annet prosjekt
