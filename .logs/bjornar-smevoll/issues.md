@@ -1,6 +1,6 @@
 # Åpne punkter
 
-- [ ] 2026-10-27 [product-brief-revisjon](999-2026-10-27-21-45-42-product-brief-revisjon.md) — teknisk prototype (advarselsvindu på ett blokkert nettsted) før PRD; avgjør lyd
+- [x] 2026-10-27 [product-brief-revisjon](999-2026-10-27-21-45-42-product-brief-revisjon.md) — teknisk prototype (advarselsvindu på ett blokkert nettsted) før PRD; avgjør lyd (løst 2026-12-07)
 - [ ] 2026-10-27 [product-brief-revisjon](999-2026-10-27-21-45-42-product-brief-revisjon.md) — dokumenter hvorfor planleggingsdokumentene ble fjernet i commit `3cdb256` (faglærer ba om det)
 - [x] 2026-10-27 [product-brief-revisjon](999-2026-10-27-21-45-42-product-brief-revisjon.md) — rydd `FocusApp/`: slett duplikatene `_bmad`/`.claude` (løst 2026-10-27)
 - [x] 2026-10-27 [product-brief-revisjon](999-2026-10-27-21-45-42-product-brief-revisjon.md) — avgjør om de 6 gjenværende filene i `FocusApp/.docs` skal beholdes (løst 2026-10-27: flyttet inn i `.docs`)
@@ -13,7 +13,7 @@
 - [x] 2026-11-10 [prd-focusapp](998-2026-11-05-19-33-58-prd-focusapp.md) — avklar fire hull i PRD-utkastet: lengdegrenser (FR-2), slutt på pause (FR-6), «Avbryt økt» som eneste lukking (D-2), stoppe økt tidlig (løst 2026-11-16)
 - [x] 2026-11-10 [prd-focusapp](998-2026-11-05-19-33-58-prd-focusapp.md) — fullfør PRD-en: gå gjennom beslutningsloggen, kjør reviewere, puss språket, sett status `final` (løst 2026-11-16)
 - [ ] 2026-11-16 [prd-focusapp](998-2026-11-05-19-33-58-prd-focusapp.md) — gå gjennom middels/lave review-funn (lokale `review-*.md`) ved arkitekturen
-- [ ] 2026-11-16 [prd-focusapp](998-2026-11-05-19-33-58-prd-focusapp.md) — bygg teknisk prototype før arkitekturen; avklarer åpne spørsmål 2 og 5 i PRD-en
+- [x] 2026-11-16 [prd-focusapp](998-2026-11-05-19-33-58-prd-focusapp.md) — bygg teknisk prototype før arkitekturen; avklarer åpne spørsmål 2 og 5 i PRD-en (løst 2026-12-07)
 - [x] 2026-11-16 [prd-focusapp](998-2026-11-05-19-33-58-prd-focusapp.md) — neste BMAD-steg: UX (`bmad-ux`), inkl. byggnavn og én fane vs. popup (løst 2026-12-06)
 - [x ] 2026-11-16 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — fortsett `bmad-ux`: svar på kilder, brainstorm, hva som står på spill og arbeidsmåte (løst 2026-11-30, unntatt brainstorm)
 - [ ] 2026-11-16 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — avgjør om PRD-ens review-filer (git-ignorert) skal deles med gruppen
@@ -25,5 +25,6 @@
 - [ ] 2026-12-06 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — avklar `architecture/technology.md` på `main`, som gjelder et annet prosjekt
 - [x] 2026-12-07 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — kjør Finalize i `bmad-ux` (antakelsene er bekreftet) (løst 2026-12-07)
 - [ ] 2026-12-07 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — avgjør overskriftene i `DESIGN.md`: BMAD («Brand & Style», «Layout & Spacing») eller Impeccable («Overview», «Layout»)
-- [ ] 2026-12-07 [teknisk-prototype](996-2026-12-07-19-53-25-teknisk-prototype.md) — kjør testplanen i `spike/README.md`, lagre `spike/results.json` og før svarene på spørsmål 1, 2 og 5 inn i PRD-en §8
+- [x] 2026-12-07 [teknisk-prototype](996-2026-12-07-19-53-25-teknisk-prototype.md) — kjør testplanen i `spike/README.md`, lagre `spike/results.json` og før svarene på spørsmål 1, 2 og 5 inn i PRD-en §8 (løst 2026-12-07)
 - [ ] 2026-12-07 [teknisk-prototype](996-2026-12-07-19-53-25-teknisk-prototype.md) — vurder demomodusens presisjon ut fra Chromes minimum på 30 s for alarmer (gjelder ikke ulastede utvidelser, så målingen ser bedre ut enn virkeligheten)
+- [ ] 2026-12-07 [teknisk-prototype](996-2026-12-07-19-53-25-teknisk-prototype.md) — gruppen avgjør om varselvinduet skal ha lyd (PRD §8 spørsmål 1; teknisk mulig)
