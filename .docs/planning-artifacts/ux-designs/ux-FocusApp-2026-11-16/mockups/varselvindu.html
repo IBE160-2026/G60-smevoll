@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Focus App · Varselvindu</title>
+<style>
+@font-face{font-family:"Familjen Grotesk";font-weight:500 700;font-display:swap;src:url("fonts/familjen-grotesk-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Familjen Grotesk";font-weight:500 700;font-display:swap;src:url("fonts/familjen-grotesk-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+A720-A7FF}
+
+:root{
+  --fjord-deep:#16324a; --fjord:#21506b; --fjord-light:#2f6f8f;
+  --panel:#122a3e; --panel-line:#2c5470; --panel-raised:#183650;
+  --gold:#e3b04b; --gold-hover:#ecc068; --gold-ink:#16324a;
+  --text:#eef3f6; --text-muted:#b4c8d6; --danger:#f0a090; --danger-line:#5a3a3a;
+  --display:"Familjen Grotesk",system-ui,sans-serif;
+  --ui:system-ui,"Segoe UI",Roboto,sans-serif;
+  --ease-out:cubic-bezier(.16,1,.3,1);
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font:15px/1.5 var(--ui);font-variant-numeric:tabular-nums;background:#f3f2ef;color:#1d1d1f}
+
+/* ---------- Eksempelsiden bak vinduet (står for en blokkert nettside) ---------- */
+.site{min-height:100%;display:grid;grid-template-rows:56px 1fr}
+.site-top{display:flex;align-items:center;gap:20px;padding:0 24px;background:#fff;border-bottom:1px solid #e2e0da}
+.site-logo{font:700 18px/1 var(--ui);color:#c0392b;letter-spacing:-.01em}
+.site-search{flex:1;max-width:520px;height:36px;border:1px solid #d6d3cc;border-radius:18px;padding:0 16px;display:flex;align-items:center;color:#66635c;font-size:14px}
+.site-body{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;padding:24px;max-width:1400px}
+.player{aspect-ratio:16/9;background:#1b1b1d;border-radius:12px;display:grid;place-items:center}
+.player svg{opacity:.85}
+.site h1{font:600 20px/1.3 var(--ui);margin:16px 0 6px}
+.site .meta{color:#5f5c55;font-size:14px}
+.side{display:grid;gap:12px;align-content:start}
+.side .item{display:grid;grid-template-columns:160px 1fr;gap:10px;font-size:14px;color:#3a3936}
+.side .thumb{aspect-ratio:16/9;border-radius:8px;background:#cfcac0}
+.side .item:nth-child(2n) .thumb{background:#b9c4c9}
+.side .item:nth-child(3n) .thumb{background:#d8c7b0}
+.side small{display:block;color:#66635c;margin-top:2px}
+@media (max-width:900px){.site-body{grid-template-columns:1fr}.side{display:none}}
+
+/* ---------- Focus App-laget ---------- */
+.scrim{position:fixed;inset:0;z-index:10;display:grid;grid-template-columns:minmax(0,440px);place-content:center;align-items:center;padding:16px;background:rgba(22,50,74,.95);color:var(--text)}
+.scrim[hidden]{display:none}
+.scrim ::selection{background:var(--gold);color:var(--gold-ink)}
+.scrim :focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:6px}
+
+.dialog{position:relative;width:100%;background:var(--panel);border:1px solid var(--panel-line);border-radius:12px;box-shadow:0 18px 40px -12px rgba(5,15,25,.6);padding:24px;display:grid;gap:20px;animation:arrive .5s var(--ease-out)}
+@keyframes arrive{from{transform:translateY(10px)}to{transform:none}}
+
+.close{position:absolute;top:12px;right:12px;width:36px;height:36px;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:var(--text-muted);cursor:pointer}
+.close:hover{background:var(--panel-raised);color:var(--text)}
+
+.head{display:grid;grid-template-columns:112px 1fr;gap:16px;align-items:center;padding-right:28px}
+.vignette{width:112px;height:104px;display:block}
+.dialog h2{font:700 26px/1.15 var(--display);letter-spacing:-.01em;outline:none}
+/* Overskriften får fokus fra skriptet for at en refleks-Enter ikke skal treffe en knapp; den er ikke interaktiv og får ingen ring. */
+.dialog h2:focus{outline:none}
+#body{display:grid;gap:16px}
+.line{color:var(--text-muted);margin-top:6px}
+.line,.stake strong,.note{text-wrap:pretty}
+
+.count{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center;padding-top:20px;border-top:1px solid var(--panel-line)}
+.dial{position:relative;width:104px;height:104px}
+.dial svg{position:absolute;inset:0}
+.dial .track{stroke:var(--panel-line)}
+.dial .drain{stroke:var(--danger);transition:stroke-dashoffset 1s linear}
+.num{position:absolute;inset:0;display:grid;place-items:center;font:700 52px/1 var(--display);letter-spacing:-.02em;color:var(--danger)}
+.num.pulse{animation:pulse 1s var(--ease-out)}
+@keyframes pulse{0%{opacity:.4}100%{opacity:1}}
+.stake{display:grid;gap:4px}
+.stake strong{color:var(--gold);font-weight:600}
+.stake span{color:var(--text-muted);font-size:14px}
+
+.actions{display:flex;flex-direction:column;gap:10px}
+.btn{font:600 16px/1.2 var(--ui);border-radius:10px;padding:14px 18px;border:1px solid transparent;cursor:pointer;text-align:center;transition:background .2s,border-color .2s,transform .1s}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:var(--gold);color:var(--gold-ink);font-size:17px;padding:16px 18px}
+.btn-primary:hover{background:var(--gold-hover)}
+.btn-primary .sub{display:block;font-size:13px;font-weight:500;margin-top:3px;opacity:.85}
+.btn-secondary{background:transparent;color:var(--text);border-color:var(--panel-line)}
+.btn-secondary:hover{border-color:var(--text-muted);background:var(--panel-raised)}
+.btn-quiet{justify-self:start;background:transparent;color:var(--text-muted);border-color:var(--panel-line);padding:10px 16px;font-size:15px}
+.btn-quiet:hover{color:var(--text);border-color:var(--text-muted)}
+.note{font-size:14px;color:var(--text-muted)}
+
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Prototypevelger (kun i skissen) */
+.proto{position:fixed;right:16px;bottom:16px;z-index:20;display:flex;align-items:center;gap:8px;background:#0c1e2c;border:1px dashed var(--panel-line);border-radius:10px;padding:8px 10px;font:13px var(--ui);color:var(--text-muted)}
+.proto select,.proto button{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--panel-line);border-radius:6px;padding:4px 8px;cursor:pointer}
+
+@media (max-width:480px){
+  .dialog{padding:20px;gap:16px}
+  .head{grid-template-columns:80px 1fr;gap:12px}
+  .vignette{width:80px;height:74px}
+  .dialog h2{font-size:22px}
+  .dial{width:88px;height:88px}.num{font-size:44px}
+  .proto{left:16px;justify-content:space-between}
+}
+@media (prefers-reduced-motion:reduce){
+  .dialog,.num.pulse{animation:none}
+  .dial .drain{transition:none}
+}
+</style>
+</head>
+<body>
+
+<!-- Eksempelside: står for en hvilken som helst blokkert nettside -->
+<div class="site" aria-hidden="true" inert>
+  <header class="site-top"><span class="site-logo">videoside</span><span class="site-search">Søk</span></header>
+  <div class="site-body">
+    <div>
+      <div class="player"><svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="31" fill="none" stroke="#fff" stroke-width="2"/><polygon points="26,20 46,32 26,44" fill="#fff"/></svg></div>
+      <h1>Ti ting du ikke visste om fjorder</h1>
+      <p class="meta">Eksempelkanal · 1,2 mill. visninger</p>
+    </div>
+    <div class="side">
+      <div class="item"><span class="thumb"></span><span>Bygg en båt på en helg<small>Eksempelkanal</small></span></div>
+      <div class="item"><span class="thumb"></span><span>Fjellturen som gikk galt<small>Eksempelkanal</small></span></div>
+      <div class="item"><span class="thumb"></span><span>Slik bakes lefse<small>Eksempelkanal</small></span></div>
+      <div class="item"><span class="thumb"></span><span>Nordlys over Lofoten<small>Eksempelkanal</small></span></div>
+    </div>
+  </div>
+</div>
+
+<div class="scrim" id="scrim">
+  <section class="dialog" id="dialog" role="alertdialog" aria-modal="true" aria-labelledby="title" aria-describedby="line">
+    <button class="close" id="close" type="button">
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </button>
+    <div class="head">
+      <svg class="vignette" id="vignette" viewBox="-54 -64 108 92" aria-hidden="true"></svg>
+      <div>
+        <h2 id="title" tabindex="-1"></h2>
+        <p class="line" id="line"></p>
+      </div>
+    </div>
+    <div id="body"></div>
+    <p class="sr" id="announce" aria-live="assertive"></p>
+  </section>
+</div>
+
+<label class="proto">Prototype-tilstand
+  <select id="proto-state">
+    <option value="countdown">Nedtelling</option>
+    <option value="aborted">Etter avbrudd</option>
+    <option value="reminder">Påminnelse</option>
+  </select>
+  <button type="button" id="replay">Vis på nytt</button>
+</label>
+
+<script>
+/* Eksempeldata: naustet under bygging, 85 av 120 min, økta gir 25 min. */
+const BUILD={name:"Naust",def:"naustet",mins:120,progress:85,session:25,site:"videoside.no"};
+
+/* ---------- Tegning (samme former som hovedvisningen) ---------- */
+const P=(x,y,z)=>[(x-y)*0.82,(x+y)*0.47-z];
+const pts=a=>a.map(p=>P(...p).map(n=>n.toFixed(1)).join(",")).join(" ");
+const poly=(a,fill,extra="")=>`<polygon points="${pts(a)}" fill="${fill}" ${extra}/>`;
+const GHOST=`stroke="#e9e2cf" stroke-width="1.5" stroke-dasharray="5 5" opacity=".7"`;
+function win(k,u,v,w,h,c){return poly([[k,u,v],[k,u+w,v],[k,u+w,v+h],[k,u,v+h]],c);}
+function naust(ghost){
+  const w=48,d=26,h=16,rh=13,ov=3,eZ=h-ov*(rh/(d/2)),top=h+rh, f=c=>ghost?"none":c, g=ghost?GHOST:"";
+  let s=poly([[-w/2-ov,0,top],[w/2+ov,0,top],[w/2+ov,-d/2-ov,eZ],[-w/2-ov,-d/2-ov,eZ]],f("#2b2827"),g);
+  s+=poly([[-w/2,d/2,0],[w/2,d/2,0],[w/2,d/2,h],[-w/2,d/2,h]],f("#8e2d22"),g);
+  s+=poly([[w/2,-d/2,0],[w/2,d/2,0],[w/2,d/2,h],[w/2,0,top],[w/2,-d/2,h]],f("#b23a2c"),g);
+  s+=poly([[-w/2-ov,0,top],[w/2+ov,0,top],[w/2+ov,d/2+ov,eZ],[-w/2-ov,d/2+ov,eZ]],f("#3a3634"),g);
+  if(!ghost){s+=win(24,-8,0,16,17,"#f4f1ea");s+=win(24,-6.5,0,13,15,"#5c241b");}
+  return s;
+}
+function scaffold(frac){
+  const W=26,D=15,H=29, top=H*Math.min(1,frac+0.15); let s="";
+  const ln=(a,b)=>s+=`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}"/>`;
+  [[-W,D],[W,D],[W,-D]].forEach(([x,y])=>ln(P(x,y,0),P(x,y,top)));
+  for(let z=10;z<top;z+=10)[[[-W,D],[W,D]],[[W,D],[W,-D]]].forEach(([p,q])=>ln(P(p[0],p[1],z),P(q[0],q[1],z)));
+  return `<g stroke="#d8cfb8" stroke-width="1.4" stroke-linecap="round">${s}</g>`;
+}
+function tile(){ // strandflis, løftet som på øya
+  const R=50,SQ=0.56,T=12, top=Array.from({length:6},(_,i)=>{const a=Math.PI/3*i;return [R*Math.cos(a),R*Math.sin(a)*SQ];});
+  const p=a=>a.map(q=>q.map(n=>n.toFixed(1)).join(",")).join(" ");
+  const side=[top[0],top[1],top[2],top[3],[top[3][0],top[3][1]+T],[top[2][0],top[2][1]+T],[top[1][0],top[1][1]+T],[top[0][0],top[0][1]+T]];
+  return `<ellipse cx="0" cy="${T+8}" rx="${R}" ry="${R*0.5}" fill="#0c2233" opacity=".35"/><polygon points="${p(side)}" fill="#b9ae92"/><polygon points="${p(top)}" fill="#e9e2cf" stroke="#cfc6ad" stroke-width="1.2"/>`;
+}
+function vignette(frac){
+  // Bygget er 48+ høyt i lokale koordinater; klipp den bygde delen nøyaktig til fremdriften.
+  const yTop=-44, yBot=14, cut=yTop+(1-frac)*(yBot-yTop);
+  return tile()+`<g transform="translate(0,-4) scale(1.15)"><defs><clipPath id="built"><rect x="-60" y="${cut.toFixed(1)}" width="120" height="${(yBot-cut+10).toFixed(1)}"/></clipPath></defs>${naust(true)}<g clip-path="url(#built)">${naust(false)}</g>${frac<1?scaffold(frac):""}</g>`;
+}
+
+/* ---------- Tilstander ---------- */
+const $=id=>document.getElementById(id);
+let timer=null, left=10;
+const C=2*Math.PI*46;
+
+function dial(){
+  return `<div class="count">
+    <div class="dial" role="timer" aria-label="Sekunder igjen">
+      <svg viewBox="0 0 104 104" aria-hidden="true"><circle class="track" cx="52" cy="52" r="46" fill="none" stroke-width="4"/><circle class="drain" id="drain" cx="52" cy="52" r="46" fill="none" stroke-width="4" stroke-linecap="butt" stroke-dasharray="${C.toFixed(2)}" stroke-dashoffset="0" transform="rotate(-90 52 52) scale(1 1)"/></svg>
+      <span class="num" id="num">10</span>
+    </div>
+    <div class="stake"><strong>+${BUILD.session} min til ${BUILD.def} hvis du går tilbake</strong><span>${BUILD.site} er på blokkeringslista.</span></div>
+  </div>
+  <button class="btn btn-quiet" id="abort" type="button">Avbryt økt</button>`;
+}
+
+function setState(name){
+  clearInterval(timer); timer=null;
+  $("scrim").hidden=false;
+  const close=$("close");
+  if(name==="countdown"){
+    $("title").textContent="Økta di pågår";
+    $("line").textContent="Forlat siden innen 10 sekunder, ellers avbrytes økta.";
+    $("vignette").innerHTML=vignette(BUILD.progress/BUILD.mins);
+    $("body").innerHTML=dial();
+    close.setAttribute("aria-label","Lukk og avbryt økta"); close.title="Lukk og avbryt økta";
+    close.onclick=()=>setState("aborted");
+    $("abort").onclick=()=>setState("aborted");
+    startCountdown();
+  } else if(name==="aborted"){
+    $("title").textContent="Økta ble avbrutt";
+    $("line").textContent="Vil du starte en ny?";
+    $("vignette").innerHTML=vignette(BUILD.progress/BUILD.mins);
+    $("body").innerHTML=`<p class="note">${cap(BUILD.def)} står som før, med ${BUILD.progress} av ${BUILD.mins} min.</p>
+      <div class="actions"><button class="btn btn-primary" id="again" type="button">Start ny økt<span class="sub">+${BUILD.session} min til ${BUILD.def}</span></button><button class="btn btn-secondary" id="no" type="button">Nei takk</button></div>`;
+    close.setAttribute("aria-label","Lukk"); close.title="Lukk";
+    close.onclick=dismiss; $("no").onclick=dismiss;
+    $("again").onclick=()=>setState("countdown"); // fortsatt på en blokkert side: ny nedtelling
+    $("announce").textContent="Økta ble avbrutt.";
+  } else {
+    const after=BUILD.progress+BUILD.session;
+    $("title").textContent="Økta er ferdig";
+    $("line").textContent=`${cap(BUILD.def)} fikk ${BUILD.session} min og står på ${after} av ${BUILD.mins} min. Velg ny økt eller pause.`;
+    $("vignette").innerHTML=vignette(after/BUILD.mins);
+    $("body").innerHTML=`<p class="note">Du mister ingenting ved å bli her. Påminnelsen kommer på blokkerte sider til du har valgt.</p>
+      <div class="actions"><button class="btn btn-primary" id="new" type="button">Ny økt<span class="sub">+${BUILD.session} min til ${BUILD.def}</span></button><button class="btn btn-secondary" id="pause" type="button">Ta pause · 5 min</button></div>`;
+    close.setAttribute("aria-label","Lukk"); close.title="Lukk";
+    close.onclick=dismiss; $("pause").onclick=dismiss;
+    $("new").onclick=()=>setState("countdown"); // ny økt på en blokkert side blir varselvinduet
+  }
+  $("dialog").dataset.state=name;
+  $("title").focus(); // fokus på overskriften, ikke på en knapp: en refleks-Enter gjør ingenting
+}
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+
+function startCountdown(){
+  left=10; tick(true);
+  timer=setInterval(()=>{left--; tick(false); if(left<=0){clearInterval(timer); setTimeout(()=>setState("aborted"),600);}},1000);
+}
+function tick(first){
+  const num=$("num"), drain=$("drain"); if(!num) return;
+  num.textContent=left;
+  num.classList.remove("pulse"); void num.offsetWidth; num.classList.add("pulse"); // én myk puls per sekund
+  // Ringen tømmes med klokka: ved 10 er den full, ved 0 tom. Med redusert bevegelse står ringen full og bare tallet endres.
+  if(!matchMedia("(prefers-reduced-motion: reduce)").matches) drain.style.strokeDashoffset=(-(10-left)/10*C).toFixed(2);
+  if(left===10||left===5) $("announce").textContent=`${left} sekunder igjen.`;
+}
+function dismiss(){ clearInterval(timer); $("scrim").hidden=true; }
+
+/* Esc: ignoreres under nedtellingen (lukking avbryter økta); lukker ellers. Fokus holdes i vinduet. */
+document.addEventListener("keydown",e=>{
+  if($("scrim").hidden) return;
+  if(e.key==="Escape"){ if($("dialog").dataset.state!=="countdown") dismiss(); e.preventDefault(); }
+  if(e.key==="Tab"){
+    const f=[...$("dialog").querySelectorAll("button,[tabindex='-1']")].filter(x=>x.offsetParent!==null);
+    const first=f.find(x=>x.tagName==="BUTTON"), last=f[f.length-1];
+    if(e.shiftKey&&document.activeElement===first){last.focus();e.preventDefault();}
+    else if(!e.shiftKey&&document.activeElement===last){first.focus();e.preventDefault();}
+  }
+});
+
+const sel=$("proto-state");
+const initial=new URLSearchParams(location.search).get("state")||location.hash.slice(1)||"countdown";
+sel.value=["countdown","aborted","reminder"].includes(initial)?initial:"countdown";
+setState(sel.value);
+sel.addEventListener("change",()=>setState(sel.value));
+$("replay").addEventListener("click",()=>setState(sel.value));
+</script>
+</body>
+</html>

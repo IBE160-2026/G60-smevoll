@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-06T22:11:51.623Z",
+  "generatedAt": "2026-12-07T17:53:53.233711Z",
   "title": "Design System: Focus App",
   "extensions": {
     "colorMeta": {
@@ -182,7 +182,8 @@
           "#dd9b8e",
           "#f4c4ba",
           "#ffe7e0"
-        ]
+        ],
+        "purpose": "Countdown colour: «Stopp økt» and the warning window's countdown figure and ring only."
       },
       "danger-line": {
         "role": "neutral",
@@ -197,6 +198,21 @@
           "#c5a5a4",
           "#e2cbca",
           "#f9eaea"
+        ]
+      },
+      "scrim": {
+        "role": "neutral",
+        "displayName": "Fjord Scrim",
+        "canonical": "rgba(22,50,74,.95)",
+        "tonalRamp": [
+          "#050c13",
+          "#182837",
+          "#2e485f",
+          "#4c6984",
+          "#6e8da9",
+          "#97b1ca",
+          "#c1d4e5",
+          "#e4f0fb"
         ]
       },
       "grass": {
@@ -428,11 +444,11 @@
     "typographyMeta": {
       "figure": {
         "displayName": "Figure",
-        "purpose": "The one big tabular number in the HUD: minutes or countdown."
+        "purpose": "The one big tabular number: HUD minutes or countdown, and the warning window's seconds countdown in Soft Coral."
       },
       "headline": {
         "displayName": "Headline",
-        "purpose": "HUD state heading."
+        "purpose": "HUD state heading and the warning/reminder dialog heading (22px under 480px)."
       },
       "title": {
         "displayName": "Title",
@@ -455,7 +471,7 @@
       {
         "name": "hud-lift",
         "value": "0 18px 40px -12px rgba(5,15,25,.6)",
-        "purpose": "HUD panel only, lifting it off the water."
+        "purpose": "HUD panel and the warning/reminder dialog only."
       },
       {
         "name": "tile-lift",
@@ -488,6 +504,21 @@
         "name": "reduced-motion",
         "value": "transition: none",
         "purpose": "Lift and ring transitions removed under prefers-reduced-motion."
+      },
+      {
+        "name": "dialog-arrive",
+        "value": "translateY(10px) to none, .5s ease-out",
+        "purpose": "Warning/reminder dialog arriving; removed under reduced motion."
+      },
+      {
+        "name": "countdown-drain",
+        "value": "stroke-dashoffset 1s linear",
+        "purpose": "Soft Coral ring draining clockwise from 12 o'clock, one step per second; ring stays full under reduced motion."
+      },
+      {
+        "name": "countdown-pulse",
+        "value": "opacity .4 to 1, 1s ease-out, once per second",
+        "purpose": "Soft pulse on the countdown figure; removed under reduced motion."
       }
     ],
     "breakpoints": [
@@ -498,6 +529,10 @@
       {
         "name": "narrow",
         "value": "620px"
+      },
+      {
+        "name": "dialog-narrow",
+        "value": "480px"
       }
     ],
     "focusRing": "outline: 2px solid #e3b04b; outline-offset: 3px; border-radius: 6px",
@@ -532,6 +567,32 @@
         "minutes": 360,
         "placement": "shore, reaching into a reserved shallow-water tile; drawn after all tiles"
       }
+    ],
+    "visualWorld": "Fjordbygda",
+    "contrast": {
+      "onPanel": {
+        "text": "13.2:1",
+        "text-muted": "8.5:1",
+        "gold": "7.4:1",
+        "danger": "7.1:1"
+      },
+      "gold-ink-on-gold": "6.7:1",
+      "targets": "WCAG AA: 4.5:1 text, 3:1 large text, focus and UI",
+      "overlays": "Over third-party pages, rely on the 95% scrim and an opaque panel."
+    },
+    "referenceRenderings": {
+      "base": ".docs/planning-artifacts/ux-designs/ux-FocusApp-2026-11-16",
+      "files": {
+        "mockups/hovedvisning.html": "Byen",
+        "mockups/varselvindu.html": "Varselvindu, Påminnelse"
+      },
+      "precedence": "DESIGN.md wins on conflict."
+    },
+    "pendingSurfaces": [
+      "Blokkeringsliste",
+      "Innstillinger",
+      "corner timer",
+      "full-screen timer"
     ]
   },
   "components": [
@@ -558,6 +619,14 @@
       "description": "Small neutral-coral action to stop a running session; never alarming.",
       "html": "<button class=\"ds-btn-stop\">Stopp økt</button>",
       "css": ".ds-btn-stop{font-family:system-ui,\"Segoe UI\",Roboto,sans-serif;font-weight:600;font-size:15px;line-height:1.2;background:transparent;color:#f0a090;border:1px solid #5a3a3a;border-radius:10px;padding:10px 16px;cursor:pointer;transition:border-color .2s}.ds-btn-stop:hover{border-color:#f0a090}.ds-btn-stop:focus-visible{outline:2px solid #e3b04b;outline-offset:3px;border-radius:6px;}"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "Small hairline step-back action («Avbryt økt»); left-aligned, never full width.",
+      "html": "<button class=\"ds-btn-quiet\">Avbryt økt</button>",
+      "css": ".ds-btn-quiet{font-family:system-ui,\"Segoe UI\",Roboto,sans-serif;font-weight:600;font-size:15px;line-height:1.2;background:transparent;color:#b4c8d6;border:1px solid #2c5470;border-radius:10px;padding:10px 16px;cursor:pointer;transition:color .2s,border-color .2s,transform .1s}.ds-btn-quiet:hover{color:#eef3f6;border-color:#b4c8d6}.ds-btn-quiet:active{transform:translateY(1px)}.ds-btn-quiet:focus-visible{outline:2px solid #e3b04b;outline-offset:3px;border-radius:6px;}"
     },
     {
       "name": "Top Bar Navigation",
@@ -598,6 +667,14 @@
       "description": "Small plate summarising the island in counts and focus minutes.",
       "html": "<p class=\"ds-summary\"><strong>4 bygg</strong> på øya · 745 fokusminutter</p>",
       "css": ".ds-summary{font-family:system-ui,\"Segoe UI\",Roboto,sans-serif;margin:0;display:inline-block;background:#122a3e;border:1px solid #2c5470;border-radius:10px;padding:10px 16px;color:#b4c8d6;font-size:14px;font-variant-numeric:tabular-nums}.ds-summary strong{color:#eef3f6}"
+    },
+    {
+      "name": "Warning Dialog",
+      "kind": "custom",
+      "refersTo": "dialog",
+      "description": "Calm interruption over a blocked page: 95% fjord scrim, one opaque 440px panel, Soft Coral countdown ring, gold stake line, quiet abort.",
+      "html": "<div class=\"ds-scrim\"><section class=\"ds-dialog\" role=\"alertdialog\" aria-labelledby=\"ds-dt\"><button class=\"ds-close\" aria-label=\"Lukk og avbryt økta\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M3 3l10 10M13 3L3 13\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"/></svg></button><div class=\"ds-head\"><span class=\"ds-vig\"></span><div><h2 id=\"ds-dt\">Økta di pågår</h2><p class=\"ds-line\">Forlat siden innen 10 sekunder, ellers avbrytes økta.</p></div></div><div class=\"ds-count\"><div class=\"ds-dial\"><svg viewBox=\"0 0 104 104\" aria-hidden=\"true\"><circle cx=\"52\" cy=\"52\" r=\"46\" fill=\"none\" stroke=\"#2c5470\" stroke-width=\"4\"/><circle cx=\"52\" cy=\"52\" r=\"46\" pathLength=\"100\" fill=\"none\" stroke=\"#f0a090\" stroke-width=\"4\" stroke-dasharray=\"100\" stroke-dashoffset=\"-30\" transform=\"rotate(-90 52 52)\"/></svg><span class=\"ds-num\">7</span></div><div class=\"ds-stake\"><strong>+25 min til naustet hvis du går tilbake</strong><span>videoside.no er på blokkeringslista.</span></div></div><button class=\"ds-quiet\">Avbryt økt</button></section></div>",
+      "css": ".ds-scrim{font-family:system-ui,\"Segoe UI\",Roboto,sans-serif;font-size:15px;line-height:1.5;font-variant-numeric:tabular-nums;background:rgba(22,50,74,.95);padding:16px;display:grid;place-content:center;grid-template-columns:minmax(0,440px);color:#eef3f6}.ds-dialog{position:relative;background:#122a3e;border:1px solid #2c5470;border-radius:12px;box-shadow:0 18px 40px -12px rgba(5,15,25,.6);padding:24px;display:grid;gap:20px}.ds-close{position:absolute;top:12px;right:12px;width:36px;height:36px;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:#b4c8d6;cursor:pointer}.ds-close:hover{background:#183650;color:#eef3f6}.ds-close:focus-visible,.ds-quiet:focus-visible{outline:2px solid #e3b04b;outline-offset:3px;border-radius:6px;}.ds-head{display:grid;grid-template-columns:112px 1fr;gap:16px;align-items:center;padding-right:28px}.ds-vig{width:112px;height:104px;background:#21506b;border-radius:8px}.ds-dialog h2{margin:0;font:700 26px/1.15 \"Familjen Grotesk\",system-ui,sans-serif;letter-spacing:-.01em}.ds-line{margin:6px 0 0;color:#b4c8d6}.ds-count{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center;padding-top:20px;border-top:1px solid #2c5470}.ds-dial{position:relative;width:104px;height:104px}.ds-dial svg{position:absolute;inset:0}.ds-num{position:absolute;inset:0;display:grid;place-items:center;font:700 52px/1 \"Familjen Grotesk\",system-ui,sans-serif;letter-spacing:-.02em;color:#f0a090}.ds-stake{display:grid;gap:4px}.ds-stake strong{color:#e3b04b;font-weight:600}.ds-stake span{color:#b4c8d6;font-size:14px}.ds-quiet{justify-self:start;font:600 15px/1.2 system-ui,sans-serif;background:transparent;color:#b4c8d6;border:1px solid #2c5470;border-radius:10px;padding:10px 16px;cursor:pointer}.ds-quiet:hover{color:#eef3f6;border-color:#b4c8d6}"
     }
   ],
   "narrative": {
@@ -649,10 +726,11 @@
     "donts": [
       "Don't add currencies, coins, glitter, confetti, bursts or any reward effect; a finished building gets one gold outline and its place on the island.",
       "Don't use backdrop blur or translucent glass on panels.",
-      "Don't put a big ring timer at the centre of the screen; the ring belongs to the building under construction.",
+      "Don't put a big ring timer at the centre of the screen; the ring belongs to the building under construction. The one named exception is the warning window's countdown ring (Soft Coral, 4px over a Hairline track, 104px, 88px on narrow screens, draining clockwise from 12 o'clock; full and static under reduced motion).",
       "Don't use gold as decoration or to celebrate; if nothing is live, nothing is gold.",
       "Don't let a land tile cover the Brygge; its water tile stays water.",
       "Don't add gradients or outlines to buildings; shading is by flat face tone only."
-    ]
+    ],
+    "visualWorld": "Fjordbygda"
   }
 }
