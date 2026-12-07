@@ -99,7 +99,7 @@ States of **Byen**. The anchors refer to the prototype (`mockups/hovedvisning.ht
 | Building finished | `#finished` | «Bygg ferdig, velg neste», carry-over line | «Ny økt» | This is «Choice waiting» plus the picker: «Ta pause · N min» (secondary) is offered, and the reminder window is active. One gold outline around the new building |
 | Several buildings finished | — | «2 bygg står ferdig: stabbur og stabbur», then the carry-over line | «Ny økt» | As «Building finished»; every building finished since the last visit gets the gold outline (FR-15) |
 | Break | `#break` | «Pause», countdown, «Ingenting er blokkert nå. Når pausen er over, starter du neste økt selv.» | «Start økt nå» | Ends with the sound if it is on; nothing starts by itself. When it ends, Byen goes to Idle (with the picker if the pick is open) |
-| Demo mode | `#demo` | As the other states, on the demo city | As the underlying state | «Demomodus» badge in the top bar |
+| Demo mode | `#demo` | As the other states, on the demo city | As the underlying state | «Demomodus · 1 sek = 1 min» badge in the top bar |
 
 Other states:
 
@@ -195,7 +195,7 @@ Edge: if her first session is stopped or aborted, the island and the empty Stabb
 3. They turn on demo mode. The «Demomodus · 1 sek = 1 min» badge appears in the top bar, and Byen shows the demo city.
 4. They start a session. It takes 25 seconds. On the way they open youtube.com and see the warning window, whose countdown still runs in real time (FR-20).
 5. **Climax:** After a few sessions, the stabbur is finished and stands on the island with its gold outline. A building took about a minute.
-6. They choose «Ta pause · 5 min», which takes 5 seconds in demo mode, so that no choice is waiting (FR-19).
+6. They choose «Ta pause · 5 min», which takes 5 seconds in demo mode, and wait for the break to end, because the switch is locked during a choice and during a break (FR-19).
 7. They turn demo mode off. The real city and streak come back unchanged (FR-21).
 
 Failure: if they try to turn demo mode off during a session, a break or a waiting choice, the switch is disabled with the reason shown next to it.
@@ -203,4 +203,4 @@ Failure: if they try to turn demo mode off during a session, a break or a waitin
 ## Open Items
 
 - Blokkeringsliste, Innstillinger, the corner timer and the full-screen timer have no mock; they will be built from this file and `DESIGN.md` (a spine-only choice, logged).
-- Whether the warning window plays a sound is still open (PRD §8, question 1). The spike showed it is technically possible; the choice is the group's.
+- ~~Whether the warning window plays a sound~~ Decided 2026-12-07: it does, behind its own switch in Innstillinger («Lyd når varselvinduet vises»), off by default (PRD §8, question 1; architecture AD-12).

@@ -8,6 +8,7 @@ scope: 'Focus App v1: the whole Chrome MV3 extension (PRD FR-1 to FR-22, NFR-1 t
 status: final
 created: '2026-12-07'
 updated: '2026-12-07'
+amended: '2026-12-07 (epics A–F, see Amendments)'
 binds: [FR-1, FR-2, FR-3, FR-4, FR-5, FR-6, FR-7, FR-8, FR-9, FR-10, FR-11, FR-12, FR-13, FR-14, FR-15, FR-16, FR-17, FR-18, FR-19, FR-20, FR-21, FR-22, NFR-1, NFR-2, NFR-3, NFR-4, NFR-5, NFR-6, NFR-7, NFR-8]
 sources:
   - ../../prds/prd-FocusApp-2026-11-05/prd.md
@@ -99,7 +100,7 @@ flowchart LR
   - A tick runs these steps in this order:
     1. **Gap.** If `phase` is `running` and `now − lastSeen > 45 000`, move `session.endsAt` forward by the gap and set `session.resumed = true`. If a warning exists, clear it and emit `hideAll` and `checkActiveTab`, so the session pauses instead of aborting (FR-7) and a blocklisted active tab gets a fresh countdown.
     2. **Last seen.** Set `lastSeen = now`, in every phase.
-    3. **Warning.** If a warning exists and `now ≥ warning.deadline`, abort the session.
+    3. **Warning.** If a warning exists and `now ≥ warning.deadline`, abort the session, unless `running` and `session.endsAt ≤ warning.deadline`: then the session ended first, so step 4 completes it (FR-11).
     4. **Completion.** If `running` and `now ≥ session.endsAt`, complete the session (AD-13). If `break` and `now ≥ breakEndsAt`, go to `idle`. Breaks are never moved by a gap (FR-6).
   - Demo scaling is `unitMs(demo)` in `core/time.js` (1 000 or 60 000 ms per minute). The warning countdown is always 10 000 ms of real time (FR-20). In demo mode, a Chrome close shorter than 45 s is not detected as a gap; this is accepted.
   - The end sound plays only if the completion is detected within 45 s of the end time (AD-12).
@@ -167,7 +168,7 @@ flowchart LR
 - **Rule:**
   - `overlay/overlay.js` has four modes: `cornerTimer`, `warning`, `aborted` and `reminder`. At most one is visible, and a new `show*` replaces the current mode.
   - It reaches a page only through the `overlay` effect (AD-19), which runs `chrome.scripting.executeScript({ files: ['overlay/overlay.js'], injectImmediately: true })` on the top frame and then sends the command. There is no manifest `content_scripts` entry.
-  - Injection failures, for example on `chrome://` pages, the Web Store or the PDF viewer, are caught and ignored.
+  - Injection failures, for example on `chrome://` pages, the Web Store or the PDF viewer, are caught and ignored. Known limitation: the warning state is still set there, so a blocklisted host on such a page aborts after 10 s unless the user leaves.
   - The overlay guards against double injection with a flag in its own isolated world. It removes itself when `chrome.runtime.id` is undefined, which happens after the extension is reloaded.
 
 | Phase | Active tab on the blocklist | Other active tab |
@@ -286,10 +287,10 @@ flowchart LR
 |---|---|
 | `overlay { tabId, command }` | inject `overlay.js`, await it, then send `command` |
 | `hide { tabId }` | send `hide` to one tab |
-| `hideAll` | send `hide` to every tab (errors ignored). Emitted when `phase` leaves `running` or `choice` |
+| `hideAll { exceptTabId? }` | send `hide` to every tab except `exceptTabId` (errors ignored). Emitted when `phase` leaves `running` or `choice`, including `running` → `choice`. When a warning is on screen, `exceptTabId` is the warned tab, and an `overlay` effect follows for it, so the window changes mode in place |
 | `checkActiveTab` | find the active tab (AD-18) and enqueue `pageShown` via `recheck`. Emitted when `phase` enters `running` or `choice`, at `startup`, and after a gap |
 | `playSound { sound }` | play it in the offscreen document |
-| `openFullscreen` | find the window by its URL and focus it, or create it (`windows.create`, `type: 'popup'`) |
+| `openFullscreen` | find the window by its URL, or create it (`windows.create`, `type: 'popup'`, `focused: false`). It never takes focus, so it cannot cover a warning countdown |
 | `focusApp` | find the Focus App tab by its URL and focus it, or create it |
 
 ### AD-20 — The overlay renders only what its command carries
@@ -298,13 +299,14 @@ flowchart LR
 - **Prevents:** the overlay reading storage it cannot reach (content scripts cannot read `storage.session` by default); overlay and shell disagreeing on data.
 - **Rule:**
   - The overlay never reads `chrome.storage`. Each command carries everything it shows:
-    - `showWarning { deadline, hostname, gainMin, buildingName }`
-    - `showAborted { buildingName, minutes, required }`
-    - `showReminder { gainMin, buildingName, minutes, required, breakMin }`
-    - `showCornerTimer { endsAt, buildingName }`
+    - `showWarning { deadline, hostname, gainMin, buildingType, buildingName, minutes, required }`
+    - `showAborted { buildingType, buildingName, minutes, required, lengthMin }`
+    - `showReminder { gainMin, buildingType, buildingName, minutes, required, breakMin, lengthMin, nextBuildingType }`
+    - `showCornerTimer { endsAt, buildingType, buildingName }`
+    - The reducer emits the numbers (`buildingType` 1–6, minutes). The shell adds `buildingName` from `shared/text.js` before sending (definite form in the dialogs, display form «Naust» in the corner timer), so core returns no display strings. `hostname` is the matched blocklist entry.
     - `hide`, which an `aborted` prompt ignores until the user dismisses it
   - The overlay sends only `abortSession`, `countdownExpired`, `startSession`, `chooseBreak` and `openApp`. «Nei takk» and the close button on the `aborted` prompt only close it locally.
-  - It uses system fonts and inline SVG only. There are no `web_accessible_resources`.
+  - It uses system fonts and inline SVG only. There are no `web_accessible_resources`. Its vignette therefore draws the six building forms a second time; a comment in both `overlay.js` and `pages/shared/island.js` names the other copy, and the manual test plan compares them.
   - The message constants it inlines are checked against `shared/messages.js` by a unit test.
 
 ## Session Lifecycle
@@ -415,4 +417,15 @@ flowchart TB
 - **Skill tree** (PRD §6.1): plugs into `availableTypes` (AD-13) when specified.
 - **Web Store packaging:** out of scope.
 - **Incognito:** not supported. Blocking does not apply there, and the README says so.
-- **Warning sound on or off:** the group's product decision (PRD §8 Q1). AD-12 turns either answer into a default value.
+- ~~Warning sound on or off~~ Decided 2026-12-07: kept. `warningSound` defaults to off and its switch is shown in Innstillinger.
+
+## Amendments
+
+2026-12-07, from epic and story breakdown (`.docs/planning-artifacts/epics.md`), accepted by the group:
+- **A (AD-20):** overlay commands carry `buildingType`, progress and lengths; the shell, not core, adds `buildingName`.
+- **B (AD-19):** `hideAll { exceptTabId }` lets a warning turn into the reminder or the aborted prompt in place.
+- **C (AD-4):** a late tick completes the session instead of aborting it when `session.endsAt ≤ warning.deadline`.
+- **D (AD-9):** pages that refuse the overlay still count down and abort; recorded as a known limitation.
+- **E (AD-19):** `openFullscreen` never takes focus.
+- **F (AD-20):** the building forms are drawn twice (island and overlay); kept in step by comments and a manual test.
+- Warning sound (PRD §8 Q1): kept, default off.
