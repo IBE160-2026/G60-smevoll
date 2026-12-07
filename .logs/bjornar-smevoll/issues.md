@@ -20,7 +20,8 @@
 - [x] 2026-11-30 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — fortsett `bmad-ux`: brainstorm (byen, varselvinduet, stemningen), deretter coaching-gjennomgang av IA, byggnavn, fane eller popup og UI-språk (løst 2026-12-06, varselvinduet gjenstår)
 - [x] 2026-12-06 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — skriv `EXPERIENCE.md` i UX-mappa (løst 2026-12-07, som utkast)
 - [ ] 2026-12-06 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — oppdater PRD-en: seks byggtyper med navn (Brygge 360 min) og én fane (Q3, Q4)
-- [ ] 2026-12-06 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — design varselvindu, påminnelsesvindu, blokkeringsliste og innstillinger i Fjordbygda-verdenen
+- [x] 2026-12-06 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — design varselvindu, påminnelsesvindu, blokkeringsliste og innstillinger i Fjordbygda-verdenen (løst 2026-12-07: varselvindu og påminnelse mocket; blokkeringsliste og innstillinger er bare spesifisert i spinene)
 - [ ] 2026-12-06 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — informer gruppen om Impeccable i repoet og nye `PRODUCT.md`/`DESIGN.md` i roten
 - [ ] 2026-12-06 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — avklar `architecture/technology.md` på `main`, som gjelder et annet prosjekt
-- [ ] 2026-12-07 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — kjør Finalize i `bmad-ux` (antakelsene er bekreftet)
+- [x] 2026-12-07 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — kjør Finalize i `bmad-ux` (antakelsene er bekreftet) (løst 2026-12-07)
+- [ ] 2026-12-07 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — avgjør overskriftene i `DESIGN.md`: BMAD («Brand & Style», «Layout & Spacing») eller Impeccable («Overview», «Layout»)
