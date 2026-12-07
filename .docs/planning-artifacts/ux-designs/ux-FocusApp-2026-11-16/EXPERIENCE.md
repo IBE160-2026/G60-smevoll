@@ -17,7 +17,7 @@ sources:
 - **Form factor:** Chrome on desktop, as a Manifest V3 extension (NFR-7). Keyboard and mouse. There is no touch or mobile surface in v1.
 - **UI system:** none. Plain HTML, CSS and JS with no build step (NFR-8). Native form controls are styled per `DESIGN.md`.
 - **Visual identity:** `DESIGN.md` (Fjordbygda: a hex-tile island in a fjord).
-- **UI language:** Norwegian bokmål throughout. PRD terms are translated as follows: session → *økt*, focus minutes → *fokusminutter*, break → *pause*, blocklist → *blokkeringsliste*, warning window → *varselvindu*, reminder window → *påminnelse*, building under construction → *bygget under bygging*, streak → *dager på rad*, demo mode → *demomodus*, «Abort session» → «Avbryt økt», end-of-session choice → *valget etter økta* («Ny økt» or «Ta pause»), timer display → *hjørne* / *fullskjerm* / *skjult*. Building types: Type 1 Stabbur (60), Type 2 Naust (120), Type 3 Våningshus (180), Type 4 Låve (240), Type 5 Fyr (300), Type 6 Brygge (360; an addition to the PRD's five).
+- **UI language:** Norwegian bokmål throughout. PRD terms are translated as follows: session → *økt*, focus minutes → *fokusminutter*, break → *pause*, blocklist → *blokkeringsliste*, warning window → *varselvindu*, reminder window → *påminnelse*, building under construction → *bygget under bygging*, streak → *dager på rad*, demo mode → *demomodus*, «Abort session» → «Avbryt økt», end-of-session choice → *valget etter økta* («Ny økt» or «Ta pause»), timer display → *hjørne* / *fullskjerm* / *skjult*. Building types: Type 1 Stabbur (60), Type 2 Naust (120), Type 3 Våningshus (180), Type 4 Låve (240), Type 5 Fyr (300), Type 6 Brygge (360; a deviation from the brief, D-4 in the PRD).
 - **Stakes:** a graded course project (IBE160). Every behaviour must be demonstrable, using demo mode where needed (§7 in the PRD).
 
 ## Information Architecture
@@ -204,4 +204,3 @@ Failure: if they try to turn demo mode off during a session, a break or a waitin
 
 - Blokkeringsliste, Innstillinger, the corner timer and the full-screen timer have no mock; they will be built from this file and `DESIGN.md` (a spine-only choice, logged).
 - Whether the warning window plays a sound is still open (PRD §8, question 1) and depends on the technical spike.
-- The PRD must be updated for the six building types (Brygge, 360 min) and the one-tab decision (Q3, Q4).

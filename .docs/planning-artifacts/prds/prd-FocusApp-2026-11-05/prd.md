@@ -2,14 +2,14 @@
 title: Focus App
 status: final
 created: 2026-11-05
-updated: 2026-11-16
+updated: 2026-12-07
 ---
 
 # PRD: Focus App
 
 ## 0. Document Purpose
 
-This PRD turns the revised product brief (`.docs/planning-artifacts/briefs/brief-FocusApp-2026-09-15/brief.md`, updated 2026-10-27) into testable requirements for v1. It is written for the project group, the teacher and the examiner, and for the next BMAD steps (UX, architecture, epics). Terms in §3 Glossary are used exactly as defined. Features are grouped in §4, with requirements numbered FR-1 to FR-22 across the whole document. FR-22 was added late and sits in §4.1 by topic, out of numeric order. Requirements without a "Realizes" line do not belong to a single journey. Deliberate deviations from the brief are listed in §1.1 so the examiner can trace each one. The decisions behind this PRD are logged in `.memlog.md` in the same folder.
+This PRD turns the revised product brief (`.docs/planning-artifacts/briefs/brief-FocusApp-2026-09-15/brief.md`, updated 2026-10-27) into testable requirements for v1. It is written for the project group, the teacher and the examiner, and for the next BMAD steps (UX, architecture, epics). Terms in §3 Glossary are used exactly as defined. Features are grouped in §4, with requirements numbered FR-1 to FR-22 across the whole document. FR-22 was added late and sits in §4.1 by topic, out of numeric order. Requirements without a "Realizes" line do not belong to a single journey. Deliberate deviations from the brief are listed in §1.1 so the examiner can trace each one. The decisions behind this PRD are logged in `.memlog.md` in the same folder. On 2026-12-07 the PRD was brought in line with the final UX documents (`.docs/planning-artifacts/ux-designs/ux-FocusApp-2026-11-16/`: `DESIGN.md` and `EXPERIENCE.md`), which closed open questions 3 and 4.
 
 The main risk: the technical spike has not been built, so blocking in Manifest V3 (FR-9 to FR-12) and timer accuracy are still unproven (§8, questions 2 and 5).
 
@@ -26,6 +26,7 @@ The product is built on one idea from the brief: drifting is a reflex, not a lac
 | D-1 | Target user is students and self-directed learners | Anyone doing concentrated work at a PC | The reflex is the same in a job, at school and in spare-time learning |
 | D-2 | Outside a session, nothing is blocked | After a session is completed, blocklisted sites show a reminder window, with no penalty, until the user chooses a new session or a break | A session that ends unnoticed should not leave the user drifting without a nudge |
 | D-3 | Technical spike before the PRD | PRD written before the spike | The group chose to start the PRD now; blocking feasibility and the warning sound remain open (§8) |
+| D-4 | Five building types | Six building types; the sixth, Brygge (pier), needs 360 focus minutes (FR-15) | Visual variety: Brygge is the one building that reaches into the water, so the city gets more variety as it grows |
 
 ## 2. Target User
 
@@ -39,7 +40,7 @@ Anyone doing concentrated work at a PC, whether for a job, for school or to lear
 - **Path:**
   1. Ida starts a session from the extension, with the length she has chosen.
   2. A timer counts down while she works, shown the way she has chosen: full screen on a separate monitor, a small window in the corner of the browser, or not at all.
-  3. By reflex, she opens a blocklisted site. A warning window appears over the page, with a 10-second countdown blinking red and a message telling her to leave the site to keep the session.
+  3. By reflex, she opens a blocklisted site. A warning window appears over the page, with a 10-second countdown pulsing red and a message telling her to leave the site to keep the session.
   4. She leaves the site within the 10 seconds, and the session continues.
 - **Climax:** The timer reaches zero. A visual cue tells her she has done something good, a sound plays if she has turned it on, and she sees how much the progress bar of the building under construction has grown.
 - **Resolution:** She chooses between starting a new session and starting a break, during which she can visit any site. The choice waits until she makes it.
@@ -49,7 +50,7 @@ Anyone doing concentrated work at a PC, whether for a job, for school or to lear
 - **Persona + context:** Ida again, on a tired day, in the middle of a session.
 - **Entry state:** A session is running, and she has just opened YouTube, which is on the blocklist.
 - **Path:**
-  1. The warning window appears over the page, with the 10-second countdown blinking red, a message telling her to leave the site to keep the session, an "Abort session" button and a close button.
+  1. The warning window appears over the page, with the 10-second countdown pulsing red, a message telling her to leave the site to keep the session, an "Abort session" button and a close button.
   2. She stays on the site until the countdown reaches zero. Pressing "Abort session" or closing the window would have had the same result at once.
 - **Climax:** The session is aborted and adds no focus minutes. The window stays on screen and asks, in a neutral tone, whether she wants to start a new session.
 - **Resolution:** If she declines, the window closes and YouTube is open as normal. She can start a new session later from the extension.
@@ -62,7 +63,7 @@ Anyone doing concentrated work at a PC, whether for a job, for school or to lear
   1. The timer reaches zero, and the session's minutes bring the building up to its required focus minutes.
   2. She opens the extension.
 - **Climax:** The building is finished. She sees it standing in the city, and the city has grown.
-- **Resolution:** She picks the next building from a menu of the five building types, Type 1 to Type 5, which need 1, 2, 3, 4 and 5 hours' worth of focus minutes. If she does not pick one, the same type as last time is built.
+- **Resolution:** She picks the next building from a menu of the six building types, Type 1 to Type 6, which need 1 to 6 hours' worth of focus minutes (FR-15). If she does not pick one, the same type as last time is built.
 - **Edge cases:**
   - She can change her pick until the next session starts. The building type is then locked, because the brief does not allow switching mid-construction.
   - Minutes left over when a building is finished go to the next building.
@@ -87,7 +88,7 @@ Anyone doing concentrated work at a PC, whether for a job, for school or to lear
 - **Warning window** — The window shown over a blocklisted site during a running session, with a 10-second countdown, an "Abort session" button and a close button.
 - **Reminder window** — The window shown over a blocklisted site after a session is completed and before the end-of-session choice is made. It has no countdown and no penalty.
 - **Timer display** — How the running session's timer is shown: *full screen*, *corner* (a small window in the corner of the browser) or *hidden*.
-- **Building type** — One of Type 1 to Type 5, each needing a set number of focus minutes (FR-15).
+- **Building type** — One of Type 1 to Type 6, each with a name and a set number of focus minutes (FR-15).
 - **Building under construction** — The single building that receives focus minutes. Its type is locked as described in FR-16.
 - **City** — All finished buildings, plus the building under construction.
 - **Streak** — The number of consecutive calendar days, in local time, with at least one completed session.
@@ -104,6 +105,7 @@ Anyone doing concentrated work at a PC, whether for a job, for school or to lear
 The user can start a session with the current session length from the extension. Realizes UJ-1, UJ-4.
 - With default settings, a session starts in at most two clicks from the extension icon.
 - No setup is required before the first session.
+- The extension is one tab. Clicking the extension icon opens that tab, or focuses it if it is already open, and the second click starts the session.
 - Only one session exists at a time. A session cannot be started while another session is running.
 
 #### FR-2: Set session and break lengths
@@ -161,7 +163,7 @@ When a blocklisted site is shown in the active tab during a running session, the
 - Blocklisted sites in background tabs, including tabs opened before the session started, trigger it only when the user switches to them.
 - Only one warning countdown runs at a time.
 - The window appears within 1 second of the site opening, with the page visible behind it.
-- It shows a 10-second countdown blinking red and a message telling the user to leave the site to keep the session.
+- It shows a 10-second countdown that pulses red once per second, and a message telling the user to leave the site to keep the session. When the system asks for reduced motion, the countdown does not pulse.
 - It has an "Abort session" button and a close button. Both abort the session (FR-11).
 - Only blocklisted sites trigger it. Switching to another program, such as VS Code, does not.
 
@@ -197,12 +199,23 @@ The user can see the city: all finished buildings and the building under constru
 
 #### FR-15: Finish a building
 When the building under construction reaches its required focus minutes, it is finished and appears in the city. Realizes UJ-3.
-- Type 1 to Type 5 need 60, 120, 180, 240 and 300 focus minutes.
+- The building types and the focus minutes each needs:
+
+  | Type | Name | Focus minutes |
+  |---|---|---|
+  | Type 1 | Stabbur (storehouse) | 60 |
+  | Type 2 | Naust (boathouse) | 120 |
+  | Type 3 | Våningshus (farmhouse) | 180 |
+  | Type 4 | Låve (barn) | 240 |
+  | Type 5 | Fyr (lighthouse) | 300 |
+  | Type 6 | Brygge (pier) | 360 |
+
+  Type 6 is a deviation from the brief (D-4). Names are shown in Norwegian in the app; their look is defined in `DESIGN.md`.
 - Focus minutes left over go to the next building under construction. If they are enough, they finish further buildings in a row, each of the type currently picked (FR-16), until what is left is less than the next building needs.
 - The same building type can be built any number of times.
 
 #### FR-16: Pick the next building
-The user can pick the next building type from a menu of Type 1 to Type 5. Realizes UJ-3.
+The user can pick the next building type from a menu of Type 1 to Type 6. Realizes UJ-3.
 - If the user does not pick, the same type as the last building is used. Before the first building, Type 1 is used.
 - The pick can be changed until the next session starts. It is then locked until that building is finished.
 - If the skill-tree stretch goal ships (§6.1), some types start unavailable and are unlocked through the skill tree. Those rules are specified when the skill tree is built.
@@ -259,7 +272,6 @@ Demo mode uses the demo city. Turning demo mode off brings back the real city an
 - Browsers other than Chrome.
 - The phone app, and syncing progress between devices.
 - Accounts, cloud backup and sharing cities.
-- Names and art for the building types (decided with UX).
 - More than one city theme.
 
 ## 7. Success Metrics
@@ -277,8 +289,8 @@ v1 is a graded course project. It succeeds when each requirement can be demonstr
 
 1. **Warning sound.** Whether the warning window plays a sound is still open. It is to be tested in the technical spike.
 2. **Blocking feasibility.** The spike has not been built, so showing the warning window over a page within 1 second in Manifest V3 is still unproven (D-3). If the spike shows it cannot be done, FR-9 to FR-12 are revisited before architecture.
-3. **Building names and look.** Type 1 to Type 5 are placeholders.
-4. **Extension surface.** Whether session start, timer and city live in one extension tab, as the brief describes, or in a popup plus a tab, is decided in UX.
+3. **Building names and look.** Resolved 2026-12-07: six named types (FR-15, D-4); the look is in `DESIGN.md`.
+4. **Extension surface.** Resolved 2026-12-07: one extension tab, as the brief describes (FR-1). The surfaces are in `EXPERIENCE.md`.
 5. **Timer accuracy in Manifest V3.** Chrome may stop the extension's background code when idle, and its alarms can fire no more often than about once every 30 seconds. Keeping session timing exact, especially second-level timing in demo mode (FR-20), is to be tested in the spike.
 
 ## 9. Assumptions Index
