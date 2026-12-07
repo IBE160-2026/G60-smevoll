@@ -1,0 +1,614 @@
+{
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "log": [
+    {
+      "how": "closed tab",
+      "kind": "kept",
+      "t": 1796672094895
+    },
+    {
+      "contentScriptAudio": "running",
+      "host": "www.youtube.com",
+      "kind": "overlay",
+      "mode": "warning",
+      "navType": "navigate",
+      "sinceEventMs": 202,
+      "sinceNavStartMs": 383,
+      "source": "navigation",
+      "t": 1796672090042
+    },
+    {
+      "audioContext": "running",
+      "kind": "sound",
+      "sound": "warning",
+      "t": 1796672089886
+    },
+    {
+      "demo": false,
+      "kind": "start",
+      "lengthMin": 10,
+      "t": 1796672086548
+    },
+    {
+      "kind": "abort",
+      "reason": "stopped from the tab (FR-22)",
+      "t": 1796672084706
+    },
+    {
+      "how": "closed tab",
+      "kind": "kept",
+      "t": 1796672083620
+    },
+    {
+      "contentScriptAudio": "running",
+      "host": "www.youtube.com",
+      "kind": "overlay",
+      "mode": "warning",
+      "navType": "navigate",
+      "sinceEventMs": 204,
+      "sinceNavStartMs": 369,
+      "source": "navigation",
+      "t": 1796672076175
+    },
+    {
+      "audioContext": "running",
+      "kind": "sound",
+      "sound": "warning",
+      "t": 1796672076016
+    },
+    {
+      "demo": false,
+      "kind": "start",
+      "lengthMin": 10,
+      "t": 1796672073689
+    },
+    {
+      "kind": "abort",
+      "reason": "countdown reached zero",
+      "t": 1796672056612
+    },
+    {
+      "contentScriptAudio": "running",
+      "host": "www.youtube.com",
+      "kind": "overlay",
+      "mode": "warning",
+      "navType": "navigate",
+      "sinceEventMs": 231,
+      "sinceNavStartMs": 414,
+      "source": "navigation",
+      "t": 1796672046754
+    },
+    {
+      "audioContext": "running",
+      "kind": "sound",
+      "sound": "warning",
+      "t": 1796672046609
+    },
+    {
+      "how": "closed tab",
+      "kind": "kept",
+      "t": 1796671982887
+    },
+    {
+      "contentScriptAudio": "running",
+      "host": "www.youtube.com",
+      "kind": "overlay",
+      "mode": "warning",
+      "navType": "navigate",
+      "sinceEventMs": 224,
+      "sinceNavStartMs": 414,
+      "source": "navigation",
+      "t": 1796671980483
+    },
+    {
+      "audioContext": "running",
+      "kind": "sound",
+      "sound": "warning",
+      "t": 1796671980388
+    },
+    {
+      "gapS": 94,
+      "kind": "gap",
+      "note": "session pushed by gap (FR-7)",
+      "source": "heartbeat",
+      "t": 1796671937358
+    },
+    {
+      "demo": false,
+      "kind": "start",
+      "lengthMin": 10,
+      "t": 1796671843487
+    },
+    {
+      "kind": "abort",
+      "reason": "stopped from the tab (FR-22)",
+      "t": 1796671842256
+    },
+    {
+      "gapS": 160,
+      "kind": "gap",
+      "note": "session pushed by gap (FR-7)",
+      "source": "chrome-startup",
+      "t": 1796671802013
+    },
+    {
+      "demo": false,
+      "kind": "start",
+      "lengthMin": 10,
+      "t": 1796671642117
+    },
+    {
+      "audioContext": "running",
+      "kind": "sound",
+      "sound": "end",
+      "t": 1796671616293
+    },
+    {
+      "firedAt": 1796671616279,
+      "kind": "alarm",
+      "lateMs": 3,
+      "name": "break",
+      "scheduledFor": 1796671616276,
+      "t": 1796671616279
+    },
+    {
+      "kind": "break-end",
+      "lateMs": 3,
+      "source": "alarm-break",
+      "t": 1796671616279
+    },
+    {
+      "breakMin": 5,
+      "kind": "break",
+      "t": 1796671611276
+    },
+    {
+      "contentScriptAudio": "suspended",
+      "host": "www.youtube.com",
+      "kind": "overlay",
+      "mode": "reminder",
+      "navType": "navigate",
+      "sinceEventMs": 225,
+      "sinceNavStartMs": 570,
+      "source": "navigation",
+      "t": 1796671609843
+    },
+    {
+      "contentScriptAudio": "suspended",
+      "host": "www.youtube.com",
+      "kind": "overlay",
+      "mode": "reminder",
+      "navType": "navigate",
+      "sinceEventMs": 208,
+      "sinceNavStartMs": 585,
+      "source": "navigation",
+      "t": 1796671589326
+    },
+    {
+      "audioContext": "running",
+      "kind": "sound",
+      "sound": "end",
+      "t": 1796671585592
+    },
+    {
+      "firedAt": 1796671585578,
+      "kind": "alarm",
+      "lateMs": 3,
+      "name": "end",
+      "scheduledFor": 1796671585575,
+      "t": 1796671585578
+    },
+    {
+      "demo": true,
+      "kind": "complete",
+      "lateMs": 3,
+      "source": "alarm-end",
+      "t": 1796671585578
+    },
+    {
+      "how": "closed tab",
+      "kind": "kept",
+      "t": 1796671563271
+    },
+    {
+      "contentScriptAudio": "running",
+      "host": "www.youtube.com",
+      "kind": "overlay",
+      "mode": "warning",
+      "navType": "navigate",
+      "sinceEventMs": 41,
+      "sinceNavStartMs": null,
+      "source": "restart",
+      "t": 1796671560617
+    },
+    {
+      "audioContext": "running",
+      "kind": "sound",
+      "sound": "warning",
+      "t": 1796671560591
+    },
+    {
+      "demo": true,
+      "kind": "start",
+      "lengthMin": 25,
+      "t": 1796671560575
+    },
+    {
+      "audioContext": "running",
+      "kind": "sound",
+      "sound": "end",
+      "t": 1796671551622
+    },
+    {
+      "firedAt": 1796671551607,
+      "kind": "alarm",
+      "lateMs": 10,
+      "name": "end",
+      "scheduledFor": 1796671551597,
+      "t": 1796671551607
+    },
+    {
+      "demo": true,
+      "kind": "complete",
+      "lateMs": 9,
+      "source": "alarm-end",
+      "t": 1796671551606
+    },
+    {
+      "contentScriptAudio": "running",
+      "host": "www.youtube.com",
+      "kind": "overlay",
+      "mode": "warning",
+      "navType": "navigate",
+      "sinceEventMs": 151,
+      "sinceNavStartMs": 319,
+      "source": "navigation",
+      "t": 1796671544923
+    },
+    {
+      "audioContext": "running",
+      "kind": "sound",
+      "sound": "warning",
+      "t": 1796671544835
+    },
+    {
+      "demo": true,
+      "kind": "start",
+      "lengthMin": 25,
+      "t": 1796671526597
+    },
+    {
+      "audioContext": "running",
+      "kind": "sound",
+      "sound": "end",
+      "t": 1796671492316
+    },
+    {
+      "firedAt": 1796671492285,
+      "kind": "alarm",
+      "lateMs": 3,
+      "name": "end",
+      "scheduledFor": 1796671492282,
+      "t": 1796671492285
+    },
+    {
+      "demo": true,
+      "kind": "complete",
+      "lateMs": 3,
+      "source": "alarm-end",
+      "t": 1796671492285
+    },
+    {
+      "demo": true,
+      "kind": "start",
+      "lengthMin": 25,
+      "t": 1796671467282
+    },
+    {
+      "kind": "abort",
+      "reason": "stopped from the tab (FR-22)",
+      "t": 1796671450731
+    },
+    {
+      "demo": false,
+      "kind": "start",
+      "lengthMin": 1,
+      "t": 1796671449586
+    },
+    {
+      "demo": false,
+      "kind": "start",
+      "lengthMin": 1,
+      "t": 1796671441710
+    },
+    {
+      "audioContext": "running",
+      "kind": "sound",
+      "sound": "end",
+      "t": 1796671372730
+    },
+    {
+      "firedAt": 1796671372699,
+      "kind": "alarm",
+      "lateMs": 14,
+      "name": "end",
+      "scheduledFor": 1796671372685,
+      "t": 1796671372699
+    },
+    {
+      "demo": false,
+      "kind": "complete",
+      "lateMs": 14,
+      "source": "alarm-end",
+      "t": 1796671372699
+    },
+    {
+      "demo": false,
+      "kind": "start",
+      "lengthMin": 1,
+      "t": 1796671312685
+    },
+    {
+      "firedAt": 1796671297777,
+      "kind": "alarm",
+      "lateMs": 10,
+      "name": "break",
+      "scheduledFor": 1796671297767,
+      "t": 1796671297777
+    },
+    {
+      "kind": "abort",
+      "reason": "button",
+      "t": 1796671282453
+    },
+    {
+      "contentScriptAudio": "running",
+      "host": "www.youtube.com",
+      "kind": "overlay",
+      "mode": "warning",
+      "navType": "navigate",
+      "sinceEventMs": 59,
+      "sinceNavStartMs": null,
+      "source": "tab-switch",
+      "t": 1796671278524
+    },
+    {
+      "audioContext": "running",
+      "kind": "sound",
+      "sound": "warning",
+      "t": 1796671278498
+    },
+    {
+      "how": "switched tab",
+      "kind": "kept",
+      "t": 1796671266072
+    },
+    {
+      "contentScriptAudio": "running",
+      "host": "www.youtube.com",
+      "kind": "overlay",
+      "mode": "warning",
+      "navType": "navigate",
+      "sinceEventMs": 68,
+      "sinceNavStartMs": null,
+      "source": "tab-switch",
+      "t": 1796671265477
+    },
+    {
+      "audioContext": "running",
+      "kind": "sound",
+      "sound": "warning",
+      "t": 1796671265460
+    },
+    {
+      "how": "switched tab",
+      "kind": "kept",
+      "t": 1796671264849
+    },
+    {
+      "contentScriptAudio": "running",
+      "host": "www.youtube.com",
+      "kind": "overlay",
+      "mode": "warning",
+      "navType": "navigate",
+      "sinceEventMs": 53,
+      "sinceNavStartMs": null,
+      "source": "tab-switch",
+      "t": 1796671264140
+    },
+    {
+      "audioContext": "running",
+      "kind": "sound",
+      "sound": "warning",
+      "t": 1796671264112
+    },
+    {
+      "how": "switched tab",
+      "kind": "kept",
+      "t": 1796671257422
+    },
+    {
+      "contentScriptAudio": "running",
+      "host": "www.youtube.com",
+      "kind": "overlay",
+      "mode": "warning",
+      "navType": "navigate",
+      "sinceEventMs": 64,
+      "sinceNavStartMs": null,
+      "source": "tab-switch",
+      "t": 1796671254028
+    },
+    {
+      "audioContext": "running",
+      "kind": "sound",
+      "sound": "warning",
+      "t": 1796671254013
+    },
+    {
+      "demo": false,
+      "kind": "start",
+      "lengthMin": 10,
+      "t": 1796671250116
+    },
+    {
+      "kind": "abort",
+      "reason": "button",
+      "t": 1796671216269
+    },
+    {
+      "contentScriptAudio": "running",
+      "host": "www.youtube.com",
+      "kind": "overlay",
+      "mode": "warning",
+      "navType": "navigate",
+      "sinceEventMs": 43,
+      "sinceNavStartMs": null,
+      "source": "restart",
+      "t": 1796671215358
+    },
+    {
+      "audioContext": "running",
+      "kind": "sound",
+      "sound": "warning",
+      "t": 1796671215331
+    },
+    {
+      "demo": false,
+      "kind": "start",
+      "lengthMin": 10,
+      "t": 1796671215314
+    },
+    {
+      "kind": "abort",
+      "reason": "countdown reached zero",
+      "t": 1796671204416
+    },
+    {
+      "contentScriptAudio": "running",
+      "host": "www.youtube.com",
+      "kind": "overlay",
+      "mode": "warning",
+      "navType": "navigate",
+      "sinceEventMs": 43,
+      "sinceNavStartMs": null,
+      "source": "restart",
+      "t": 1796671194444
+    },
+    {
+      "audioContext": "running",
+      "kind": "sound",
+      "sound": "warning",
+      "t": 1796671194434
+    },
+    {
+      "demo": false,
+      "kind": "start",
+      "lengthMin": 10,
+      "t": 1796671194399
+    },
+    {
+      "kind": "abort",
+      "reason": "countdown reached zero",
+      "t": 1796671173292
+    },
+    {
+      "contentScriptAudio": "running",
+      "host": "www.youtube.com",
+      "kind": "overlay",
+      "mode": "warning",
+      "navType": "navigate",
+      "sinceEventMs": 184,
+      "sinceNavStartMs": 497,
+      "source": "navigation",
+      "t": 1796671163382
+    },
+    {
+      "audioContext": "running",
+      "kind": "sound",
+      "sound": "warning",
+      "t": 1796671163302
+    },
+    {
+      "how": "closed tab",
+      "kind": "kept",
+      "t": 1796671071034
+    },
+    {
+      "contentScriptAudio": "running",
+      "host": "www.youtube.com",
+      "kind": "overlay",
+      "mode": "warning",
+      "navType": "navigate",
+      "sinceEventMs": 673,
+      "sinceNavStartMs": 808,
+      "source": "navigation",
+      "t": 1796671067415
+    },
+    {
+      "audioContext": "running",
+      "kind": "sound",
+      "sound": "warning",
+      "t": 1796671066781
+    },
+    {
+      "how": "closed tab",
+      "kind": "kept",
+      "t": 1796671045807
+    },
+    {
+      "contentScriptAudio": "running",
+      "host": "www.youtube.com",
+      "kind": "overlay",
+      "mode": "warning",
+      "navType": "navigate",
+      "sinceEventMs": 210,
+      "sinceNavStartMs": 385,
+      "source": "navigation",
+      "t": 1796671038013
+    },
+    {
+      "audioContext": "running",
+      "kind": "sound",
+      "sound": "warning",
+      "t": 1796671037860
+    },
+    {
+      "contentScriptAudio": "running",
+      "host": "www.youtube.com",
+      "kind": "overlay",
+      "mode": "warning",
+      "navType": "navigate",
+      "sinceEventMs": 291,
+      "sinceNavStartMs": 745,
+      "source": "navigation",
+      "t": 1796671036996
+    },
+    {
+      "audioContext": "running",
+      "kind": "sound",
+      "sound": "warning",
+      "t": 1796671036819
+    },
+    {
+      "demo": false,
+      "kind": "start",
+      "lengthMin": 10,
+      "t": 1796671028508
+    },
+    {
+      "breakMin": 5,
+      "kind": "break",
+      "t": 1796670997767
+    },
+    {
+      "demo": false,
+      "kind": "start",
+      "lengthMin": 10,
+      "t": 1796670988144
+    },
+    {
+      "kind": "installed",
+      "t": 1796670938674
+    }
+  ]
+}
