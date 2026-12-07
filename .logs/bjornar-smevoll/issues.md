@@ -22,9 +22,10 @@
 - [x] 2026-12-06 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — oppdater PRD-en: seks byggtyper med navn (Brygge 360 min) og én fane (Q3, Q4) (løst 2026-12-07)
 - [x] 2026-12-06 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — design varselvindu, påminnelsesvindu, blokkeringsliste og innstillinger i Fjordbygda-verdenen (løst 2026-12-07: varselvindu og påminnelse mocket; blokkeringsliste og innstillinger er bare spesifisert i spinene)
 - [ ] 2026-12-06 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — informer gruppen om Impeccable i repoet og nye `PRODUCT.md`/`DESIGN.md` i roten
-- [ ] 2026-12-06 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — avklar `architecture/technology.md` på `main`, som gjelder et annet prosjekt
+- [x] 2026-12-06 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — avklar `architecture/technology.md` på `main`, som gjelder et annet prosjekt (løst 2026-12-07)
 - [x] 2026-12-07 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — kjør Finalize i `bmad-ux` (antakelsene er bekreftet) (løst 2026-12-07)
 - [ ] 2026-12-07 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — avgjør overskriftene i `DESIGN.md`: BMAD («Brand & Style», «Layout & Spacing») eller Impeccable («Overview», «Layout»)
 - [x] 2026-12-07 [teknisk-prototype](996-2026-12-07-19-53-25-teknisk-prototype.md) — kjør testplanen i `spike/README.md`, lagre `spike/results.json` og før svarene på spørsmål 1, 2 og 5 inn i PRD-en §8 (løst 2026-12-07)
 - [ ] 2026-12-07 [teknisk-prototype](996-2026-12-07-19-53-25-teknisk-prototype.md) — vurder demomodusens presisjon ut fra Chromes minimum på 30 s for alarmer (gjelder ikke ulastede utvidelser, så målingen ser bedre ut enn virkeligheten)
 - [ ] 2026-12-07 [teknisk-prototype](996-2026-12-07-19-53-25-teknisk-prototype.md) — gruppen avgjør om varselvinduet skal ha lyd (PRD §8 spørsmål 1; teknisk mulig)
+- [ ] 2026-12-07 [teknisk-prototype](996-2026-12-07-19-53-25-teknisk-prototype.md) — informer gruppen om at `technology.md` er flyttet til `.docs/reference/technology-website-v2.md`
