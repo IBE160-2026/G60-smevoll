@@ -23,4 +23,4 @@
 - [ ] 2026-12-06 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — design varselvindu, påminnelsesvindu, blokkeringsliste og innstillinger i Fjordbygda-verdenen
 - [ ] 2026-12-06 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — informer gruppen om Impeccable i repoet og nye `PRODUCT.md`/`DESIGN.md` i roten
 - [ ] 2026-12-06 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — avklar `architecture/technology.md` på `main`, som gjelder et annet prosjekt
-- [ ] 2026-12-07 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — bekreft antakelsene i `EXPERIENCE.md` og kjør Finalize i `bmad-ux`
+- [ ] 2026-12-07 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — kjør Finalize i `bmad-ux` (antakelsene er bekreftet)
