@@ -25,3 +25,5 @@
 - [ ] 2026-12-06 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — avklar `architecture/technology.md` på `main`, som gjelder et annet prosjekt
 - [x] 2026-12-07 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — kjør Finalize i `bmad-ux` (antakelsene er bekreftet) (løst 2026-12-07)
 - [ ] 2026-12-07 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — avgjør overskriftene i `DESIGN.md`: BMAD («Brand & Style», «Layout & Spacing») eller Impeccable («Overview», «Layout»)
+- [ ] 2026-12-07 [teknisk-prototype](996-2026-12-07-19-53-25-teknisk-prototype.md) — kjør testplanen i `spike/README.md`, lagre `spike/results.json` og før svarene på spørsmål 1, 2 og 5 inn i PRD-en §8
+- [ ] 2026-12-07 [teknisk-prototype](996-2026-12-07-19-53-25-teknisk-prototype.md) — vurder demomodusens presisjon ut fra Chromes minimum på 30 s for alarmer (gjelder ikke ulastede utvidelser, så målingen ser bedre ut enn virkeligheten)
