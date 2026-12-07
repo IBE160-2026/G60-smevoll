@@ -11,7 +11,7 @@ updated: 2026-12-07
 
 This PRD turns the revised product brief (`.docs/planning-artifacts/briefs/brief-FocusApp-2026-09-15/brief.md`, updated 2026-10-27) into testable requirements for v1. It is written for the project group, the teacher and the examiner, and for the next BMAD steps (UX, architecture, epics). Terms in §3 Glossary are used exactly as defined. Features are grouped in §4, with requirements numbered FR-1 to FR-22 across the whole document. FR-22 was added late and sits in §4.1 by topic, out of numeric order. Requirements without a "Realizes" line do not belong to a single journey. Deliberate deviations from the brief are listed in §1.1 so the examiner can trace each one. The decisions behind this PRD are logged in `.memlog.md` in the same folder. On 2026-12-07 the PRD was brought in line with the final UX documents (`.docs/planning-artifacts/ux-designs/ux-FocusApp-2026-11-16/`: `DESIGN.md` and `EXPERIENCE.md`), which closed open questions 3 and 4. The same day, the technical spike (`spike/`, results in `spike/results.json`) answered questions 2 and 5 and the technical part of question 1.
 
-The spike has shown that the warning window and the session timing work in Manifest V3 (§8, questions 2 and 5). The main remaining risk is demo-mode timing in the packed extension (question 5).
+The spike has shown that the warning window and the session timing work in Manifest V3 (§8, questions 2 and 5). The remaining check is demo-mode timing in a packed build, which is in the manual test plan (question 5).
 
 ## 1. Vision
 
@@ -250,6 +250,8 @@ In demo mode, 1 real second counts as 1 minute for session lengths, break length
 #### FR-21: Separate demo data
 Demo mode uses the demo city. Turning demo mode off brings back the real city and streak exactly as they were.
 - Demo focus minutes are never added to the real city.
+- The demo city keeps its progress between demo sessions until the user resets it with a reset control next to the demo-mode setting. The reset is possible only while demo mode is on and no session, break or end-of-session choice is in progress.
+- In demo mode the streak shown is the demo city's own, which is always 0, because demo sessions never count (FR-17).
 
 ## 5. Cross-Cutting Requirements
 
@@ -291,7 +293,7 @@ v1 is a graded course project. It succeeds when each requirement can be demonstr
 2. **Blocking feasibility.** Resolved 2026-12-07. In Chrome 158 the warning window appeared 319–808 ms after a blocklisted site started loading (median about 410 ms), and 53–68 ms after switching to a blocklisted tab. It never failed to appear. FR-9 to FR-12 stand as written. Only YouTube was tested, on one PC.
 3. **Building names and look.** Resolved 2026-12-07: six named types (FR-15, D-4); the look is in `DESIGN.md`.
 4. **Extension surface.** Resolved 2026-12-07: one extension tab, as the brief describes (FR-1). The surfaces are in `EXPERIENCE.md`.
-5. **Timer accuracy in Manifest V3.** Mostly resolved 2026-12-07. With the session stored as an end time, sessions and breaks ended 3–14 ms late, and a closed Chrome (160 s) and a sleeping PC (94 s) were detected and the session paused as FR-7 requires. Still open for architecture: the spike ran unpacked, where Chrome's 30-second minimum between alarms does not apply. In the packed extension a demo-mode session could finish up to about 30 seconds late (FR-20) unless the extension tab or the warning window finishes it on time.
+5. **Timer accuracy in Manifest V3.** Resolved 2026-12-07. With the session stored as an end time, sessions and breaks ended 3–14 ms late, and a closed Chrome (160 s) and a sleeping PC (94 s) were detected and the session paused as FR-7 requires. An earlier note said a packed extension could not fire alarms sooner than 30 seconds apart. Chrome's current documentation says alarms fire at most once per second, so demo-mode timing (FR-20) needs no extra mechanism. The architecture (`architecture-FocusApp-2026-12-07`) adds a packed-build check of demo timing to the manual test plan.
 
 ## 9. Assumptions Index
 

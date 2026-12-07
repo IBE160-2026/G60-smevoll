@@ -16,6 +16,8 @@ The design being tested:
 
 This is not the product. The code will not be reused as it is.
 
+> **Correction (2026-12-07, architecture step):** this README assumes Chrome's alarms can't fire sooner than 30 seconds in a packed extension. Chrome's current documentation says alarms fire at most once per second, with no difference between packed and unpacked extensions. The 30-second limit came from older copies of the documentation. So the caveat about tests 7 and 8 and the Q5 advice below are out of date. Demo-mode timing needs no extra mechanism. A packed-build check is in the product's manual test plan. See `.docs/planning-artifacts/architecture/architecture-FocusApp-2026-12-07/`.
+
 ## Install
 
 1. Open `chrome://extensions` and turn on **Developer mode**.
