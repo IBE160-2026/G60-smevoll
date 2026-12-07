@@ -9,9 +9,9 @@ updated: 2026-12-07
 
 ## 0. Document Purpose
 
-This PRD turns the revised product brief (`.docs/planning-artifacts/briefs/brief-FocusApp-2026-09-15/brief.md`, updated 2026-10-27) into testable requirements for v1. It is written for the project group, the teacher and the examiner, and for the next BMAD steps (UX, architecture, epics). Terms in §3 Glossary are used exactly as defined. Features are grouped in §4, with requirements numbered FR-1 to FR-22 across the whole document. FR-22 was added late and sits in §4.1 by topic, out of numeric order. Requirements without a "Realizes" line do not belong to a single journey. Deliberate deviations from the brief are listed in §1.1 so the examiner can trace each one. The decisions behind this PRD are logged in `.memlog.md` in the same folder. On 2026-12-07 the PRD was brought in line with the final UX documents (`.docs/planning-artifacts/ux-designs/ux-FocusApp-2026-11-16/`: `DESIGN.md` and `EXPERIENCE.md`), which closed open questions 3 and 4.
+This PRD turns the revised product brief (`.docs/planning-artifacts/briefs/brief-FocusApp-2026-09-15/brief.md`, updated 2026-10-27) into testable requirements for v1. It is written for the project group, the teacher and the examiner, and for the next BMAD steps (UX, architecture, epics). Terms in §3 Glossary are used exactly as defined. Features are grouped in §4, with requirements numbered FR-1 to FR-22 across the whole document. FR-22 was added late and sits in §4.1 by topic, out of numeric order. Requirements without a "Realizes" line do not belong to a single journey. Deliberate deviations from the brief are listed in §1.1 so the examiner can trace each one. The decisions behind this PRD are logged in `.memlog.md` in the same folder. On 2026-12-07 the PRD was brought in line with the final UX documents (`.docs/planning-artifacts/ux-designs/ux-FocusApp-2026-11-16/`: `DESIGN.md` and `EXPERIENCE.md`), which closed open questions 3 and 4. The same day, the technical spike (`spike/`, results in `spike/results.json`) answered questions 2 and 5 and the technical part of question 1.
 
-The main risk: the technical spike has not been built, so blocking in Manifest V3 (FR-9 to FR-12) and timer accuracy are still unproven (§8, questions 2 and 5).
+The spike has shown that the warning window and the session timing work in Manifest V3 (§8, questions 2 and 5). The main remaining risk is demo-mode timing in the packed extension (question 5).
 
 ## 1. Vision
 
@@ -25,7 +25,7 @@ The product is built on one idea from the brief: drifting is a reflex, not a lac
 |---|---|---|---|
 | D-1 | Target user is students and self-directed learners | Anyone doing concentrated work at a PC | The reflex is the same in a job, at school and in spare-time learning |
 | D-2 | Outside a session, nothing is blocked | After a session is completed, blocklisted sites show a reminder window, with no penalty, until the user chooses a new session or a break | A session that ends unnoticed should not leave the user drifting without a nudge |
-| D-3 | Technical spike before the PRD | PRD written before the spike | The group chose to start the PRD now; blocking feasibility and the warning sound remain open (§8) |
+| D-3 | Technical spike before the PRD | PRD written before the spike | The group chose to start the PRD now. The spike was built after the PRD and before architecture (§8, 2026-12-07) |
 | D-4 | Five building types | Six building types; the sixth, Brygge (pier), needs 360 focus minutes (FR-15) | Visual variety: Brygge is the one building that reaches into the water, so the city gets more variety as it grows |
 
 ## 2. Target User
@@ -287,11 +287,11 @@ v1 is a graded course project. It succeeds when each requirement can be demonstr
 
 ## 8. Open Questions
 
-1. **Warning sound.** Whether the warning window plays a sound is still open. It is to be tested in the technical spike.
-2. **Blocking feasibility.** The spike has not been built, so showing the warning window over a page within 1 second in Manifest V3 is still unproven (D-3). If the spike shows it cannot be done, FR-9 to FR-12 are revisited before architecture.
+1. **Warning sound.** Technically answered 2026-12-07: the extension can play a sound when the warning appears, with no click first, if the sound is played by the extension itself rather than by the web page. Still open: whether the warning window should play a sound. This is a product decision for the group, and it must not reward triggering the warning (SM-C1).
+2. **Blocking feasibility.** Resolved 2026-12-07. In Chrome 158 the warning window appeared 319–808 ms after a blocklisted site started loading (median about 410 ms), and 53–68 ms after switching to a blocklisted tab. It never failed to appear. FR-9 to FR-12 stand as written. Only YouTube was tested, on one PC.
 3. **Building names and look.** Resolved 2026-12-07: six named types (FR-15, D-4); the look is in `DESIGN.md`.
 4. **Extension surface.** Resolved 2026-12-07: one extension tab, as the brief describes (FR-1). The surfaces are in `EXPERIENCE.md`.
-5. **Timer accuracy in Manifest V3.** Chrome may stop the extension's background code when idle, and its alarms can fire no more often than about once every 30 seconds. Keeping session timing exact, especially second-level timing in demo mode (FR-20), is to be tested in the spike.
+5. **Timer accuracy in Manifest V3.** Mostly resolved 2026-12-07. With the session stored as an end time, sessions and breaks ended 3–14 ms late, and a closed Chrome (160 s) and a sleeping PC (94 s) were detected and the session paused as FR-7 requires. Still open for architecture: the spike ran unpacked, where Chrome's 30-second minimum between alarms does not apply. In the packed extension a demo-mode session could finish up to about 30 seconds late (FR-20) unless the extension tab or the warning window finishes it on time.
 
 ## 9. Assumptions Index
 

@@ -203,4 +203,4 @@ Failure: if they try to turn demo mode off during a session, a break or a waitin
 ## Open Items
 
 - Blokkeringsliste, Innstillinger, the corner timer and the full-screen timer have no mock; they will be built from this file and `DESIGN.md` (a spine-only choice, logged).
-- Whether the warning window plays a sound is still open (PRD §8, question 1) and depends on the technical spike.
+- Whether the warning window plays a sound is still open (PRD §8, question 1). The spike showed it is technically possible; the choice is the group's.
