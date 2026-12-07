@@ -33,6 +33,6 @@
 - [x] 2026-12-07 [arkitektur-focusapp](995-2026-12-07-21-39-06-arkitektur-focusapp.md) — neste BMAD-steg: `bmad-create-epics-and-stories` (eventuelt `bmad-spec` først) (løst 2026-12-07)
 - [ ] 2026-12-07 [epics-focusapp](994-2026-12-07-23-20-58-epics-focusapp.md) — gruppen godkjenner de nye norske UI-tekstene i stories (f.eks. «Øktlengde», «Lagres som youtube.com»)
 - [ ] 2026-12-07 [epics-focusapp](994-2026-12-07-23-20-58-epics-focusapp.md) — gruppen avgjør hvordan demo-timing i pakket build sjekkes (Chrome kan nekte `.crx` utenfor Web Store på Windows; story 5.4)
-- [ ] 2026-12-07 [epics-focusapp](994-2026-12-07-23-20-58-epics-focusapp.md) — oppdater `EXPERIENCE.md`: varsellyd som besluttet, Flow 5 steg 6 (vent ut pausen), badge-teksten
+- [x] 2026-12-07 [epics-focusapp](994-2026-12-07-23-20-58-epics-focusapp.md) — oppdater `EXPERIENCE.md`: varsellyd som besluttet, Flow 5 steg 6 (vent ut pausen), badge-teksten (løst 2026-12-07)
 - [ ] 2026-12-07 [epics-focusapp](994-2026-12-07-23-20-58-epics-focusapp.md) — informer gruppen om at varsellyden er beholdt (standard av) og om arkitekturendringene A–F
 - [ ] 2026-12-07 [epics-focusapp](994-2026-12-07-23-20-58-epics-focusapp.md) — neste BMAD-steg: `bmad-sprint-planning`
