@@ -28,7 +28,7 @@ Kjøre `bmad-architecture` for Focus App: et arkitekturdokument som epics, stori
   - `EXPERIENCE.md`: «Nullstill demobyen» og demostreak.
   - `spike/README.md`: rettelse om 30 s.
 - **Linter:** `lint_spine.py` gir 0 funn.
-- **Ikke committet:** arkitekturmappa og endringene i PRD, UX og spike. Brukeren har ikke bedt om commit.
+- **Committet** i `0f7e0e1` etter brukerens ønske: arkitekturmappa og endringene i PRD, UX og spike. Ikke pushet.
 - Lukker punktene om demomodusens presisjon og om gjennomgang av middels/lave review-funn.
 
 ### Åpne punkter
