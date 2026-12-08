@@ -354,3 +354,73 @@ Mens Chrome kjører, oppdaterer `heartbeat`-alarmen `lastSeen` hvert 30. sekund.
   3. Midt i økta: kjør kommandoen over i service worker-konsollen og noter `session.resumed`.
   4. Se på HUD-en underveis og når økta er ferdig.
 - **Forventet resultat:** Linjen «Fortsatte etter pause i Chrome» vises aldri. Økta blir ferdig 25 minutter etter start (innen få sekunder), tonen høres, og nøyaktig 25 min legges til stabburet. I steg 3 er `session.resumed` `false`.
+
+## Story 2.1: Rediger blokkeringslista
+
+Blokkeringslista redigeres i visningen «Blokkeringsliste» i Focus App-fanen. Testsidene står i `test-setup/test-blocklist.md`. Lagret liste leses med `await chrome.storage.local.get('blocklist')` i service worker-konsollen. Blokkering av sider kommer i Story 2.2; her testes bare redigeringen.
+
+### MT-2.1-01 — Fanen «Blokkeringsliste» bytter visning uten ny innlasting
+
+- **Krav:** FR-8, UX-DR3
+- **Steg:**
+  1. Åpne Focus App-fanen. Klikk «Blokkeringsliste» i topplinjen.
+  2. Se på adresselinjen, fanene og om siden lastes på nytt (ingen blinking, ingen lasteindikator i fanen).
+  3. Klikk «Byen». Klikk «Blokkeringsliste» igjen, og klikk så ordmerket «Focus App».
+  4. Last siden på nytt (F5) mens adressen slutter på `#blokkeringsliste`.
+- **Forventet resultat:** I steg 1 vises overskriften «Blokkeringsliste», feltet «Legg til en side», knappen «Legg til» og lista over sider sortert alfabetisk (instagram.com, reddit.com, tiktok.com, youtube.com), hver med «Fjern». Øya og HUD-en er skjult. Fanen «Blokkeringsliste» har gull bakgrunn, «Byen» har det ikke, og adressen slutter på `#blokkeringsliste`. Siden lastes ikke på nytt. I steg 3 kommer Byen tilbake med øya i riktig størrelse, «Byen» har gull bakgrunn og `#blokkeringsliste` er borte fra adressen, både via «Byen» og via ordmerket. I steg 4 åpnes Blokkeringsliste-visningen direkte.
+
+### MT-2.1-02 — Lim inn en hel adresse
+
+- **Krav:** FR-8, AD-14
+- **Steg:**
+  1. Åpne Blokkeringsliste-visningen og klikk i feltet.
+  2. Lim inn `https://no.wikipedia.org/wiki/Fjord` og se under feltet.
+  3. Slett feltet og lim inn `https://www.Wikipedia.org/wiki/Fjord`. Trykk Enter.
+  4. Kjør kommandoen over i service worker-konsollen.
+- **Forventet resultat:** I steg 2 står «Lagres som no.wikipedia.org» under feltet. I steg 3 står «Lagres som wikipedia.org» før Enter. Etter Enter er feltet tomt, markøren står fortsatt i feltet, forhåndsvisningen er borte, og wikipedia.org står i lista i alfabetisk rekkefølge med «Fjern». I steg 4 slutter `blocklist` med `'wikipedia.org'`. Fjern wikipedia.org igjen etter testen.
+
+### MT-2.1-03 — Et domene som allerede er på lista
+
+- **Krav:** FR-8, AD-14, UX-DR22
+- **Steg:**
+  1. Lim inn `https://www.youtube.com/shorts/abc` i feltet og trykk Enter.
+  2. Skriv en bokstav i feltet.
+  3. Tøm feltet, skriv `m.youtube.com` og klikk «Legg til».
+- **Forventet resultat:** I steg 1 står «Lagres som youtube.com» før Enter. Etter Enter står teksten igjen i feltet, og under det står «youtube.com er allerede på blokkeringslista.». Lista er uendret. Med skjermleser (Skjermleser i Windows: Ctrl+Win+Enter) leses meldingen opp sammen med feltet. I steg 2 forsvinner meldingen. I steg 3 vises «youtube.com er allerede på blokkeringslista.» igjen, fordi youtube.com også dekker m.youtube.com.
+
+### MT-2.1-04 — Ugyldig oppføring
+
+- **Krav:** FR-8, UX-DR22
+- **Steg:**
+  1. Skriv `youtube` i feltet og trykk Enter.
+  2. Tøm feltet og klikk «Legg til» med tomt felt.
+  3. Skriv `you tube.com` og trykk Enter.
+- **Forventet resultat:** Ingen forhåndsvisning vises for noen av dem. Hver gang står teksten igjen i feltet, og under det står «Skriv et domene, for eksempel youtube.com.». Lista er uendret.
+
+### MT-2.1-05 — «Fjern» og «Angre»
+
+- **Krav:** FR-8, UX-DR18
+- **Steg:**
+  1. Klikk «Fjern» ved reddit.com.
+  2. Klikk «Angre» innen 5 sekunder.
+  3. Klikk «Fjern» ved reddit.com igjen, og vent 5 sekunder uten å flytte fokus.
+  4. Kjør kommandoen over i service worker-konsollen. Legg til reddit.com igjen etter testen.
+- **Forventet resultat:** I steg 1 kommer ingen bekreftelse; raden blir straks til «reddit.com er fjernet.» med knappen «Angre» på samme plass i lista, og «Angre» har gull fokusring. I steg 2 står reddit.com i lista igjen med «Fjern», og markøren står i feltet. I steg 3 forsvinner raden etter 5 sekunder, og fokus flytter til feltet. I steg 4 mangler `'reddit.com'` i `blocklist`.
+
+### MT-2.1-06 — Tom liste
+
+- **Krav:** FR-8, UX-DR24
+- **Steg:**
+  1. Fjern alle sidene med «Fjern» og vent 5 sekunder etter den siste.
+  2. Legg til `youtube.com` igjen.
+- **Forventet resultat:** I steg 1 står «Ingen sider er blokkert. Legg til en side over.» der lista var. I steg 2 forsvinner teksten og youtube.com vises. Legg til tiktok.com, instagram.com og reddit.com igjen etter testen (eller nullstill som i `test-setup/test-blocklist.md`).
+
+### MT-2.1-07 — Bare tastatur
+
+- **Krav:** FR-8, UX-DR2, UX-DR3
+- **Steg:**
+  1. Last Focus App-fanen på nytt og bruk bare tastaturet. Tab til «Blokkeringsliste» og trykk Mellomrom. Tab tilbake til «Byen» og trykk Enter, og deretter til «Blokkeringsliste» med Enter.
+  2. Tab til feltet, skriv `aftenposten.no` og trykk Enter.
+  3. Tab videre til «Fjern» ved aftenposten.no og trykk Enter. Trykk Enter på «Angre».
+  4. Fjern aftenposten.no med tastaturet og vent 5 sekunder.
+- **Forventet resultat:** Hvert element som får fokus har gull fokusring, og ingen klikkflate er mindre enn 24 × 24 px. Mellomrom og Enter bytter visning uten at siden lastes på nytt. I steg 2 legges aftenposten.no til og fokus blir i feltet. I steg 3 får «Angre» fokus straks, og etter «Angre» står fokus i feltet. I steg 4 flytter fokus til feltet når raden forsvinner. Skjermleseren leser «Fjern»-knappene som «Fjern aftenposten.no», «Fjern instagram.com» osv.

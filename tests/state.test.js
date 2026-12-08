@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { initialState, SCHEMA_VERSION } from '../extension/core/state.js';
 import { STORAGE_KEYS, STORAGE_AREA } from '../extension/shared/storageKeys.js';
+import { normalize, matches } from '../extension/core/blocklist.js';
 
 const PROGRESS = {
   minutes: 0,
@@ -63,4 +64,13 @@ test('warning is stored in session, every other key in local', () => {
     assert.equal(STORAGE_AREA[key], key === 'warning' ? 'session' : 'local', key);
   }
   assert.ok(Object.isFrozen(STORAGE_AREA));
+});
+
+test('the default blocklist is the Story 2.1 list: normalized, none covered by another', () => {
+  const list = initialState().blocklist;
+  assert.deepEqual(list, ['youtube.com', 'tiktok.com', 'instagram.com', 'reddit.com']);
+  for (const [i, entry] of list.entries()) {
+    assert.equal(normalize(entry), entry);
+    assert.equal(matches(entry, list.filter((_, j) => j !== i)), false, entry);
+  }
 });

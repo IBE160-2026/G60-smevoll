@@ -6,6 +6,7 @@ import { EVENTS } from './events.js';
 import { hideAll, checkActiveTab, playSound, focusApp } from './effects.js';
 import { requiredMinutes } from './buildings.js';
 import { unitMs, localDate } from './time.js';
+import { normalize, matches } from './blocklist.js';
 
 // Copy of the reason strings in shared/messages.js (core may not import shared/);
 // tests/reduce.test.js checks every returned reason is one of them.
@@ -14,6 +15,8 @@ export const REASONS = Object.freeze({
   outOfRange: 'outOfRange',
   invalidPayload: 'invalidPayload',
   unknownEvent: 'unknownEvent',
+  duplicate: 'duplicate',
+  notFound: 'notFound',
 });
 
 // Intents whose story is not built yet: rejected with unknownEvent.
@@ -22,8 +25,6 @@ export const NOT_BUILT = Object.freeze([
   'countdownExpired',
   'pickBuilding',
   'updateSettings',
-  'addBlocked',
-  'removeBlocked',
   'setDemoMode',
   'resetDemo',
 ]);
@@ -42,6 +43,8 @@ const ACCEPTED_IN = Object.freeze({
   chooseBreak: ['choice'],
   markSeen: ['idle', 'running', 'choice', 'break'],
   openApp: ['idle', 'running', 'choice', 'break'],
+  addBlocked: ['idle', 'running', 'choice', 'break'],
+  removeBlocked: ['idle', 'running', 'choice', 'break'],
 });
 
 // Allowed payload fields besides `type`, all required.
@@ -51,6 +54,8 @@ const PAYLOAD_FIELDS = Object.freeze({
   chooseBreak: [],
   markSeen: ['finishedCount', 'minutes'],
   openApp: [],
+  addBlocked: ['domain'],
+  removeBlocked: ['domain'],
 });
 
 function reject(state, reason) {
@@ -139,6 +144,23 @@ function reduceIntent(input, event, now) {
   if (!hasExactFields(event, PAYLOAD_FIELDS[type])) return reject(input, REASONS.invalidPayload);
 
   if (type === 'openApp') return accept(input, [focusApp()]);
+
+  // Blocklist edits (FR-8, AD-14): any phase; never touch warning, phase, progress or session.
+  if (type === 'addBlocked' || type === 'removeBlocked') {
+    if (typeof event.domain !== 'string') return reject(input, REASONS.invalidPayload);
+    if (type === 'addBlocked') {
+      const domain = normalize(event.domain);
+      if (typeof domain !== 'string') return reject(input, REASONS.invalidPayload);
+      if (matches(domain, input.blocklist)) return reject(input, REASONS.duplicate);
+      const state = structuredClone(input);
+      state.blocklist.push(domain);
+      return accept(state, []);
+    }
+    if (!input.blocklist.includes(event.domain)) return reject(input, REASONS.notFound);
+    const state = structuredClone(input);
+    state.blocklist = state.blocklist.filter((entry) => entry !== event.domain);
+    return accept(state, []);
+  }
 
   if (type === 'markSeen') {
     const { finishedCount, minutes } = event;

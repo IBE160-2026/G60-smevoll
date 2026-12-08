@@ -33,10 +33,13 @@ export const OFFSCREEN_TARGET = 'offscreen';
 // The one offscreen message type: { target, type: OFFSCREEN_PLAY_SOUND, sound }.
 export const OFFSCREEN_PLAY_SOUND = 'playSound';
 
-// Rejection reasons in { ok: false, reason }. Their meaning is fixed in Story 1.2.
+// Rejection reasons in { ok: false, reason }. Their meaning is fixed in Story 1.2;
+// duplicate (addBlocked: already matched) and notFound (removeBlocked: no such entry) come from Story 2.1.
 export const REASONS = Object.freeze({
   wrongPhase: 'wrongPhase',
   outOfRange: 'outOfRange',
   invalidPayload: 'invalidPayload',
   unknownEvent: 'unknownEvent',
+  duplicate: 'duplicate',
+  notFound: 'notFound',
 });

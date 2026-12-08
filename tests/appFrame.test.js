@@ -27,24 +27,33 @@ test('the wordmark reads «Focus App» and links to app.html', () => {
   assert.match(match[1], /<svg width="26" height="26"[^>]*aria-hidden="true"/);
 });
 
-test('the nav has exactly one link «Byen», current page', () => {
+test('the nav has two tabs: «Byen» (current page) then «Blokkeringsliste»', () => {
   const nav = html.match(/<nav class="tabs">([\s\S]*?)<\/nav>/);
   assert.ok(nav, 'nav exists');
   const links = [...nav[1].matchAll(/<a ([^>]*)>([\s\S]*?)<\/a>/g)];
-  assert.equal(links.length, 1);
+  assert.equal(links.length, 2);
   assert.equal(textOf(links[0][2]), 'Byen');
   assert.match(links[0][1], /href="app\.html"/);
   assert.match(links[0][1], /aria-current="page"/);
+  assert.equal(textOf(links[1][2]), 'Blokkeringsliste');
+  assert.match(links[1][1], /href="#blokkeringsliste"/);
+  assert.doesNotMatch(links[1][1], /aria-current/);
+});
+
+test('the Blokkeringsliste view slot is a sibling of the world, hidden at first', () => {
+  assert.match(html, /<main class="blocklist-page" id="blocklist" hidden><\/main>/);
+  const rules = cssRules(readFileSync(join(APP, 'app.css'), 'utf8'));
+  assert.equal(findRule(rules, '.world[hidden]').decls.get('display'), 'none');
 });
 
 test('no later-story content in the frame', () => {
-  for (const text of [/Blokkeringsliste/, /Innstillinger/, /streak/i, /demo/i, /på rad/, /aria-label/]) {
+  for (const text of [/Innstillinger/, /streak/i, /demo/i, /på rad/, /aria-label/]) {
     assert.doesNotMatch(html, text);
   }
 });
 
 test('the world holds the island, HUD and summary slots', () => {
-  assert.match(html, /<main class="world">/);
+  assert.match(html, /<main class="world" id="byen">/);
   assert.match(html, /<section class="panel hud" id="hud" aria-live="polite"><\/section>/);
   assert.match(html, /<p class="summary" id="summary"><\/p>/);
   assert.match(html, /id="island"/);

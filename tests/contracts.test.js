@@ -21,10 +21,10 @@ const INTENT_NAMES = [
   'setDemoMode', 'resetDemo', 'openApp',
 ];
 
-test('messages: 13 intents, 5 commands, 4 reasons, offscreen target and play type', () => {
+test('messages: 13 intents, 5 commands, 6 reasons, offscreen target and play type', () => {
   assertNameMap(INTENTS, INTENT_NAMES);
   assertNameMap(COMMANDS, ['showWarning', 'showAborted', 'showReminder', 'showCornerTimer', 'hide']);
-  assertNameMap(REASONS, ['wrongPhase', 'outOfRange', 'invalidPayload', 'unknownEvent']);
+  assertNameMap(REASONS, ['wrongPhase', 'outOfRange', 'invalidPayload', 'unknownEvent', 'duplicate', 'notFound']);
   assert.equal(OFFSCREEN_TARGET, 'offscreen');
   assert.equal(OFFSCREEN_PLAY_SOUND, 'playSound');
 });

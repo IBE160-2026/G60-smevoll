@@ -142,7 +142,7 @@ test('malformed and unknown events are rejected unknownEvent, never throwing', (
 test('intents whose story is not built are rejected unknownEvent in every phase', () => {
   assert.deepEqual([...NOT_BUILT], [
     'abortSession', 'countdownExpired', 'pickBuilding', 'updateSettings',
-    'addBlocked', 'removeBlocked', 'setDemoMode', 'resetDemo',
+    'setDemoMode', 'resetDemo',
   ]);
   for (const type of NOT_BUILT) {
     assert.ok(Object.hasOwn(EVENTS, type));
@@ -827,4 +827,107 @@ test('a full loop: idle → running → choice → break → idle → running �
   assert.equal(s.phase, 'idle');
   assert.equal(s.progress.real.minutes, 25);
   assert.equal(s.progress.real.pickLocked, true);
+});
+
+// --- addBlocked / removeBlocked (Story 2.1, FR-8, AD-14) -------------------
+
+const DEFAULT_LIST = ['youtube.com', 'tiktok.com', 'instagram.com', 'reddit.com'];
+
+// A running state with a warning set, to check blocklist edits never touch it.
+function warnedRunning() {
+  const s = stateIn('running');
+  s.warning = { tabId: 7, deadline: T0 + 10000 };
+  return s;
+}
+
+test('addBlocked: a pasted URL is normalized and appended in every phase, no effects', () => {
+  for (const phase of PHASES) {
+    const s = stateIn(phase);
+    const out = run(s, { type: 'addBlocked', domain: 'https://Wikipedia.org/wiki/X' }, T0);
+    assert.deepEqual(out.result, { ok: true });
+    assert.deepEqual(out.effects, []);
+    assert.deepEqual(out.state.blocklist, [...DEFAULT_LIST, 'wikipedia.org']);
+    assert.deepEqual({ ...out.state, blocklist: s.blocklist }, s, `${phase}: only blocklist changed`);
+  }
+});
+
+test('addBlocked: an entry already matched by the list is rejected duplicate in every phase', () => {
+  for (const phase of PHASES) {
+    for (const domain of ['www.youtube.com', 'm.youtube.com', 'youtube.com', 'https://www.youtube.com/shorts/abc', 'REDDIT.com.']) {
+      assertRejected(stateIn(phase), { type: 'addBlocked', domain }, 'duplicate');
+    }
+  }
+});
+
+test('addBlocked: a different domain of the same service (youtu.be) is its own entry', () => {
+  const out = run(stateIn('idle'), { type: 'addBlocked', domain: 'youtu.be' }, T0);
+  assert.deepEqual(out.state.blocklist, [...DEFAULT_LIST, 'youtu.be']);
+});
+
+test('addBlocked: invalid domains and payloads are rejected invalidPayload in every phase', () => {
+  const bad = [
+    { type: 'addBlocked', domain: 'youtube' },
+    { type: 'addBlocked', domain: '' },
+    { type: 'addBlocked', domain: '   ' },
+    { type: 'addBlocked', domain: 'you tube.com' },
+    { type: 'addBlocked' },
+    { type: 'addBlocked', domain: 5 },
+    { type: 'addBlocked', domain: null },
+    { type: 'addBlocked', domain: ['youtube.com'] },
+    { type: 'addBlocked', domain: 'example.com', extra: 1 },
+    { type: 'addBlocked', hostname: 'example.com' },
+  ];
+  for (const phase of PHASES) {
+    for (const event of bad) assertRejected(stateIn(phase), event, 'invalidPayload');
+  }
+});
+
+test('removeBlocked: the exact entry is removed in every phase, no effects', () => {
+  for (const phase of PHASES) {
+    const s = stateIn(phase);
+    const out = run(s, { type: 'removeBlocked', domain: 'reddit.com' }, T0);
+    assert.deepEqual(out.result, { ok: true });
+    assert.deepEqual(out.effects, []);
+    assert.deepEqual(out.state.blocklist, ['youtube.com', 'tiktok.com', 'instagram.com']);
+    assert.deepEqual({ ...out.state, blocklist: s.blocklist }, s, `${phase}: only blocklist changed`);
+  }
+});
+
+test('removeBlocked: a missing entry is rejected notFound; bad payloads invalidPayload, in every phase', () => {
+  for (const phase of PHASES) {
+    for (const domain of ['example.com', 'www.reddit.com', 'REDDIT.COM', '']) {
+      assertRejected(stateIn(phase), { type: 'removeBlocked', domain }, 'notFound');
+    }
+    for (const event of [
+      { type: 'removeBlocked' },
+      { type: 'removeBlocked', domain: 5 },
+      { type: 'removeBlocked', domain: 'reddit.com', extra: true },
+    ]) {
+      assertRejected(stateIn(phase), event, 'invalidPayload');
+    }
+  }
+});
+
+test('removeBlocked then addBlocked can empty and refill the list', () => {
+  let s = stateIn('idle');
+  for (const domain of DEFAULT_LIST) s = run(s, { type: 'removeBlocked', domain }, T0).state;
+  assert.deepEqual(s.blocklist, []);
+  assertRejected(s, { type: 'removeBlocked', domain: 'youtube.com' }, 'notFound');
+  s = run(s, { type: 'addBlocked', domain: 'youtube.com' }, T0).state;
+  assert.deepEqual(s.blocklist, ['youtube.com']);
+});
+
+test('blocklist edits while warned leave warning, phase, session and progress identical', () => {
+  const s = warnedRunning();
+  for (const event of [
+    { type: 'addBlocked', domain: 'wikipedia.org' },
+    { type: 'removeBlocked', domain: 'youtube.com' },
+  ]) {
+    const out = run(s, event, T0 + 5000);
+    assert.deepEqual(out.result, { ok: true });
+    assert.deepEqual(out.effects, []);
+    for (const key of ['warning', 'phase', 'session', 'progress', 'lastSeen', 'lastChoice', 'breakEndsAt']) {
+      assert.deepEqual(out.state[key], s[key], key);
+    }
+  }
 });

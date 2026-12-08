@@ -1,9 +1,11 @@
 // Loads the real Focus App tab entry (pages/app/app.js) with fake chrome and document globals:
 // the HUD view is registered on #hud, the island on #island and #summary; both render the first snapshot,
-// redraw on visibilitychange and (debounced) resize, and send intents.
+// redraw on visibilitychange and (debounced) resize, and send intents. The Blokkeringsliste view (Story 2.1)
+// is registered on #blocklist, and the top-bar tabs switch between it and Byen (#byen) in place.
 import { test, mock, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { initialState } from '../extension/core/state.js';
+import { createDoc, fakeElement, textOf } from './fakeDom.js';
 
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 
@@ -45,6 +47,19 @@ const islandRoot = {
   querySelector: () => null,
 };
 const summaryRoot = { innerHTML: '' };
+const fakeDoc = createDoc();
+const byenRoot = fakeElement(fakeDoc, 'main', { class: 'world', id: 'byen' });
+const blocklistRoot = fakeElement(fakeDoc, 'main', { class: 'blocklist-page', id: 'blocklist', hidden: '' });
+const wordmark = fakeElement(fakeDoc, 'a', { class: 'wordmark', href: 'app.html' });
+const byenTab = fakeElement(fakeDoc, 'a', { href: 'app.html', 'aria-current': 'page' });
+const listTab = fakeElement(fakeDoc, 'a', { href: '#blokkeringsliste' });
+const selectors = {
+  '.wordmark': wordmark,
+  '.tabs a[href="app.html"]': byenTab,
+  '.tabs a[href="#blokkeringsliste"]': listTab,
+};
+const location = { pathname: '/pages/app/app.html', search: '', hash: '' };
+const replaced = [];
 const docListeners = {};
 const winListeners = {};
 const requestedIds = [];
@@ -53,8 +68,9 @@ globalThis.document = {
   visibilityState: 'visible',
   getElementById: (id) => {
     requestedIds.push(id);
-    return { hud: hudRoot, island: islandRoot, summary: summaryRoot }[id] ?? null;
+    return { hud: hudRoot, island: islandRoot, summary: summaryRoot, byen: byenRoot, blocklist: blocklistRoot }[id] ?? null;
   },
+  querySelector: (selector) => selectors[selector] ?? null,
   addEventListener: (type, fn) => {
     (docListeners[type] ??= []).push(fn);
   },
@@ -69,6 +85,13 @@ globalThis.window = {
   }),
   addEventListener: (type, fn) => {
     (winListeners[type] ??= []).push(fn);
+  },
+  location,
+  history: {
+    replaceState: (state, title, url) => {
+      replaced.push(url);
+      location.hash = url.startsWith('#') ? url : '';
+    },
   },
 };
 
@@ -177,4 +200,59 @@ test('reduced motion (matchMedia): no lift/ring-gain classes, markSeen sent with
   assert.match(islandRoot.innerHTML, /class="build-site"/);
   assert.doesNotMatch(islandRoot.innerHTML, /build-site lift|ring-gain/);
   reduced = false;
+});
+
+test('app.js renders the Blokkeringsliste view into #blocklist from the snapshot, sorted', () => {
+  assert.ok(requestedIds.includes('blocklist'));
+  const list = blocklistRoot.querySelector('[data-list]');
+  assert.ok(list, 'the view markup is in #blocklist');
+  assert.equal(textOf(list.innerHTML), 'instagram.com Fjern reddit.com Fjern tiktok.com Fjern youtube.com Fjern');
+});
+
+test('the «Blokkeringsliste» tab switches in place, and «Byen» brings Byen back redrawn', () => {
+  assert.equal(byenRoot.hidden, false);
+  assert.equal(blocklistRoot.hidden, true);
+  const event = listTab.dispatch('click');
+  assert.equal(event.defaultPrevented, true);
+  assert.equal(byenRoot.hidden, true);
+  assert.equal(blocklistRoot.hidden, false);
+  assert.equal(listTab.getAttribute('aria-current'), 'page');
+  assert.equal(byenTab.getAttribute('aria-current'), null);
+  assert.deepEqual(replaced, ['#blokkeringsliste']);
+
+  islandRoot.clientWidth = 1024;
+  islandRoot.clientHeight = 600;
+  wordmark.dispatch('click');
+  assert.equal(byenRoot.hidden, false);
+  assert.equal(blocklistRoot.hidden, true);
+  assert.equal(byenTab.getAttribute('aria-current'), 'page');
+  assert.deepEqual(replaced, ['#blokkeringsliste', '/pages/app/app.html']);
+  assert.match(islandRoot.innerHTML, /viewBox="0 0 1024 600"/);
+});
+
+test('the Blokkeringsliste field sends addBlocked through chrome.runtime.sendMessage', async () => {
+  sent.length = 0;
+  const field = blocklistRoot.querySelector('[data-field]');
+  field.value = 'wikipedia.org';
+  field.dispatch('input');
+  blocklistRoot.querySelector('[data-form]').dispatch('submit');
+  await flush();
+  assert.deepEqual(sent, [{ type: 'addBlocked', domain: 'wikipedia.org' }]);
+  assert.equal(field.value, '');
+});
+
+test('no markSeen while Blokkeringsliste hides Byen; switching back to Byen sends it', async () => {
+  listTab.dispatch('click');
+  assert.equal(byenRoot.hidden, true);
+  sent.length = 0;
+  await storeProgress({ minutes: 40, seen: { finishedCount: 0, minutes: 0 } });
+  mock.timers.tick(5000);
+  await flush();
+  assert.deepEqual(markSeens(), []);
+
+  byenTab.dispatch('click');
+  assert.equal(byenRoot.hidden, false);
+  mock.timers.tick(1900);
+  await flush();
+  assert.deepEqual(markSeens(), [{ type: 'markSeen', finishedCount: 0, minutes: 40 }]);
 });

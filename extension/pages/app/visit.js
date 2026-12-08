@@ -7,12 +7,13 @@ function storedSeen(snapshot, mode) {
   return seen && typeof seen === 'object' ? { finishedCount: seen.finishedCount, minutes: seen.minutes } : undefined;
 }
 
-export function createVisit({ doc }) {
+// shown() says whether Byen itself is on screen (false while the Blokkeringsliste view replaces it).
+export function createVisit({ doc, shown = () => true }) {
   let visitId = 0;
   let inVisit = false;
   const baselines = new Map();
 
-  const visible = () => doc.visibilityState === 'visible';
+  const visible = () => doc.visibilityState === 'visible' && shown();
 
   // Starts a new visit (called on first visible render and after every hidden → visible change).
   function begin() {
