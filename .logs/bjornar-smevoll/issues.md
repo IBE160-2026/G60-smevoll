@@ -36,7 +36,7 @@
 - [x] 2026-12-07 [epics-focusapp](994-2026-12-07-23-20-58-epics-focusapp.md) — oppdater `EXPERIENCE.md`: varsellyd som besluttet, Flow 5 steg 6 (vent ut pausen), badge-teksten (løst 2026-12-07)
 - [ ] 2026-12-07 [epics-focusapp](994-2026-12-07-23-20-58-epics-focusapp.md) — informer gruppen om at varsellyden er beholdt (standard av) og om arkitekturendringene A–F
 - [x] 2026-12-07 [epics-focusapp](994-2026-12-07-23-20-58-epics-focusapp.md) — neste BMAD-steg: `bmad-sprint-planning` (løst 2026-12-08)
-- [ ] 2026-12-08 [prosjektnavn-config](993-2026-12-08-18-25-08-prosjektnavn-config.md) — avgjør om `review-rubric.md` og `.impeccable/review/` i UX-mappa skal committes, ignoreres eller slettes
+- [x] 2026-12-08 [prosjektnavn-config](993-2026-12-08-18-25-08-prosjektnavn-config.md) — avgjør om `review-rubric.md` og `.impeccable/review/` i UX-mappa skal committes, ignoreres eller slettes (løst 2026-12-08: rubric committet, review/ ignorert)
 - [ ] 2026-12-08 [sprint-planning](992-2026-12-08-18-31-24-sprint-planning.md) — neste BMAD-steg: `bmad-build` på story 1.1
-- [ ] 2026-12-08 [autonom-kjoring-forberedelse](991-2026-12-08-18-41-04-autonom-kjoring-forberedelse.md) — avgjør før autonom kjøring: UI-tekster som de står, Epic 6 ut, story 5.4 (demotiming-måling og v1.0.0-tag) manuelt
+- [x] 2026-12-08 [autonom-kjoring-forberedelse](991-2026-12-08-18-41-04-autonom-kjoring-forberedelse.md) — avgjør før autonom kjøring: UI-tekster som de står, Epic 6 ut, story 5.4 (demotiming-måling og v1.0.0-tag) manuelt (løst 2026-12-08: bekreftet)
 - [ ] 2026-12-08 [autonom-kjoring-forberedelse](991-2026-12-08-18-41-04-autonom-kjoring-forberedelse.md) — valgfritt: installer GitHub CLI hvis PR-er skal lages automatisk
