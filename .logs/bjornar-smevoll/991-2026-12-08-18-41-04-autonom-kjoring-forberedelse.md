@@ -15,7 +15,8 @@ Forberede en autonom kjøring av alle epics og stories med goal-kommandoen (én 
 - `.claude/settings.json` med allowlist (Edit/Write, `node`, `npm test`, `uv run`, lesende og committende git-kommandoer) og nekteliste (`git push`, `git tag`, `git reset --hard`, `git clean`, bytte til `main`, `rm -rf`). Committet på `focusapp-v1`.
 - UX-mappa ryddet: `review-rubric.md` committet (som arkitekturens review-filer), `**/.impeccable/review/` lagt i `.gitignore`. Arbeidskopien er ren.
 - Brukeren bekreftet: UI-tekstene i stories brukes som de står; Epic 6 tas ut av kjøringen; målingen av demotiming og `v1.0.0`-taggen i story 5.4 gjøres manuelt.
+- GitHub CLI 2.106.1 installert med winget (ikke innlogget ennå).
 - Orkestreringsplan: én underagent per story i rekkefølge; orkestratoren oppdaterer `sprint-status.yaml` og committer etter hver `done`; stopp ved første `blocked`; sesjonslogg per epic.
 
 ### Åpne punkter
-- Valgfritt: installer GitHub CLI (`winget install GitHub.cli`, `gh auth login`) hvis pull requests skal lages automatisk.
+- Logg inn i GitHub CLI med `gh auth login` (start terminalen på nytt først).
