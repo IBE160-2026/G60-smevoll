@@ -8,7 +8,7 @@
 - [x] 2026-10-27 [product-brief-revisjon](999-2026-10-27-21-45-42-product-brief-revisjon.md) — neste BMAD-steg: PRD (`bmad-prd`) (løst 2026-11-05: PRD startet, se prd-focusapp)
 - [x] 2026-11-05 [prd-focusapp](998-2026-11-05-19-33-58-prd-focusapp.md) — fullfør PRD-en: ta stilling til antakelsene i UJ-3, navn på byggene, demomodus og blokkering etter ubemerket ferdig økt; deretter UJ-4, streak, Chrome lukket midt i en økt, og funksjoner og krav (løst 2026-11-10)
 - [ ] 2026-11-05 [prd-focusapp](998-2026-11-05-19-33-58-prd-focusapp.md) — avgjør om briefen skal oppdateres med den bredere målgruppen
-- [ ] 2026-11-05 [prd-focusapp](998-2026-11-05-19-33-58-prd-focusapp.md) — rett `project_name` i `_bmad/bmm/config.yaml` (står som `TCGBuilder`)
+- [x] 2026-11-05 [prd-focusapp](998-2026-11-05-19-33-58-prd-focusapp.md) — rett `project_name` i `_bmad/bmm/config.yaml` (står som `TCGBuilder`) (løst 2026-12-08)
 - [ ] 2026-11-05 [prd-focusapp](998-2026-11-05-19-33-58-prd-focusapp.md) — informer gruppen om at `.gitignore` nå også tillater gjeldende PRD
 - [x] 2026-11-10 [prd-focusapp](998-2026-11-05-19-33-58-prd-focusapp.md) — avklar fire hull i PRD-utkastet: lengdegrenser (FR-2), slutt på pause (FR-6), «Avbryt økt» som eneste lukking (D-2), stoppe økt tidlig (løst 2026-11-16)
 - [x] 2026-11-10 [prd-focusapp](998-2026-11-05-19-33-58-prd-focusapp.md) — fullfør PRD-en: gå gjennom beslutningsloggen, kjør reviewere, puss språket, sett status `final` (løst 2026-11-16)
@@ -36,3 +36,4 @@
 - [x] 2026-12-07 [epics-focusapp](994-2026-12-07-23-20-58-epics-focusapp.md) — oppdater `EXPERIENCE.md`: varsellyd som besluttet, Flow 5 steg 6 (vent ut pausen), badge-teksten (løst 2026-12-07)
 - [ ] 2026-12-07 [epics-focusapp](994-2026-12-07-23-20-58-epics-focusapp.md) — informer gruppen om at varsellyden er beholdt (standard av) og om arkitekturendringene A–F
 - [ ] 2026-12-07 [epics-focusapp](994-2026-12-07-23-20-58-epics-focusapp.md) — neste BMAD-steg: `bmad-sprint-planning`
+- [ ] 2026-12-08 [prosjektnavn-config](993-2026-12-08-18-25-08-prosjektnavn-config.md) — avgjør om `review-rubric.md` og `.impeccable/review/` i UX-mappa skal committes, ignoreres eller slettes
