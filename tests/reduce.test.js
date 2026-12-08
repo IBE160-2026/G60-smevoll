@@ -1,0 +1,655 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { reduce, REASONS as CORE_REASONS, NOT_BUILT } from '../extension/core/reduce.js';
+import { initialState } from '../extension/core/state.js';
+import { EVENTS } from '../extension/core/events.js';
+import { REASONS } from '../extension/shared/messages.js';
+
+const EXT = join(dirname(fileURLToPath(import.meta.url)), '..', 'extension');
+
+// Fixed instants. T0 = 2026-03-10 10:00 Oslo (09:00 UTC).
+const T0 = Date.UTC(2026, 2, 10, 9, 0, 0);
+const MIN = 60000;
+const PHASES = ['idle', 'running', 'choice', 'break'];
+const REASON_VALUES = new Set(Object.values(REASONS));
+
+function deepFreeze(value) {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    for (const key of Object.keys(value)) deepFreeze(value[key]);
+  }
+  return value;
+}
+
+function cloneIfPossible(value) {
+  try {
+    return { ok: true, value: structuredClone(value) };
+  } catch {
+    return { ok: false }; // e.g. a Symbol or function inside a malformed event
+  }
+}
+
+// Every call goes through here. Note: it deep-freezes the passed state and event
+// (any mutation throws in strict mode) and checks them unchanged afterwards;
+// every reason must be in REASONS.
+function run(state, event, now) {
+  const stateCopy = structuredClone(state);
+  const eventCopy = cloneIfPossible(event);
+  deepFreeze(state);
+  deepFreeze(event);
+  const out = reduce(state, event, now);
+  assert.deepEqual(state, stateCopy, 'input state unchanged');
+  if (eventCopy.ok) assert.deepEqual(event, eventCopy.value, 'input event unchanged');
+  assert.deepEqual(Object.keys(out).sort(), ['effects', 'result', 'state']);
+  assert.ok(Array.isArray(out.effects));
+  if (out.result.ok) {
+    assert.deepEqual(out.result, { ok: true });
+  } else {
+    assert.deepEqual(Object.keys(out.result).sort(), ['ok', 'reason']);
+    assert.equal(out.result.ok, false);
+    assert.ok(REASON_VALUES.has(out.result.reason), `reason ${out.result.reason} is in REASONS`);
+    assert.equal(out.state, state, 'rejected: same state object');
+    assert.deepEqual(out.effects, []);
+  }
+  return out;
+}
+
+function assertRejected(state, event, reason, now = T0) {
+  const out = run(state, event, now);
+  assert.deepEqual(out.result, { ok: false, reason });
+  return out;
+}
+
+// A valid state in the given phase. Session started at T0 with the default 25 min.
+function stateIn(phase, { mode = 'real' } = {}) {
+  const s = initialState();
+  s.activeMode = mode;
+  s.lastSeen = T0;
+  const unit = mode === 'demo' ? 1000 : MIN;
+  if (phase === 'running') {
+    s.phase = 'running';
+    s.session = { startedAt: T0, lengthMin: 25, endsAt: T0 + 25 * unit, resumed: false };
+    s.progress[mode].pickLocked = true;
+  } else if (phase === 'choice') {
+    s.phase = 'choice';
+    s.lastChoice = { gainMin: 25, finishedTypes: [] };
+    s.progress[mode].minutes = 25;
+    s.progress[mode].pickLocked = true;
+  } else if (phase === 'break') {
+    s.phase = 'break';
+    s.breakEndsAt = T0 + 5 * unit;
+    s.progress[mode].minutes = 25;
+    s.progress[mode].pickLocked = true;
+  }
+  return s;
+}
+
+// --- contract ---------------------------------------------------------------
+
+test('core REASONS equals shared/messages.js REASONS', () => {
+  assert.deepEqual({ ...CORE_REASONS }, { ...REASONS });
+});
+
+function stripComments(source) {
+  return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+}
+
+test('core/ code has no chrome, Date.now, timers or DOM references; new Date only in time.js', () => {
+  const coreDir = join(EXT, 'core');
+  const files = readdirSync(coreDir).filter((name) => name.endsWith('.js'));
+  assert.ok(files.includes('reduce.js'));
+  const forbidden = [/\bchrome\b/, /\bDate\.now\b/, /\bsetTimeout\b/, /\bsetInterval\b/, /\bdocument\b/, /\bwindow\b/];
+  for (const name of files) {
+    const code = stripComments(readFileSync(join(coreDir, name), 'utf8'));
+    for (const pattern of forbidden) assert.doesNotMatch(code, pattern, `core/${name}`);
+    if (name !== 'time.js') assert.doesNotMatch(code, /\bnew\s+Date\b/, `core/${name} uses new Date`);
+  }
+});
+
+test('tick, startup, pageShown and tabRemoved are lenient about payload fields', () => {
+  for (const phase of PHASES) {
+    for (const event of [
+      { type: 'pageShown' },
+      { type: 'tabRemoved', tabId: 1, extra: true },
+      { type: 'tick', extra: 1 },
+      { type: 'startup', extra: 1 },
+    ]) {
+      assert.deepEqual(run(stateIn(phase), event, T0).result, { ok: true }, `${event.type} in ${phase}`);
+    }
+  }
+});
+
+// --- unknownEvent -----------------------------------------------------------
+
+test('malformed and unknown events are rejected unknownEvent, never throwing', () => {
+  const bad = [
+    null, undefined, 0, 42, 'startSession', true, [], {}, { type: 'bogus' },
+    { type: 7 }, { type: null }, { type: 'toString' }, { type: '__proto__' },
+    { type: 'hasOwnProperty' }, { type: Symbol('x') }, { type: { toString() { throw new Error('x'); } } },
+    ['startSession'],
+  ];
+  for (const phase of PHASES) {
+    for (const event of bad) {
+      assertRejected(stateIn(phase), event, 'unknownEvent');
+    }
+    assertRejected(stateIn(phase), { type: 'bogus' }, 'unknownEvent');
+  }
+});
+
+test('intents whose story is not built are rejected unknownEvent in every phase', () => {
+  assert.deepEqual([...NOT_BUILT], [
+    'abortSession', 'countdownExpired', 'pickBuilding', 'updateSettings',
+    'addBlocked', 'removeBlocked', 'setDemoMode', 'resetDemo',
+  ]);
+  for (const type of NOT_BUILT) {
+    assert.ok(Object.hasOwn(EVENTS, type));
+    for (const phase of PHASES) assertRejected(stateIn(phase), { type }, 'unknownEvent');
+  }
+});
+
+test('unknownEvent beats wrongPhase and invalidPayload', () => {
+  // abortSession is accepted only in running per the lifecycle, but not built: unknownEvent.
+  assertRejected(stateIn('idle'), { type: 'abortSession', extra: 1 }, 'unknownEvent');
+  assertRejected(stateIn('running'), { type: 'bogus', extra: 1 }, 'unknownEvent');
+});
+
+// --- pageShown / tabRemoved -----------------------------------------------
+
+test('pageShown and tabRemoved are accepted no-ops returning the same state object', () => {
+  for (const phase of PHASES) {
+    const s = stateIn(phase);
+    for (const event of [
+      { type: 'pageShown', tabId: 1, hostname: 'youtube.com', via: 'load' },
+      { type: 'tabRemoved', tabId: 1 },
+    ]) {
+      const out = run(s, event, T0 + 999 * MIN);
+      assert.deepEqual(out.result, { ok: true });
+      assert.equal(out.state, s);
+      assert.deepEqual(out.effects, []);
+    }
+  }
+});
+
+// --- startSession -----------------------------------------------------------
+
+test('startSession from idle and break: running, [checkActiveTab]', () => {
+  for (const phase of ['idle', 'break']) {
+    const now = T0 + 3 * MIN;
+    const out = run(stateIn(phase), { type: 'startSession' }, now);
+    assert.deepEqual(out.result, { ok: true });
+    assert.equal(out.state.phase, 'running');
+    assert.deepEqual(out.state.session, {
+      startedAt: now, lengthMin: 25, endsAt: now + 25 * MIN, resumed: false,
+    });
+    assert.equal(out.state.breakEndsAt, null);
+    assert.equal(out.state.lastChoice, null);
+    assert.equal(out.state.progress.real.pickLocked, true);
+    assert.deepEqual(out.effects, [{ type: 'checkActiveTab' }]);
+  }
+});
+
+test('startSession from choice: clears lastChoice, [hideAll, checkActiveTab]', () => {
+  const s = stateIn('choice');
+  s.progress.real.pickLocked = false;
+  const out = run(s, { type: 'startSession' }, T0);
+  assert.equal(out.state.phase, 'running');
+  assert.equal(out.state.lastChoice, null);
+  assert.equal(out.state.progress.real.pickLocked, true);
+  assert.deepEqual(out.effects, [{ type: 'hideAll' }, { type: 'checkActiveTab' }]);
+});
+
+test('startSession uses settings.lengthMin and fixes it at start', () => {
+  const s = stateIn('idle');
+  s.settings.lengthMin = 50;
+  const out = run(s, { type: 'startSession' }, T0);
+  assert.equal(out.state.session.lengthMin, 50);
+  assert.equal(out.state.session.endsAt, T0 + 50 * MIN);
+});
+
+test('startSession while running: wrongPhase, session untouched', () => {
+  assertRejected(stateIn('running'), { type: 'startSession' }, 'wrongPhase');
+  // Phase is checked before payload.
+  assertRejected(stateIn('running'), { type: 'startSession', lengthMin: 30 }, 'wrongPhase');
+});
+
+test('startSession with any extra field while idle: invalidPayload', () => {
+  assertRejected(stateIn('idle'), { type: 'startSession', lengthMin: 30 }, 'invalidPayload');
+  assertRejected(stateIn('choice'), { type: 'startSession', x: undefined }, 'invalidPayload');
+});
+
+// --- stopSession ------------------------------------------------------------
+
+test('stopSession in running: idle, progress and lastChoice untouched, [hideAll]', () => {
+  const s = stateIn('running');
+  s.progress.real.minutes = 40;
+  s.progress.real.finished = [1];
+  s.progress.real.streakDates = ['2026-03-09'];
+  s.lastChoice = null;
+  const out = run(s, { type: 'stopSession' }, T0 + 10 * MIN);
+  assert.equal(out.state.phase, 'idle');
+  assert.equal(out.state.session, null);
+  assert.deepEqual(out.state.progress, s.progress);
+  assert.equal(out.state.lastChoice, null);
+  assert.deepEqual(out.effects, [{ type: 'hideAll' }]);
+});
+
+test('stopSession outside running: wrongPhase; extra field while running: invalidPayload', () => {
+  for (const phase of ['idle', 'choice', 'break']) {
+    assertRejected(stateIn(phase), { type: 'stopSession' }, 'wrongPhase');
+    assertRejected(stateIn(phase), { type: 'stopSession', x: 1 }, 'wrongPhase');
+  }
+  assertRejected(stateIn('running'), { type: 'stopSession', x: 1 }, 'invalidPayload');
+});
+
+// --- chooseBreak ------------------------------------------------------------
+
+test('chooseBreak in choice: break, breakEndsAt, lastChoice null, [hideAll]', () => {
+  const now = T0 + 2 * MIN;
+  const out = run(stateIn('choice'), { type: 'chooseBreak' }, now);
+  assert.equal(out.state.phase, 'break');
+  assert.equal(out.state.breakEndsAt, now + 5 * MIN);
+  assert.equal(out.state.lastChoice, null);
+  assert.deepEqual(out.effects, [{ type: 'hideAll' }]);
+});
+
+test('chooseBreak outside choice: wrongPhase; extra field in choice: invalidPayload', () => {
+  for (const phase of ['idle', 'running', 'break']) {
+    assertRejected(stateIn(phase), { type: 'chooseBreak' }, 'wrongPhase');
+  }
+  assertRejected(stateIn('choice'), { type: 'chooseBreak', breakMin: 10 }, 'invalidPayload');
+});
+
+test('chooseBreak uses settings.breakMin, in real and demo units', () => {
+  const now = T0 + 2 * MIN;
+  const real = stateIn('choice');
+  real.settings.breakMin = 10;
+  assert.equal(run(real, { type: 'chooseBreak' }, now).state.breakEndsAt, now + 10 * 60000);
+  const demo = stateIn('choice', { mode: 'demo' });
+  demo.settings.breakMin = 10;
+  assert.equal(run(demo, { type: 'chooseBreak' }, now).state.breakEndsAt, now + 10 * 1000);
+});
+
+test('demo break ends at breakEndsAt: idle, breakEndsAt null, end sound', () => {
+  const brk = run(stateIn('choice', { mode: 'demo' }), { type: 'chooseBreak' }, T0);
+  assert.equal(brk.state.breakEndsAt, T0 + 5 * 1000);
+  const out = run(brk.state, { type: 'tick' }, brk.state.breakEndsAt);
+  assert.equal(out.state.phase, 'idle');
+  assert.equal(out.state.breakEndsAt, null);
+  assert.deepEqual(out.effects, [{ type: 'playSound', sound: 'end' }]);
+});
+
+// --- completion (tick) --------------------------------------------------------
+
+function runningWith(minutes, lengthMin = 25, pick = 1, mode = 'real') {
+  const s = stateIn('running', { mode });
+  const unit = mode === 'demo' ? 1000 : MIN;
+  s.session = { startedAt: T0, lengthMin, endsAt: T0 + lengthMin * unit, resumed: false };
+  s.progress[mode].minutes = minutes;
+  s.progress[mode].pick = pick;
+  return s;
+}
+
+test('tick before endsAt: only lastSeen changes', () => {
+  const s = stateIn('running');
+  const out = run(s, { type: 'tick' }, s.session.endsAt - 1);
+  assert.deepEqual(out.state, { ...s, lastSeen: s.session.endsAt - 1 });
+  assert.deepEqual(out.effects, []);
+});
+
+test('completion: 50 + 25 on stabbur finishes one, 15 carried over', () => {
+  const s = runningWith(50);
+  const endsAt = s.session.endsAt;
+  const out = run(s, { type: 'tick' }, endsAt);
+  const p = out.state.progress.real;
+  assert.equal(p.minutes, 15);
+  assert.deepEqual(p.finished, [1]);
+  assert.equal(p.pickLocked, false);
+  assert.equal(p.pick, 1);
+  assert.deepEqual(out.state.lastChoice, { gainMin: 25, finishedTypes: [1] });
+  assert.equal(out.state.session, null);
+  assert.equal(out.state.phase, 'choice');
+  assert.equal(out.state.lastSeen, endsAt);
+  assert.deepEqual(out.effects, [
+    { type: 'playSound', sound: 'end' }, { type: 'hideAll' }, { type: 'checkActiveTab' },
+  ]);
+});
+
+test('completion short of the requirement: finished and pickLocked unchanged', () => {
+  const out = run(runningWith(0), { type: 'tick' }, T0 + 25 * MIN);
+  const p = out.state.progress.real;
+  assert.equal(p.minutes, 25);
+  assert.deepEqual(p.finished, []);
+  assert.equal(p.pickLocked, true);
+  assert.deepEqual(out.state.lastChoice, { gainMin: 25, finishedTypes: [] });
+});
+
+test('completion exactly reaching the requirement finishes with 0 left', () => {
+  const out = run(runningWith(35), { type: 'tick' }, T0 + 25 * MIN);
+  assert.equal(out.state.progress.real.minutes, 0);
+  assert.deepEqual(out.state.progress.real.finished, [1]);
+});
+
+test('completion loops: 50 + 240 on stabbur finishes four, 50 left', () => {
+  const out = run(runningWith(50, 240), { type: 'tick' }, T0 + 240 * MIN);
+  const p = out.state.progress.real;
+  assert.deepEqual(p.finished, [1, 1, 1, 1]);
+  assert.equal(p.minutes, 50);
+  assert.deepEqual(out.state.lastChoice, { gainMin: 240, finishedTypes: [1, 1, 1, 1] });
+});
+
+test('completion appends to earlier finished buildings of the picked type', () => {
+  const s = runningWith(100, 25, 2);
+  s.progress.real.finished = [1, 3];
+  const out = run(s, { type: 'tick' }, T0 + 25 * MIN);
+  assert.deepEqual(out.state.progress.real.finished, [1, 3, 2]);
+  assert.equal(out.state.progress.real.minutes, 5);
+  assert.deepEqual(out.state.lastChoice.finishedTypes, [2]);
+});
+
+test('very late tick adds exactly lengthMin, no sound past 45 s', () => {
+  const s = runningWith(0);
+  const out = run(s, { type: 'tick' }, s.session.endsAt + 10 * 60 * MIN);
+  assert.equal(out.state.progress.real.minutes, 25);
+  assert.deepEqual(out.effects, [{ type: 'hideAll' }, { type: 'checkActiveTab' }]);
+});
+
+test('45 s rule for session end: 45 000 plays, 45 001 not, sound off never', () => {
+  const s = runningWith(0);
+  const endsAt = s.session.endsAt;
+  assert.deepEqual(run(stateCopy(s), { type: 'tick' }, endsAt + 45000).effects[0], {
+    type: 'playSound', sound: 'end',
+  });
+  assert.deepEqual(run(stateCopy(s), { type: 'tick' }, endsAt + 45001).effects, [
+    { type: 'hideAll' }, { type: 'checkActiveTab' },
+  ]);
+  const quiet = stateCopy(s);
+  quiet.settings.sound = false;
+  assert.deepEqual(run(quiet, { type: 'tick' }, endsAt).effects, [
+    { type: 'hideAll' }, { type: 'checkActiveTab' },
+  ]);
+});
+
+function stateCopy(s) {
+  return structuredClone(s);
+}
+
+// --- streak -------------------------------------------------------------------
+
+test('streak: real completion adds the local date once per day', () => {
+  const s = runningWith(0);
+  const out1 = run(s, { type: 'tick' }, s.session.endsAt);
+  assert.deepEqual(out1.state.progress.real.streakDates, ['2026-03-10']);
+
+  // Second session the same day: no duplicate.
+  const again = run(out1.state, { type: 'startSession' }, T0 + 2 * 60 * MIN);
+  const out2 = run(again.state, { type: 'tick' }, again.state.session.endsAt);
+  assert.deepEqual(out2.state.progress.real.streakDates, ['2026-03-10']);
+
+  // Next local day (Oslo): starts 2026-03-10 23:05 UTC, ends 23:30 UTC = 2026-03-11 00:30 CET.
+  const nextDay = run(out2.state, { type: 'startSession' }, Date.UTC(2026, 2, 10, 23, 5));
+  const out3 = run(nextDay.state, { type: 'tick' }, nextDay.state.session.endsAt);
+  assert.deepEqual(out3.state.progress.real.streakDates, ['2026-03-10', '2026-03-11']);
+});
+
+test('streak: the date is the local day the completion is detected (now)', () => {
+  // Ends 2026-03-10 22:50 UTC (23:50 Oslo), detected 23:30 UTC (00:30 Oslo next day).
+  const endsAt = Date.UTC(2026, 2, 10, 22, 50);
+  const detected = Date.UTC(2026, 2, 10, 23, 30);
+  for (const type of ['tick', 'startup']) {
+    const s = runningWith(0);
+    s.session.endsAt = endsAt;
+    const out = run(s, { type }, detected);
+    assert.deepEqual(out.state.progress.real.streakDates, ['2026-03-11'], type);
+  }
+});
+
+test('streak: a session ending just after Oslo midnight counts for the new day', () => {
+  // Ends 2026-03-10 23:10 UTC = 2026-03-11 00:10 Oslo.
+  const s = runningWith(0);
+  s.session.endsAt = Date.UTC(2026, 2, 10, 23, 10);
+  const out = run(s, { type: 'tick' }, s.session.endsAt);
+  assert.deepEqual(out.state.progress.real.streakDates, ['2026-03-11']);
+});
+
+test('streak: demo completion adds no date', () => {
+  const s = runningWith(0, 25, 1, 'demo');
+  const out = run(s, { type: 'tick' }, s.session.endsAt);
+  assert.deepEqual(out.state.progress.demo.streakDates, []);
+  assert.deepEqual(out.state.progress.real.streakDates, []);
+});
+
+// --- demo mode ------------------------------------------------------------
+
+test('demo mode: 1 000 ms units and only progress.demo is touched', () => {
+  const s = stateIn('idle', { mode: 'demo' });
+  s.progress.real.minutes = 33;
+  const realBefore = structuredClone(s.progress.real);
+  const started = run(s, { type: 'startSession' }, T0);
+  assert.equal(started.state.session.endsAt, T0 + 25 * 1000);
+  assert.equal(started.state.progress.demo.pickLocked, true);
+  assert.deepEqual(started.state.progress.real, realBefore);
+
+  const notYet = run(started.state, { type: 'tick' }, T0 + 24999);
+  assert.equal(notYet.state.phase, 'running');
+
+  const done = run(started.state, { type: 'tick' }, T0 + 25000);
+  assert.equal(done.state.phase, 'choice');
+  assert.equal(done.state.progress.demo.minutes, 25);
+  assert.deepEqual(done.state.progress.real, realBefore);
+
+  const brk = run(done.state, { type: 'chooseBreak' }, T0 + 30000);
+  assert.equal(brk.state.breakEndsAt, T0 + 30000 + 5 * 1000);
+
+  const seen = run(done.state, { type: 'markSeen', finishedCount: 0, minutes: 25 }, T0);
+  assert.deepEqual(seen.state.progress.demo.seen, { finishedCount: 0, minutes: 25 });
+  assert.deepEqual(seen.state.progress.real, realBefore);
+
+  // 33 real minutes would allow minutes 33, but demo has 25: ahead.
+  assertRejected(done.state, { type: 'markSeen', finishedCount: 0, minutes: 26 }, 'invalidPayload');
+});
+
+// --- break end ------------------------------------------------------------------
+
+test('break tick before breakEndsAt: stays in break', () => {
+  const s = stateIn('break');
+  const out = run(s, { type: 'tick' }, s.breakEndsAt - 1);
+  assert.equal(out.state.phase, 'break');
+  assert.deepEqual(out.effects, []);
+});
+
+test('break ends at breakEndsAt: idle, nothing starts, end sound', () => {
+  const s = stateIn('break');
+  const out = run(s, { type: 'tick' }, s.breakEndsAt);
+  assert.equal(out.state.phase, 'idle');
+  assert.equal(out.state.breakEndsAt, null);
+  assert.equal(out.state.session, null);
+  assert.deepEqual(out.state.progress, s.progress);
+  assert.deepEqual(out.effects, [{ type: 'playSound', sound: 'end' }]);
+});
+
+test('45 s rule for break end: 45 000 plays, 45 001 not, sound off never', () => {
+  const s = stateIn('break');
+  assert.deepEqual(run(stateCopy(s), { type: 'tick' }, s.breakEndsAt + 45000).effects, [
+    { type: 'playSound', sound: 'end' },
+  ]);
+  const late = run(stateCopy(s), { type: 'tick' }, s.breakEndsAt + 45001);
+  assert.equal(late.state.phase, 'idle');
+  assert.deepEqual(late.effects, []);
+  const quiet = stateCopy(s);
+  quiet.settings.sound = false;
+  assert.deepEqual(run(quiet, { type: 'tick' }, s.breakEndsAt).effects, []);
+});
+
+// --- tick / lastSeen ------------------------------------------------------------
+
+test('every tick sets lastSeen = now in every phase', () => {
+  for (const phase of PHASES) {
+    const now = T0 + 1234;
+    const out = run(stateIn(phase), { type: 'tick' }, now);
+    assert.deepEqual(out.result, { ok: true });
+    assert.equal(out.state.lastSeen, now);
+  }
+  // Also when the tick completes the session.
+  const s = stateIn('running');
+  assert.equal(run(s, { type: 'tick' }, s.session.endsAt + 7).state.lastSeen, s.session.endsAt + 7);
+});
+
+test('tick in idle and choice changes nothing else', () => {
+  for (const phase of ['idle', 'choice']) {
+    const s = stateIn(phase);
+    const out = run(s, { type: 'tick' }, T0 + 999 * MIN);
+    assert.deepEqual(out.state, { ...s, lastSeen: T0 + 999 * MIN });
+    assert.deepEqual(out.effects, []);
+  }
+});
+
+// --- startup --------------------------------------------------------------------
+
+test('startup in idle and break (not expired): lastSeen only, no effects', () => {
+  for (const phase of ['idle', 'break']) {
+    const s = stateIn(phase);
+    const out = run(s, { type: 'startup' }, T0 + 1000);
+    assert.deepEqual(out.result, { ok: true });
+    assert.deepEqual(out.state, { ...s, lastSeen: T0 + 1000 });
+    assert.deepEqual(out.effects, []);
+  }
+});
+
+test('startup in running (not expired) and choice: [checkActiveTab]', () => {
+  for (const phase of ['running', 'choice']) {
+    const s = stateIn(phase);
+    const out = run(s, { type: 'startup' }, T0 + 1000);
+    assert.deepEqual(out.state, { ...s, lastSeen: T0 + 1000 });
+    assert.deepEqual(out.effects, [{ type: 'checkActiveTab' }]);
+  }
+});
+
+test('startup completes an expired session with one checkActiveTab', () => {
+  const s = runningWith(50);
+  const out = run(s, { type: 'startup' }, s.session.endsAt + 1000);
+  assert.equal(out.state.phase, 'choice');
+  assert.deepEqual(out.state.progress.real.finished, [1]);
+  assert.deepEqual(out.effects, [
+    { type: 'playSound', sound: 'end' }, { type: 'hideAll' }, { type: 'checkActiveTab' },
+  ]);
+  const late = run(s, { type: 'startup' }, s.session.endsAt + 3 * 60 * MIN);
+  assert.deepEqual(late.effects, [{ type: 'hideAll' }, { type: 'checkActiveTab' }]);
+  assert.equal(late.state.progress.real.minutes, 15);
+});
+
+test('startup ends an expired break: idle, no checkActiveTab', () => {
+  const s = stateIn('break');
+  const out = run(s, { type: 'startup' }, s.breakEndsAt + 1000);
+  assert.equal(out.state.phase, 'idle');
+  assert.deepEqual(out.effects, [{ type: 'playSound', sound: 'end' }]);
+  const late = run(s, { type: 'startup' }, s.breakEndsAt + 60 * MIN);
+  assert.deepEqual(late.effects, []);
+});
+
+// --- markSeen -------------------------------------------------------------------
+
+function withProgress(phase, minutes, finished) {
+  const s = stateIn(phase);
+  s.progress.real.minutes = minutes;
+  s.progress.real.finished = finished;
+  return s;
+}
+
+test('markSeen in every phase stores seen and changes nothing else', () => {
+  for (const phase of PHASES) {
+    const s = withProgress(phase, 20, [1, 2]);
+    for (const [finishedCount, minutes] of [[0, 0], [1, 500], [2, 20], [2, 0]]) {
+      const out = run(s, { type: 'markSeen', finishedCount, minutes }, T0 + 5);
+      assert.deepEqual(out.result, { ok: true });
+      const expected = structuredClone(s);
+      expected.progress.real.seen = { finishedCount, minutes };
+      assert.deepEqual(out.state, expected);
+      assert.deepEqual(out.effects, []);
+    }
+  }
+});
+
+test('markSeen ahead of progress: invalidPayload', () => {
+  const s = withProgress('idle', 20, [1, 2]);
+  assertRejected(s, { type: 'markSeen', finishedCount: 2, minutes: 21 }, 'invalidPayload');
+  assertRejected(s, { type: 'markSeen', finishedCount: 3, minutes: 0 }, 'invalidPayload');
+});
+
+test('markSeen bad values, missing or extra fields: invalidPayload', () => {
+  const s = withProgress('running', 20, [1]);
+  const bad = [
+    { finishedCount: -1, minutes: 0 },
+    { finishedCount: 0, minutes: -1 },
+    { finishedCount: 0.5, minutes: 0 },
+    { finishedCount: 0, minutes: 1.5 },
+    { finishedCount: '0', minutes: 0 },
+    { finishedCount: 0, minutes: '5' },
+    { finishedCount: NaN, minutes: 0 },
+    { finishedCount: 0, minutes: NaN },
+    { finishedCount: null, minutes: 0 },
+    { finishedCount: 0, minutes: null },
+    { finishedCount: undefined, minutes: 0 },
+    { finishedCount: 0, minutes: Infinity },
+    { finishedCount: 0 },
+    { minutes: 0 },
+    {},
+    { finishedCount: 0, minutes: 0, extra: 1 },
+  ];
+  for (const payload of bad) {
+    assertRejected(s, { type: 'markSeen', ...payload }, 'invalidPayload');
+  }
+});
+
+// --- openApp --------------------------------------------------------------------
+
+test('openApp in every phase: state unchanged, [focusApp]', () => {
+  for (const phase of PHASES) {
+    const s = stateIn(phase);
+    const out = run(s, { type: 'openApp' }, T0 + 999 * MIN);
+    assert.deepEqual(out.result, { ok: true });
+    assert.deepEqual(out.state, s);
+    assert.deepEqual(out.effects, [{ type: 'focusApp' }]);
+    assertRejected(s, { type: 'openApp', tabId: 1 }, 'invalidPayload');
+  }
+});
+
+// --- lifecycle table ------------------------------------------------------------
+
+test('Session Lifecycle: each built intent × each phase is accepted or wrongPhase', () => {
+  const table = {
+    startSession: ['idle', 'choice', 'break'],
+    stopSession: ['running'],
+    chooseBreak: ['choice'],
+    markSeen: PHASES,
+    openApp: PHASES,
+  };
+  for (const [type, accepted] of Object.entries(table)) {
+    for (const phase of PHASES) {
+      const event = type === 'markSeen' ? { type, finishedCount: 0, minutes: 0 } : { type };
+      const out = run(stateIn(phase), event, T0);
+      if (accepted.includes(phase)) {
+        assert.deepEqual(out.result, { ok: true }, `${type} in ${phase}`);
+      } else {
+        assert.deepEqual(out.result, { ok: false, reason: 'wrongPhase' }, `${type} in ${phase}`);
+      }
+    }
+  }
+});
+
+test('a full loop: idle → running → choice → break → idle → running → idle', () => {
+  let s = stateIn('idle');
+  s = run(s, { type: 'startSession' }, T0).state;
+  s = run(s, { type: 'tick' }, T0 + 25 * MIN).state;
+  assert.equal(s.phase, 'choice');
+  s = run(s, { type: 'chooseBreak' }, T0 + 26 * MIN).state;
+  s = run(s, { type: 'tick' }, T0 + 31 * MIN).state;
+  assert.equal(s.phase, 'idle');
+  s = run(s, { type: 'startSession' }, T0 + 40 * MIN).state;
+  s = run(s, { type: 'stopSession' }, T0 + 41 * MIN).state;
+  assert.equal(s.phase, 'idle');
+  assert.equal(s.progress.real.minutes, 25);
+  assert.equal(s.progress.real.pickLocked, true);
+});
