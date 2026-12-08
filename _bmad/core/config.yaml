@@ -4,7 +4,7 @@
 # Date: 2026-09-14T15:51:25.299Z
 
 user_name: BS
-project_name: TCGBuilder
+project_name: FocusApp
 communication_language: English
 document_output_language: English
 output_folder: "{project-root}/.docs"
