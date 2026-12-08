@@ -67,3 +67,6 @@ Thumbs.db
 *.swp
 *.swo
 *~
+
+# Impeccable review screenshots (regenerable tool output)
+**/.impeccable/review/
