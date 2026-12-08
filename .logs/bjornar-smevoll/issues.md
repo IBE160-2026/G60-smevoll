@@ -37,7 +37,10 @@
 - [ ] 2026-12-07 [epics-focusapp](994-2026-12-07-23-20-58-epics-focusapp.md) — informer gruppen om at varsellyden er beholdt (standard av) og om arkitekturendringene A–F
 - [x] 2026-12-07 [epics-focusapp](994-2026-12-07-23-20-58-epics-focusapp.md) — neste BMAD-steg: `bmad-sprint-planning` (løst 2026-12-08)
 - [x] 2026-12-08 [prosjektnavn-config](993-2026-12-08-18-25-08-prosjektnavn-config.md) — avgjør om `review-rubric.md` og `.impeccable/review/` i UX-mappa skal committes, ignoreres eller slettes (løst 2026-12-08: rubric committet, review/ ignorert)
-- [ ] 2026-12-08 [sprint-planning](992-2026-12-08-18-31-24-sprint-planning.md) — neste BMAD-steg: `bmad-build` på story 1.1
+- [x] 2026-12-08 [sprint-planning](992-2026-12-08-18-31-24-sprint-planning.md) — neste BMAD-steg: `bmad-build` på story 1.1 (løst 2026-12-08)
 - [x] 2026-12-08 [autonom-kjoring-forberedelse](991-2026-12-08-18-41-04-autonom-kjoring-forberedelse.md) — avgjør før autonom kjøring: UI-tekster som de står, Epic 6 ut, story 5.4 (demotiming-måling og v1.0.0-tag) manuelt (løst 2026-12-08: bekreftet)
 - [x] 2026-12-08 [autonom-kjoring-forberedelse](991-2026-12-08-18-41-04-autonom-kjoring-forberedelse.md) — valgfritt: installer GitHub CLI hvis PR-er skal lages automatisk (løst 2026-12-08: installert)
 - [x] 2026-12-08 [autonom-kjoring-forberedelse](991-2026-12-08-18-41-04-autonom-kjoring-forberedelse.md) — logg inn i GitHub CLI med `gh auth login` (løst 2026-12-08: innlogget som bjsme)
+- [ ] 2026-12-08 [story-1-1-focus-app-fane](990-2026-12-08-19-47-58-story-1-1-focus-app-fane.md) — kjør manuelle Chrome-tester MT-1.1-01..04 i Chrome 158+
+- [ ] 2026-12-08 [story-1-1-focus-app-fane](990-2026-12-08-19-47-58-story-1-1-focus-app-fane.md) — oppdater story 1.1-AC i `epics.md` og Structural Seed i `ARCHITECTURE-SPINE.md`: testskriptet er `node --test --import ./tests/setup.js "tests/**/*.test.js"`
+- [ ] 2026-12-08 [story-1-1-focus-app-fane](990-2026-12-08-19-47-58-story-1-1-focus-app-fane.md) — oppfølgingsreview anbefalt: `focusApp` dobbeltklikk-vern og `pendingUrl` kun testet mot stub
