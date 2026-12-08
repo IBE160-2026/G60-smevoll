@@ -194,3 +194,63 @@ HUD-en og øya kommer i Story 1.5 og 1.6. Til da er verden under topplinjen tomt
   4. Trykk Mellomrom på «Stopp økt».
   5. Fullfør en økt, og bruk Tab til å nå «Ny økt» og «Ta pause · 5 min». Trykk Enter på «Ta pause · 5 min».
 - **Forventet resultat:** Etter ordmerket og «Byen» får «Start økt» fokus, med gull fokusring. Enter starter økta. «Stopp økt» kan nås med Tab, og fokusringen blir stående på knappen gjennom hjerteslaget mens nedtellingen fortsetter (appen flytter aldri fokus selv). Mellomrom stopper økta. I valget kommer «Ny økt» før «Ta pause · 5 min» i Tab-rekkefølgen, begge knappene er like brede som panelet, og Enter velger pause. En skjermleser leser ikke opp nedtellingen hvert sekund.
+
+## Story 1.6: Øya med stabburet under bygging
+
+Øya tegnes i `#island` under topplinjen, med HUD-panelet over vannet og byoppsummeringen nede til venstre. Bruk samme snarvei som i Story 1.5 for å forkorte økter. For å se en økt «senere» uten å vente: hold Focus App-fanen skjult (bytt til en annen fane i samme vindu) når økta blir ferdig, og bytt tilbake. Lagret tilstand leses med `await chrome.storage.local.get('progress')` i service worker-konsollen.
+
+### MT-1.6-01 — Øya ved første bruk
+
+- **Krav:** FR-14, UX-DR4, UX-DR6, UX-DR7, UX-DR11
+- **Steg:**
+  1. Fjern utvidelsen i `chrome://extensions`, last den inn på nytt og klikk på verktøylinjeikonet.
+  2. Se på øya, ringen og byoppsummeringen.
+  3. Gjør vinduet smalere enn 1000 px, og deretter smalere enn 620 px.
+- **Forventet resultat:** En øy av sekskantfliser med gress, sandstrand, et grått steinnes, en grunn vannflis og granklynger ligger i fjordvannet, sentrert ved omtrent 42 % av bredden slik at HUD-panelet står over åpent vann. Flisa i midten er løftet over en mørk skygge; på den står bare den stiplede sandfargede omrisset av stabburet og bleke stillasstolper, ingen massiv del. Ringen rundt har bare det mørke sporet og en hvit startmarkering kl. 12, ingen hvit eller gull bue. Nede til venstre står «Øya er tom. Første bygg kommer etter 60 fokusminutter.» HUD-en viser ingen «siden sist»-linje. I steg 3 blir øya et bånd på 440 px (340 px under 620 px) over HUD-en og oppsummeringen, og tegnes på nytt etter et øyeblikk uten å forsvinne. Ingenting på øya kan klikkes eller få fokus.
+
+### MT-1.6-02 — Ring og linje etter én økt sett senere
+
+- **Krav:** FR-4, UX-DR7, UX-DR9 (hvile med ny fremdrift), AD-6 (`seen`)
+- **Steg:**
+  1. Fra MT-1.6-01: start en økt. Se på ringen og fremdriftslinjen mens økta pågår.
+  2. Bytt til en annen fane i samme vindu, og la økta gå ut (forkortet) mens Focus App-fanen er skjult. Velg ingenting.
+  3. Kjør `await chrome.storage.local.get('progress')` og noter `progress.real.seen`.
+  4. Bytt tilbake til Focus App-fanen og følg med de første par sekundene.
+  5. Kjør kommandoen fra steg 3 igjen etter minst 3 sekunder.
+- **Forventet resultat:** I steg 1 viser både ringen og linjen under «Økt pågår»-tallet en tynn gull bue/kontur for 25 av 60 min. I steg 3 er `seen` fortsatt `{ finishedCount: 0, minutes: 0 }`. I steg 4 løfter flisa seg 14 px, og etter et halvt sekunds pause vokser en gull bue fra kl. 12 til 25 av 60 min på ringen, og det gule feltet i linjen vokser like langt (1,4 s). Stabburet er massivt nøyaktig 25/60 av høyden, resten er stiplet omriss med stillas litt over den bygde delen. I steg 5 er `seen` `{ finishedCount: 0, minutes: 25 }`. Ingen konfetti, lyd eller merke.
+
+### MT-1.6-03 — Tredje økt fullfører det første stabburet med 15 minutter overført
+
+- **Krav:** FR-15, UX-DR5, UX-DR7, UX-DR11
+- **Steg:**
+  1. Fra MT-1.6-02 (25 min): fullfør en økt til mens fanen er synlig (50 min), og velg «Ta pause · 5 min» eller «Ny økt» som du vil, men stopp eventuelle nye økter.
+  2. Skjul fanen, fullfør en tredje 25-minutters økt mens den er skjult, og vis fanen igjen.
+  3. Les byoppsummeringen, HUD-en og ringen. Bruk en skjermleser (Skjermleser i Windows eller ChromeVox) på øya.
+- **Forventet resultat:** Etter steg 2 står ett ferdig stabbur (mørkerødt lagerhus på stolper, i flate toner uten konturer) på en landflis nær midten, og et nytt stabbur under bygging står på neste flis, løftet med stillas. Ringen viser bare en gull bue for 15 av 60 min (ingen hvit, fordi alt er nytt siden sist), og den bygde delen er 15/60 av høyden. Oppsummeringen sier «1 bygg på øya · 75 fokusminutter» med «1 bygg» i lysere tekst. Hvis fasen er hvile, viser HUD-en «+25 min siden sist» under linjen. Skjermleseren leser «1 bygg på øya: stabbur. Stabbur under bygging, 15 av 60 min.»
+
+### MT-1.6-04 — «siden sist» vises bare én gang
+
+- **Krav:** FR-4, UX-DR9 (hvile med ny fremdrift)
+- **Steg:**
+  1. Fullfør en økt mens fanen er skjult, og la fasen ende i hvile (velg pause og la den gå ut, eller sett `phase` til `idle` med snarveien fra Story 1.5).
+  2. Vis fanen og vent minst 3 sekunder.
+  3. Bytt til en annen fane og tilbake igjen. Last også fanen inn på nytt med F5.
+- **Forventet resultat:** I steg 2 viser HUD-en den gule linjen «+25 min siden sist» rett under fremdriftslinjen, og den står der hele besøket selv etter at `seen` er oppdatert. Gevinsten står i tekst, ikke bare i farge. I steg 3 er linjen borte, ringen og linjen er helt hvite opp til minuttene, og ingenting animeres inn på nytt bortsett fra at flisa løfter seg.
+
+### MT-1.6-05 — Redusert bevegelse
+
+- **Krav:** NFR-5, UX-DR24
+- **Steg:**
+  1. Slå på «Vis animasjoner» = av i Windows (Innstillinger → Tilgjengelighet → Visuelle effekter), eller emuler `prefers-reduced-motion: reduce` i DevTools (Rendering-panelet).
+  2. Fullfør en økt mens fanen er skjult, og vis fanen.
+  3. Kjør `await chrome.storage.local.get('progress')` med én gang.
+- **Forventet resultat:** Flisa står løftet uten bevegelse, og gull bue og gult linjefelt vises ferdig tegnet med en gang. «+N min siden sist» vises som vanlig i hvile. `seen` er allerede oppdatert til de tegnede verdiene i steg 3.
+
+### MT-1.6-06 — Tekstalternativ for skjermleser
+
+- **Krav:** UX-DR11, UX-DR24
+- **Steg:**
+  1. Med to ferdige stabbur og 15 minutter på det tredje (sett eventuelt `progress.real` direkte med `chrome.storage.local.set` i service worker-konsollen: `finished: [1, 1]`, `minutes: 15`, `seen: { finishedCount: 2, minutes: 15 }`), åpne Focus App-fanen.
+  2. Naviger til øya med en skjermleser, og inspiser `#island svg` i DevTools.
+  3. Tab gjennom hele siden.
+- **Forventet resultat:** Skjermleseren leser øya som ett bilde: «2 bygg på øya: stabbur, stabbur. Stabbur under bygging, 15 av 60 min.» SVG-en har `role="img"` og `aria-labelledby="island-alt"` som peker på `<title>`. Fremdriftslinjen leses som fremdrift med verdi 15 av 60. Tab hopper aldri inn i øya, og øya reagerer ikke på pekeren.

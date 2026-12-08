@@ -5,6 +5,7 @@ import { remainingMs } from '../shared/snapshot.js';
 import { buildingName } from '../../shared/text.js';
 import { INTENTS } from '../../shared/messages.js';
 import { requiredMinutes } from '../../core/buildings.js';
+import { newMinutes, progressParts } from '../shared/island.js';
 
 const DEFAULT_TITLE = 'Focus App · Byen';
 const HUD_INTENTS = new Set([INTENTS.startSession, INTENTS.stopSession, INTENTS.chooseBreak]);
@@ -65,8 +66,30 @@ export function tabTitle(snapshot, now) {
   return DEFAULT_TITLE;
 }
 
+const pctOf = (value, req) => Math.max(0, Math.min(100, (value / req) * 100));
+
+// Bar model: the three segments (seen, new, pending) as % of the requirement, positioned left to right.
+function barModel(finished, pick, minutes, seen, pendingMin) {
+  const { req, seenOn, newOn, pendingOn } = progressParts({ finished, pick, minutes, seen, pendingMin });
+  const s = pctOf(seenOn, req);
+  const n = pctOf(newOn, req);
+  const pend = pctOf(pendingOn, req);
+  return {
+    max: req,
+    now: minutes,
+    pct: pctOf(minutes, req),
+    segments: [
+      { cls: 'bar-seen', left: 0, width: s },
+      { cls: 'bar-new', left: s, width: n },
+      { cls: 'bar-pending', left: s + n, width: pend },
+    ].filter((seg) => seg.width > 0),
+    newPct: n,
+  };
+}
+
 // Returns the view model for the current phase, or null when the state is missing.
-export function hudModel(snapshot, now) {
+// seen: the visit baseline (visit.js); defaults to the stored progress.seen.
+export function hudModel(snapshot, now, seen) {
   const p = activeProgress(snapshot);
   if (!p) return null;
   const req = requiredMinutes(p.pick);
@@ -77,7 +100,10 @@ export function hudModel(snapshot, now) {
   const finished = Array.isArray(p.finished) ? p.finished : [];
   const L = snapshot.settings?.lengthMin;
   const B = snapshot.settings?.breakMin;
-  const bar = { max: req, now: minutes, pct: Math.max(0, Math.min(100, (minutes / req) * 100)) };
+  const seenValues = seen === undefined ? p.seen : seen;
+  const pendingMin = snapshot.phase === 'running' && Number.isFinite(snapshot.session?.lengthMin) ? snapshot.session.lengthMin : 0;
+  const bar = barModel(finished, p.pick, minutes, seenValues, pendingMin);
+  const gained = newMinutes(finished, minutes, seenValues);
   const start = (label) => ({ label, sub: `+${L} min til ${def}`, intent: INTENTS.startSession });
   const base = {
     phase: snapshot.phase,
@@ -117,6 +143,7 @@ export function hudModel(snapshot, now) {
         figure: String(minutes),
         unit: `/ ${req} min`,
         bar,
+        gainNote: gained > 0 ? `+${gained} min siden sist` : null,
         primary: start('Start økt'),
       };
     }
@@ -128,6 +155,7 @@ export function hudModel(snapshot, now) {
         headline: 'Økt pågår',
         clockMs: remainingMs(end, now),
         unit: 'igjen',
+        bar,
         lead: `Når tiden er ute, får ${def} ${snapshot.session.lengthMin} min. Blokkerte sider gir et varsel med 10 sekunder til å snu.`,
         stop: { label: 'Stopp økt', intent: INTENTS.stopSession },
       };
@@ -163,7 +191,7 @@ export function hudModel(snapshot, now) {
 }
 
 // Markup for a model. clockText fills the ticking figure (running, break); defaults to the model's time.
-// The bar fill width is set by the binder through CSSOM (no inline style attributes).
+// The bar segment positions are set by the binder through CSSOM (no inline style attributes).
 export function hudHtml(model, clockText) {
   if (!model) return '';
   const e = escapeHtml;
@@ -177,8 +205,11 @@ export function hudHtml(model, clockText) {
     parts.push(`<p class="figure t-figure"><span>${e(model.figure)}</span><span class="figure-unit">${e(model.unit)}</span></p>`);
   }
   if (model.bar) {
+    const segments = model.bar.segments
+      .map((seg) => `<div class="${seg.cls}" data-left="${e(seg.left)}" data-width="${e(seg.width)}"></div>`)
+      .join('');
     parts.push(
-      `<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${e(model.bar.max)}" aria-valuenow="${e(model.bar.now)}" aria-labelledby="hud-title"><div class="bar-fill" data-fill="${e(model.bar.pct)}"></div></div>`,
+      `<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${e(model.bar.max)}" aria-valuenow="${e(model.bar.now)}" aria-labelledby="hud-title">${segments}</div>`,
     );
   }
   if (model.gainNote) parts.push(`<p class="gain-note">${e(model.gainNote)}</p>`);
@@ -206,19 +237,55 @@ export function hudHtml(model, clockText) {
 
 // Binds the HUD to root. Returns (snapshot) => void for app.js's views list.
 // Markup is replaced only when it changes apart from the clock text, so focus survives heartbeats.
-export function createHudView({ root, doc, send, everySecond, log = console.error }) {
+// visit (visit.js) gives the seen baseline; the gold bar segment grows in once per visit unless reducedMotion.
+export function createHudView({ root, doc, send, everySecond, visit = null, reducedMotion = false, log = console.error }) {
+  const motionReduced = () => Boolean(typeof reducedMotion === 'function' ? reducedMotion() : reducedMotion);
   let latest = null;
   let lastKey = null;
+  let goldVisit = null;
+  let prevGold = 0;
+
+  function placeSegments(model) {
+    for (const seg of model?.bar?.segments ?? []) {
+      const el = root.querySelector(`.${seg.cls}`);
+      if (!el) continue;
+      el.style.left = `${seg.left}%`;
+      el.style.width = `${seg.width}%`;
+    }
+  }
+
+  // Grows .bar-new from the previously drawn gold width (0 at visit start) to its final width.
+  function animateGain(model) {
+    if (!visit || !model?.bar || !visit.visible()) return;
+    const vid = visit.id();
+    if (goldVisit !== vid) {
+      goldVisit = vid;
+      prevGold = 0;
+    }
+    const target = model.bar.newPct;
+    if (!motionReduced() && target > prevGold) {
+      const el = root.querySelector('.bar-new');
+      if (el) {
+        el.style.transition = 'none';
+        el.style.width = `${prevGold}%`;
+        el.getBoundingClientRect();
+        el.style.transition = '';
+        el.style.width = `${target}%`;
+      }
+    }
+    prevGold = target;
+  }
 
   function render(now) {
-    const model = hudModel(latest, now);
+    const seen = visit ? visit.seenFor(latest) : undefined;
+    const model = hudModel(latest, now, seen);
     const key = hudHtml(model, '');
     if (key !== lastKey) {
       root.innerHTML = key;
       lastKey = key;
-      const fill = root.querySelector('.bar-fill');
-      if (fill && model?.bar) fill.style.width = `${model.bar.pct}%`;
+      placeSegments(model);
     }
+    animateGain(model);
     if (model && model.clockMs !== null) {
       const clock = root.querySelector('[data-clock]');
       const text = formatClock(model.clockMs);

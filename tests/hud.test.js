@@ -11,6 +11,7 @@ import {
 } from '../extension/pages/app/hud.js';
 import { everySecond } from '../extension/pages/shared/snapshot.js';
 import { initialState } from '../extension/core/state.js';
+import { createVisit } from '../extension/pages/app/visit.js';
 
 const NOW = Date.UTC(2026, 11, 8, 9, 0, 0);
 const flush = () => new Promise((resolve) => setImmediate(resolve));
@@ -115,22 +116,27 @@ test('first use: the primary follows settings.lengthMin', () => {
   assert.match(text(render(s)), /Start økt \+50 min til stabburet/);
 });
 
+const seenAll = (minutes, finishedCount = 0) => ({ minutes, seen: { finishedCount, minutes } });
+
 test('idle with progress', () => {
-  const html = render(state({}, { minutes: 35 }));
+  const html = render(state({}, seenAll(35)));
   assert.equal(text(html), 'Stabbur under bygging 35 / 60 min Start økt +25 min til stabburet');
   assert.match(html, /aria-valuenow="35"/);
   assert.deepEqual(intents(html), ['startSession']);
-  assert.equal(hudModel(state({}, { minutes: 35 }), NOW).bar.pct, (35 / 60) * 100);
+  assert.equal(hudModel(state({}, seenAll(35)), NOW).bar.pct, (35 / 60) * 100);
 });
 
 test('idle after a finished building is not first use', () => {
-  const model = hudModel(state({}, { minutes: 0, finished: [1] }), NOW);
+  const model = hudModel(state({}, { minutes: 0, finished: [1], seen: { finishedCount: 1, minutes: 0 } }), NOW);
   assert.equal(model.phase, 'idle');
   assert.equal(text(hudHtml(model)), 'Stabbur under bygging 0 / 60 min Start økt +25 min til stabburet');
 });
 
 test('idle uses the current pick', () => {
-  assert.equal(text(render(state({}, { minutes: 10, pick: 2, finished: [1] }))), 'Naust under bygging 10 / 120 min Start økt +25 min til naustet');
+  assert.equal(
+    text(render(state({}, { minutes: 10, pick: 2, finished: [1], seen: { finishedCount: 1, minutes: 10 } }))),
+    'Naust under bygging 10 / 120 min Start økt +25 min til naustet',
+  );
 });
 
 test('running: clock, lead and only Stopp økt', () => {
@@ -141,7 +147,8 @@ test('running: clock, lead and only Stopp økt', () => {
   );
   assert.deepEqual(intents(html), ['stopSession']);
   assert.match(html, /class="btn btn-stop"/);
-  assert.doesNotMatch(html, /btn-primary|progressbar/);
+  assert.doesNotMatch(html, /btn-primary/);
+  assert.match(html, /role="progressbar" aria-valuemin="0" aria-valuemax="60" aria-valuenow="0" aria-labelledby="hud-title">/);
   assert.match(html, /<span data-clock aria-live="off">25:00<\/span>/);
 });
 
@@ -229,6 +236,19 @@ test('no exclamation marks and only type="button" buttons in any rendered text',
 
 // DOM binder
 
+// A fake element that records the style values it had at each style flush (getBoundingClientRect).
+function fakeEl() {
+  const el = {
+    style: {},
+    flushes: [],
+    getBoundingClientRect() {
+      el.flushes.push({ ...el.style });
+      return {};
+    },
+  };
+  return el;
+}
+
 function fakeDom() {
   const listeners = {};
   let html = '';
@@ -243,12 +263,16 @@ function fakeDom() {
       this.sets += 1;
       parts = {
         clock: html.includes('data-clock') ? { textContent: '' } : null,
-        fill: html.includes('bar-fill') ? { style: {} } : null,
+        seen: html.includes('bar-seen') ? fakeEl() : null,
+        new: html.includes('bar-new') ? fakeEl() : null,
+        pending: html.includes('bar-pending') ? fakeEl() : null,
       };
     },
     querySelector(selector) {
       if (selector === '[data-clock]') return parts.clock;
-      if (selector === '.bar-fill') return parts.fill;
+      if (selector === '.bar-seen') return parts.seen;
+      if (selector === '.bar-new') return parts.new;
+      if (selector === '.bar-pending') return parts.pending;
       return null;
     },
     addEventListener(type, fn) {
@@ -269,7 +293,7 @@ function fakeDom() {
   return { root, doc: { title: 'Focus App · Byen' } };
 }
 
-function setup({ send = () => Promise.resolve({ ok: true }), log } = {}) {
+function setup({ send = () => Promise.resolve({ ok: true }), log, visit, reducedMotion } = {}) {
   mock.timers.enable({ apis: ['setInterval', 'Date'], now: NOW });
   const { root, doc } = fakeDom();
   const sent = [];
@@ -281,17 +305,21 @@ function setup({ send = () => Promise.resolve({ ok: true }), log } = {}) {
       return send(message);
     },
     everySecond,
+    visit,
+    reducedMotion,
     log,
   });
   return { root, doc, sent, view };
 }
 
-test('binder: renders, sets the bar width via CSSOM and one click listener', () => {
+test('binder: renders, sets the bar segments via CSSOM and one click listener', () => {
   const { root, doc, view } = setup();
-  view(state({}, { minutes: 15 }));
+  view(state({}, seenAll(15)));
   assert.equal(root.sets, 1);
   assert.match(root.innerHTML, /Stabbur under bygging/);
-  assert.equal(root.parts.fill.style.width, '25%');
+  assert.equal(root.parts.seen.style.width, '25%');
+  assert.equal(root.parts.seen.style.left, '0%');
+  assert.equal(root.parts.new, null);
   assert.equal(doc.title, 'Focus App · Byen');
   assert.equal(root.listenerCount('click'), 1);
 });
@@ -388,4 +416,117 @@ test('binder: a failing send is only logged', async () => {
   thrown.view(initialState());
   thrown.root.click('stopSession');
   assert.equal(log2.mock.callCount(), 1);
+});
+
+// Story 1.6: three-part bar, running bar, «+N min siden sist»
+
+const segments = (html) => [...html.matchAll(/<div class="(bar-[a-z]+)" data-left="([^"]+)" data-width="([^"]+)"><\/div>/g)].map((m) => [m[1], Number(m[2]), Number(m[3])]);
+
+test('bar: seen white, new gold, in that order, as % of the requirement', () => {
+  const html = render(state({}, { minutes: 35, seen: { finishedCount: 0, minutes: 10 } }));
+  assert.deepEqual(segments(html), [
+    ['bar-seen', 0, (10 / 60) * 100],
+    ['bar-new', (10 / 60) * 100, (25 / 60) * 100],
+  ]);
+  assert.match(html, /aria-valuemax="60" aria-valuenow="35"/);
+});
+
+test('idle with new minutes: gold note «+N min siden sist» directly after the bar', () => {
+  const html = render(state({}, { minutes: 25 }));
+  assert.equal(text(html), 'Stabbur under bygging 25 / 60 min +25 min siden sist Start økt +25 min til stabburet');
+  assert.match(html, /<\/div><\/div><p class="gain-note">\+25 min siden sist<\/p>/);
+  assert.deepEqual(segments(html), [['bar-new', 0, (25 / 60) * 100]]);
+});
+
+test('idle carry-over: new minutes count finished buildings, newOn is capped at the current minutes', () => {
+  const s = state({}, { minutes: 15, finished: [1], seen: { finishedCount: 0, minutes: 50 } });
+  const model = hudModel(s, NOW);
+  assert.equal(model.gainNote, '+25 min siden sist');
+  assert.deepEqual(segments(hudHtml(model)), [['bar-new', 0, 25]]);
+});
+
+test('the seen argument (visit baseline) wins over the stored seen', () => {
+  const s = state({}, { minutes: 25, seen: { finishedCount: 0, minutes: 25 } });
+  assert.equal(hudModel(s, NOW).gainNote, null);
+  assert.equal(hudModel(s, NOW, { finishedCount: 0, minutes: 0 }).gainNote, '+25 min siden sist');
+});
+
+test('first use has no gain note and an empty bar', () => {
+  const html = render(initialState());
+  assert.doesNotMatch(html, /gain-note|bar-seen|bar-new|bar-pending/);
+});
+
+test('running: bar after the figure with the pending session as an outline, clamped to the requirement', () => {
+  const s = (minutes) =>
+    state(
+      { phase: 'running', session: { startedAt: NOW, lengthMin: 25, endsAt: NOW + 60000, resumed: false } },
+      { minutes, seen: { finishedCount: 0, minutes } },
+    );
+  assert.deepEqual(segments(render(s(35))), [
+    ['bar-seen', 0, (35 / 60) * 100],
+    ['bar-pending', (35 / 60) * 100, (25 / 60) * 100],
+  ]);
+  assert.deepEqual(segments(render(s(50))), [
+    ['bar-seen', 0, (50 / 60) * 100],
+    ['bar-pending', (50 / 60) * 100, (10 / 60) * 100],
+  ]);
+  const html = render(s(35));
+  assert.ok(html.indexOf('class="figure') < html.indexOf('class="bar"'));
+  assert.ok(html.indexOf('class="bar"') < html.indexOf('class="lead"'));
+  assert.equal(hudModel(s(35), NOW).gainNote, null);
+});
+
+test('choice keeps its own gain note, not «siden sist»', () => {
+  const s = state({ phase: 'choice', lastChoice: { gainMin: 25, finishedTypes: [] } }, { minutes: 25 });
+  assert.equal(hudModel(s, NOW).gainNote, '+25 min til stabburet');
+});
+
+function visitDoc(visibilityState = 'visible') {
+  return { visibilityState };
+}
+
+test('binder: gold bar grows from 0 at visit start, once; the note stays for the visit', () => {
+  const doc = visitDoc();
+  const visit = createVisit({ doc });
+  const { root, view } = setup({ visit });
+  view(state({}, { minutes: 25 }));
+  const gold = root.parts.new;
+  assert.deepEqual(gold.flushes, [{ left: '0%', width: '0%', transition: 'none' }]);
+  assert.equal(gold.style.width, `${(25 / 60) * 100}%`);
+  assert.equal(gold.style.transition, '');
+  assert.match(root.innerHTML, /\+25 min siden sist/);
+  // markSeen lands: stored seen catches up, the baseline keeps gold and note for this visit.
+  view(state({}, { minutes: 25, seen: { finishedCount: 0, minutes: 25 } }));
+  assert.equal(root.sets, 1);
+  assert.equal(gold.flushes.length, 1);
+  assert.match(root.innerHTML, /\+25 min siden sist/);
+  // Next visit: all white, no note.
+  doc.visibilityState = 'hidden';
+  view(state({}, { minutes: 25, seen: { finishedCount: 0, minutes: 25 } }));
+  doc.visibilityState = 'visible';
+  visit.begin();
+  view(state({}, { minutes: 25, seen: { finishedCount: 0, minutes: 25 } }));
+  assert.doesNotMatch(root.innerHTML, /siden sist|bar-new/);
+  assert.equal(root.parts.seen.style.width, `${(25 / 60) * 100}%`);
+});
+
+test('binder: gold growing within a visit animates from the previously drawn width', () => {
+  const visit = createVisit({ doc: visitDoc() });
+  const { root, view } = setup({ visit });
+  view(state({}, { minutes: 10 }));
+  view(state({ phase: 'choice', lastChoice: { gainMin: 25, finishedTypes: [] } }, { minutes: 35 }));
+  assert.deepEqual(root.parts.new.flushes, [{ left: '0%', width: `${(10 / 60) * 100}%`, transition: 'none' }]);
+  assert.equal(root.parts.new.style.width, `${(35 / 60) * 100}%`);
+});
+
+test('binder: reduced motion and hidden tabs set final values only', () => {
+  const rm = setup({ visit: createVisit({ doc: visitDoc() }), reducedMotion: () => true });
+  rm.view(state({}, { minutes: 25 }));
+  assert.deepEqual(rm.root.parts.new.flushes, []);
+  assert.equal(rm.root.parts.new.style.width, `${(25 / 60) * 100}%`);
+  mock.timers.reset();
+  const hidden = setup({ visit: createVisit({ doc: visitDoc('hidden') }) });
+  hidden.view(state({}, { minutes: 25 }));
+  assert.deepEqual(hidden.root.parts.new.flushes, []);
+  assert.match(hidden.root.innerHTML, /\+25 min siden sist/);
 });

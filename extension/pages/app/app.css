@@ -85,6 +85,21 @@ body {
   height: 100%;
 }
 
+.island svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Island motion (Story 1.6). Values are set by the binders through CSSOM; reduced motion turns these off. */
+.lift {
+  transition: transform .9s var(--ease-out);
+}
+
+.ring-gain {
+  transition: stroke-dasharray 1.4s var(--ease-out) .5s;
+}
+
 .hud {
   position: absolute;
   top: var(--space-edge);
@@ -133,13 +148,29 @@ body {
   overflow: hidden;
 }
 
-.bar-fill {
+.bar-seen,
+.bar-new,
+.bar-pending {
   position: absolute;
   top: 0;
   bottom: 0;
   left: 0;
   width: 0;
+}
+
+.bar-seen {
   background: var(--color-house-white);
+}
+
+.bar-new {
+  background: var(--color-gold);
+  transition: width 1.4s var(--ease-out) .5s;
+}
+
+.bar-pending {
+  border: 1.5px solid var(--color-gold);
+  border-left: 0;
+  border-radius: 0 var(--radius-bar) var(--radius-bar) 0;
 }
 
 .lead {
@@ -165,6 +196,11 @@ body {
 
 .hud .actions .btn {
   width: 100%;
+}
+
+.summary strong {
+  font-weight: 600;
+  color: var(--color-text);
 }
 
 .hud:empty,
