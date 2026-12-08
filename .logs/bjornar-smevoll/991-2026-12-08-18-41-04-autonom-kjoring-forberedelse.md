@@ -33,6 +33,7 @@ Logge inn i GitHub CLI, slik at `gh` kan brukes til PR-er.
 - Første forsøk via `!`-prefiks feilet (`: command not found`) – sannsynligvis et usynlig tegn (non-breaking space) foran kommandoen ved innliming.
 - Innlogget som `bjsme` på github.com (token i keyring, scopes `gist`, `read:org`, `repo`), git-protokoll https. Verifisert med `gh auth status`.
 - Lukket åpent punkt om `gh auth login` i `issues.md`.
+- Branchen `focusapp-v1` pushet til origin for første gang (brukeren kjørte `git push -u origin focusapp-v1` selv, siden push er blokkert i settings.json); upstream satt til `origin/focusapp-v1`.
 
 ### Åpne punkter
 Ingen.
