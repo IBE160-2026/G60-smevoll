@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 12-08-2026 18:31
-last_updated: 12-08-2026 19:48
+last_updated: 12-08-2026 19:56
 project: FocusApp
 project_key: NOKEY
 tracking_system: file-system
@@ -37,7 +37,7 @@ story_location: .docs/implementation-artifacts
 development_status:
   epic-1: in-progress
   1-1-install-and-open-the-focus-app-tab: done
-  1-2-session-rules-in-the-core-reducer: backlog
+  1-2-session-rules-in-the-core-reducer: done
   1-3-the-service-worker-runs-sessions-in-real-time: backlog
   1-4-byen-s-frame-tokens-fonts-buttons-and-top-bar: backlog
   1-5-byen-hud-start-stop-and-choose: backlog
