@@ -35,5 +35,6 @@
 - [ ] 2026-12-07 [epics-focusapp](994-2026-12-07-23-20-58-epics-focusapp.md) — gruppen avgjør hvordan demo-timing i pakket build sjekkes (Chrome kan nekte `.crx` utenfor Web Store på Windows; story 5.4)
 - [x] 2026-12-07 [epics-focusapp](994-2026-12-07-23-20-58-epics-focusapp.md) — oppdater `EXPERIENCE.md`: varsellyd som besluttet, Flow 5 steg 6 (vent ut pausen), badge-teksten (løst 2026-12-07)
 - [ ] 2026-12-07 [epics-focusapp](994-2026-12-07-23-20-58-epics-focusapp.md) — informer gruppen om at varsellyden er beholdt (standard av) og om arkitekturendringene A–F
-- [ ] 2026-12-07 [epics-focusapp](994-2026-12-07-23-20-58-epics-focusapp.md) — neste BMAD-steg: `bmad-sprint-planning`
+- [x] 2026-12-07 [epics-focusapp](994-2026-12-07-23-20-58-epics-focusapp.md) — neste BMAD-steg: `bmad-sprint-planning` (løst 2026-12-08)
 - [ ] 2026-12-08 [prosjektnavn-config](993-2026-12-08-18-25-08-prosjektnavn-config.md) — avgjør om `review-rubric.md` og `.impeccable/review/` i UX-mappa skal committes, ignoreres eller slettes
+- [ ] 2026-12-08 [sprint-planning](992-2026-12-08-18-31-24-sprint-planning.md) — neste BMAD-steg: `bmad-build` på story 1.1
