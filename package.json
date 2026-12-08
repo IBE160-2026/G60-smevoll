@@ -1,0 +1,11 @@
+{
+  "name": "focus-app",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "test": "node --test --import ./tests/setup.js \"tests/**/*.test.js\""
+  }
+}
