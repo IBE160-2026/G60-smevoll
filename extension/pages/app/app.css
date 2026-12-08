@@ -1,0 +1,167 @@
+/* Byen frame: top bar, world and slots (UX-DR3, UX-DR23, UX-DR24). Tokens come from ../shared/theme.css. */
+
+html {
+  height: 100%;
+}
+
+body {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Top bar */
+.topbar {
+  position: relative;
+  z-index: 3;
+  flex: none;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 36px;
+  padding: 0 var(--space-xl);
+  background: var(--color-panel);
+  border-bottom: 1px solid var(--color-panel-line);
+}
+
+.wordmark {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 26px;
+  font-family: var(--type-title-family);
+  font-size: var(--type-title-size);
+  font-weight: var(--type-title-weight);
+  line-height: var(--type-title-line);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.wordmark svg {
+  flex: none;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xxs);
+}
+
+.tabs a {
+  min-height: 24px;
+  padding: 8px 14px;
+  border-radius: var(--radius-tab);
+  color: var(--color-text-muted);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.tabs a:hover {
+  color: var(--color-text);
+  background: var(--color-panel-raised);
+}
+
+.tabs a:focus-visible {
+  border-radius: var(--radius-sm);
+}
+
+.tabs a[aria-current="page"] {
+  color: var(--color-gold-ink);
+  background: var(--color-gold);
+}
+
+/* World */
+.world {
+  position: relative;
+  flex: 1 0 auto;
+  background: radial-gradient(ellipse 70% 75% at 42% 55%, var(--color-fjord-light) 0, var(--color-fjord) 48%, var(--color-fjord-deep) 85%);
+}
+
+.island {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hud {
+  position: absolute;
+  top: var(--space-edge);
+  right: var(--space-edge);
+  width: 360px;
+  box-shadow: var(--shadow-hud);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.summary {
+  position: absolute;
+  left: var(--space-edge);
+  bottom: var(--space-lg);
+  background: var(--color-panel);
+  border: 1px solid var(--color-panel-line);
+  border-radius: var(--radius-md);
+  padding: 10px 16px;
+  color: var(--color-text-muted);
+  font-size: var(--type-label-size);
+}
+
+.hud:empty,
+.summary:empty {
+  display: none;
+}
+
+@media (max-width: 1000px) {
+  .topbar {
+    gap: var(--space-md);
+    padding: 0 var(--space-md);
+  }
+
+  .tabs a {
+    padding: 8px 10px;
+  }
+
+  .world {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .island {
+    position: relative;
+    inset: auto;
+    flex: none;
+    height: 440px;
+  }
+
+  .hud {
+    position: relative;
+    top: auto;
+    right: auto;
+    width: auto;
+    margin: 0 var(--space-md) var(--space-md);
+  }
+
+  .summary {
+    position: relative;
+    left: auto;
+    bottom: auto;
+    align-self: flex-start;
+    max-width: calc(100% - 2 * var(--space-md));
+    margin: 0 var(--space-md) var(--space-md);
+  }
+}
+
+@media (max-width: 620px) {
+  .topbar {
+    height: auto;
+    flex-wrap: wrap;
+    row-gap: var(--space-xs);
+    padding: var(--space-sm) var(--space-md);
+  }
+
+  .island {
+    height: 340px;
+  }
+}

@@ -14,7 +14,7 @@ Tester som krever Chrome og ikke kan kjøres som enhetstester. Planen vokser med
 - **Steg:**
   1. Lukk alle Focus App-faner.
   2. Klikk Focus App-ikonet i verktøylinjen.
-- **Forventet resultat:** Én ny fane åpnes på `chrome-extension://<id>/pages/app/app.html` med fanetittel «Focus App · Byen» og overskriften «Focus App». Ingen popup vises.
+- **Forventet resultat:** Én ny fane åpnes på `chrome-extension://<id>/pages/app/app.html` med fanetittel «Focus App · Byen» og ordmerket «Focus App» i topplinjen. Ingen popup vises.
 
 ### MT-1.1-02 — Andre klikk fokuserer samme fane
 
@@ -91,3 +91,44 @@ HUD-en kommer i Story 1.5. Til da startes økter fra konsollen, og tilstanden le
   4. Omtrent 1 minutt før `endsAt`: åpne `chrome://serviceworker-internals`, finn Focus App (`chrome-extension://<id>/`) og klikk **Stop**. Bekreft at workeren står som stoppet. Ikke send noen melding og ikke åpne Focus App-fanen etterpå.
   5. Vent til minst 1 minutt etter `endsAt`. Åpne så service worker-konsollen og kjør `await chrome.storage.local.get(null)`.
 - **Forventet resultat:** I steg 1 svarer første melding `{ ok: true }` og andre `{ ok: false, reason: 'wrongPhase' }`; steg 2 viser én økt. Workeren startes igjen av alarmen alene. I steg 5 er `phase` `'choice'`, `session` er `null`, og `progress.real.minutes` er nøyaktig 25 høyere enn i steg 1 (fullført én gang, ikke to).
+
+## Story 1.4: Byens ramme: tokens, fonter, knapper og topplinje
+
+HUD-en og øya kommer i Story 1.5 og 1.6. Til da er verden under topplinjen tomt fjordvann.
+
+### MT-1.4-01 — Topplinjen
+
+- **Krav:** UX-DR1, UX-DR2, UX-DR3
+- **Steg:**
+  1. Last utvidelsen inn på nytt i `chrome://extensions`, og åpne Focus App-fanen med ikonet.
+  2. Se på topplinjen. Høyreklikk «Focus App» → **Inspiser** → **Computed**, og les `font-family` og fonten som er brukt nederst («Rendered Fonts»).
+  3. Hold musepekeren over «Byen».
+- **Forventet resultat:** Topplinjen er 64 px høy, mørk fjordblå med én tynn linje under. Til venstre står en sekskant (grønn med et rødt hus) og «Focus App» satt i Familjen Grotesk («Rendered Fonts» viser Familjen Grotesk, ikke en systemfont). Deretter står én fane, «Byen», med gull bakgrunn og mørk tekst. Det finnes ingen andre faner, ingen streak og ikke noe demomerke. Fanetittelen er «Focus App · Byen». Under topplinjen fyller fjordvannet (blått, lysest litt til venstre for midten) resten av vinduet uten tomme paneler. Konsollen viser ingen feil.
+
+### MT-1.4-02 — Fokusring og tastatur
+
+- **Krav:** UX-DR2 (fokusring), UX-DR24 (tastatur)
+- **Steg:**
+  1. Åpne Focus App-fanen og last den inn på nytt med F5, uten å klikke i siden.
+  2. Trykk Tab, og deretter Tab en gang til.
+  3. Trykk Enter mens «Byen» har fokus.
+- **Forventet resultat:** Første Tab gir ordmerket («Focus App» med sekskanten) en synlig gull ring (2 px, litt utenfor, avrundede hjørner). Andre Tab flytter ringen til «Byen». Ringen vises bare ved tastaturbruk, ikke ved museklikk. Enter laster Byen på nytt og viser samme side.
+
+### MT-1.4-03 — Tre bredder
+
+- **Krav:** UX-DR23 (responsiv layout)
+- **Steg:**
+  1. Åpne Focus App-fanen i et vindu som er bredere enn 1000 px.
+  2. Åpne DevTools (F12) → enhetsverktøylinjen (Ctrl+Shift+M) → **Responsive**, og sett bredden til 900 px.
+  3. Sett bredden til 500 px.
+- **Forventet resultat:** I steg 1 ligger topplinjen på én rad med 32 px luft til venstre, og fjordvannet fyller resten av høyden. I steg 2 ligger topplinjen fortsatt på én rad med 16 px luft på sidene, og vannet fyller fortsatt vinduet. I steg 3 brytes topplinjen over flere rader ved behov, med luft over og under. Ingenting overlapper, og ingen bredde gir vannrett rullefelt.
+
+### MT-1.4-04 — 200 % zoom
+
+- **Krav:** UX-DR23 (200 % zoom), UX-DR24 (minst 24 × 24 px)
+- **Steg:**
+  1. Åpne Focus App-fanen i et vindu på rundt 1280 px bredde.
+  2. Zoom til 200 % (Ctrl + pluss til Chrome viser 200 %).
+  3. Trykk Tab gjennom topplinjen.
+  4. Tilbakestill zoom med Ctrl+0.
+- **Forventet resultat:** Ved 200 % er all tekst lesbar, ordmerket og «Byen» overlapper ikke, og siden får ikke vannrett rullefelt. Fokusringen er synlig på begge lenkene. Begge lenkene er minst 24 × 24 px.
