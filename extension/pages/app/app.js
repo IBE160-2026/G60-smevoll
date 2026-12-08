@@ -1,8 +1,20 @@
 // Focus App tab entry. Each view is a function (snapshot) => void that draws from the full storage snapshot.
-// Stories 1.5 (HUD) and 1.6 (island) add their views here.
-import { subscribe } from '../shared/snapshot.js';
+// Story 1.6 (island) adds its view here.
+import { subscribe, everySecond } from '../shared/snapshot.js';
+import { createHudView } from './hud.js';
 
-const views = [];
+// Sends an intent to the shell. Replies are ignored (the next snapshot redraws); failures are only logged.
+async function send(message) {
+  try {
+    await chrome.runtime.sendMessage(message);
+  } catch (error) {
+    console.error('Focus App: could not send intent', error);
+  }
+}
+
+const views = [
+  createHudView({ root: document.getElementById('hud'), doc: document, send, everySecond }),
+];
 
 subscribe((snapshot) => {
   for (const view of views) {

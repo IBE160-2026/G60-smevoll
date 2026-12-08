@@ -108,6 +108,65 @@ body {
   font-size: var(--type-label-size);
 }
 
+/* HUD internals (Story 1.5, UX-DR8, UX-DR9) */
+.figure {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.figure-unit {
+  font-family: var(--font-ui);
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0;
+  color: var(--color-text-muted);
+}
+
+.bar {
+  position: relative;
+  height: 8px;
+  border-radius: var(--radius-bar);
+  background: var(--color-panel-line);
+  overflow: hidden;
+}
+
+.bar-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 0;
+  background: var(--color-house-white);
+}
+
+.lead {
+  color: var(--color-text-muted);
+}
+
+.note {
+  font-size: var(--type-label-size);
+  color: var(--color-text-muted);
+}
+
+.gain-note {
+  font-size: var(--type-label-size);
+  font-weight: 600;
+  color: var(--color-gold);
+}
+
+.hud .actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hud .actions .btn {
+  width: 100%;
+}
+
 .hud:empty,
 .summary:empty {
   display: none;

@@ -132,3 +132,65 @@ HUD-en og øya kommer i Story 1.5 og 1.6. Til da er verden under topplinjen tomt
   3. Trykk Tab gjennom topplinjen.
   4. Tilbakestill zoom med Ctrl+0.
 - **Forventet resultat:** Ved 200 % er all tekst lesbar, ordmerket og «Byen» overlapper ikke, og siden får ikke vannrett rullefelt. Fokusringen er synlig på begge lenkene. Begge lenkene er minst 24 × 24 px.
+
+## Story 1.5: Byens HUD: start, stopp og valg
+
+Øya kommer i Story 1.6. Til da står HUD-panelet alene over fjordvannet. Under testing kan sesjonslengden ikke endres i UI-et ennå (Epic 4); for å slippe å vente 25 minutter kan du i service worker-konsollen kjøre `const s = await chrome.storage.local.get('session'); s.session.endsAt = Date.now() + 15000; await chrome.storage.local.set(s)` mens økta pågår, og tilsvarende for `breakEndsAt` i pausen. Endringen gjelder fra neste `tick` (alarm eller hjerteslag, inntil 30 sekunder).
+
+### MT-1.5-01 — To klikk fra ikonet til en økt som pågår
+
+- **Krav:** FR-1, UX-DR9 (første bruk, økt pågår), AD-11
+- **Steg:**
+  1. Fjern utvidelsen i `chrome://extensions` og last den inn på nytt (fersk installasjon). Lukk Focus App-fanen hvis den er åpen.
+  2. Klikk på verktøylinjeikonet.
+  3. Les HUD-panelet øverst til høyre.
+  4. Klikk «Start økt».
+- **Forventet resultat:** I steg 3 viser panelet «Øya di», tallet «0» med «/ 60 min», en tom fremdriftslinje, «Hver fullførte økt gir fokusminutter. Når bygget er ferdig, står det på øya.», den gule knappen «Start økt» med linjen «+25 min til stabburet» under, og notatet «Ingen oppsett trengs. youtube.com, tiktok.com, instagram.com og reddit.com blokkeres under økta. Du kan endre lista senere.» Etter steg 4 (andre klikk) viser panelet straks «Økt pågår», nedtellingen «25:00 igjen» (eller «24:59») som teller ned hvert sekund, «Når tiden er ute, får stabburet 25 min. Blokkerte sider gir et varsel med 10 sekunder til å snu.» og bare knappen «Stopp økt». Ingen utropstegn, ingen feil i konsollen.
+
+### MT-1.5-02 — Stopp uten bekreftelse
+
+- **Krav:** FR-6, UX-DR9
+- **Steg:**
+  1. Fra MT-1.5-01 med en økt som pågår: klikk «Stopp økt».
+  2. Kjør `await chrome.storage.local.get(null)` i service worker-konsollen.
+- **Forventet resultat:** Det kommer ingen bekreftelsesdialog. Panelet går med en gang tilbake til nøyaktig samme første-gangs-visning som i MT-1.5-01 steg 3 («Øya di», «0 / 60 min»), uten noe som markerer at økta ble stoppet. `phase` er `'idle'` og `progress.real.minutes` er uendret. Fanetittelen er «Focus App · Byen».
+
+### MT-1.5-03 — Valg, pause og tilbake til hvile
+
+- **Krav:** FR-4, FR-22, UX-DR9 (valg, pause)
+- **Steg:**
+  1. Start en økt og la den gå ut (eventuelt forkortet som beskrevet over).
+  2. Les panelet når økta er ferdig.
+  3. Klikk «Ta pause · 5 min».
+  4. La pausen gå ut uten å klikke noe.
+- **Forventet resultat:** I steg 2 viser panelet «Økta er ferdig», «25 / 60 min», fremdriftslinjen fylt omtrent 42 %, den gule linjen «+25 min til stabburet», knappen «Ny økt» med «+25 min til stabburet» og knappen «Ta pause · 5 min». Valget venter så lenge det trengs. Etter steg 3 viser panelet «Pause», nedtelling «5:00 igjen» eller litt under, «Ingenting er blokkert nå. Når pausen er over, starter du neste økt selv.» og «Start økt nå». I steg 4 skifter panelet av seg selv til «Stabbur under bygging», «25 / 60 min» og «Start økt» uten at du klikker. Ingen ny økt starter av seg selv.
+
+### MT-1.5-04 — «Start økt nå» i pausen
+
+- **Krav:** FR-22, UX-DR9 (pause)
+- **Steg:**
+  1. Fullfør en økt og velg «Ta pause · 5 min».
+  2. Klikk «Start økt nå» mens pausen pågår.
+- **Forventet resultat:** Pausen avsluttes og panelet viser straks «Økt pågår» med nedtelling fra «25:00». Fanetittelen skifter til «25 min igjen · Focus App».
+
+### MT-1.5-05 — Fanetitler
+
+- **Krav:** UX-DR21, NFR-5
+- **Steg:**
+  1. Se på fanetittelen i hvile.
+  2. Start en økt, og se på tittelen et par ganger mens økta pågår.
+  3. Forkort økta slik at det er under ett minutt igjen, og se på tittelen.
+  4. La økta gå ut. Se på tittelen.
+  5. Velg «Ta pause · 5 min» og se på tittelen.
+- **Forventet resultat:** Steg 1: «Focus App · Byen». Steg 2: «25 min igjen · Focus App», som går ned med ett for hvert minutt (minutter rundes opp, så «25» står til det er 24 minutter igjen). Steg 3: «N sek igjen · Focus App», som oppdateres hvert sekund. Steg 4: «Økta er ferdig · Focus App». Steg 5: «Pause · 5 min igjen · Focus App», som går ned per minutt. Ingen ikonmerke, popup eller systemvarsel vises på noe tidspunkt.
+
+### MT-1.5-06 — HUD-en med bare tastatur
+
+- **Krav:** UX-DR24, UX-DR22
+- **Steg:**
+  1. Med `phase` `'idle'`: last Focus App-fanen inn på nytt med F5 uten å klikke i siden.
+  2. Trykk Tab til fokusringen har passert topplinjen. Trykk Enter på «Start økt».
+  3. Trykk Tab til «Stopp økt» har fokus, og vent minst 30 sekunder (et hjerteslag) uten å trykke noe.
+  4. Trykk Mellomrom på «Stopp økt».
+  5. Fullfør en økt, og bruk Tab til å nå «Ny økt» og «Ta pause · 5 min». Trykk Enter på «Ta pause · 5 min».
+- **Forventet resultat:** Etter ordmerket og «Byen» får «Start økt» fokus, med gull fokusring. Enter starter økta. «Stopp økt» kan nås med Tab, og fokusringen blir stående på knappen gjennom hjerteslaget mens nedtellingen fortsetter (appen flytter aldri fokus selv). Mellomrom stopper økta. I valget kommer «Ny økt» før «Ta pause · 5 min» i Tab-rekkefølgen, begge knappene er like brede som panelet, og Enter velger pause. En skjermleser leser ikke opp nedtellingen hvert sekund.
