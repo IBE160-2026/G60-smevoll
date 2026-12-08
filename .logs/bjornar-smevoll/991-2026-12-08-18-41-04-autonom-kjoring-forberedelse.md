@@ -20,3 +20,19 @@ Forberede en autonom kjøring av alle epics og stories med goal-kommandoen (én 
 
 ### Åpne punkter
 - Logg inn i GitHub CLI med `gh auth login` (start terminalen på nytt først).
+
+## 2026-12-08 kl. 18:59 — Bjørnar Smevoll
+
+### Oppgave
+Logge inn i GitHub CLI, slik at `gh` kan brukes til PR-er.
+
+### Plan
+- `gh auth login --hostname github.com --git-protocol https --web` med engangskode i nettleseren.
+
+### Resultat
+- Første forsøk via `!`-prefiks feilet (`: command not found`) – sannsynligvis et usynlig tegn (non-breaking space) foran kommandoen ved innliming.
+- Innlogget som `bjsme` på github.com (token i keyring, scopes `gist`, `read:org`, `repo`), git-protokoll https. Verifisert med `gh auth status`.
+- Lukket åpent punkt om `gh auth login` i `issues.md`.
+
+### Åpne punkter
+Ingen.
