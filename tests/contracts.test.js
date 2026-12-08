@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { INTENTS, COMMANDS, OFFSCREEN_TARGET, REASONS } from '../extension/shared/messages.js';
+import { INTENTS, COMMANDS, OFFSCREEN_TARGET, OFFSCREEN_PLAY_SOUND, REASONS } from '../extension/shared/messages.js';
 import * as events from '../extension/core/events.js';
 import * as effects from '../extension/core/effects.js';
 
@@ -21,11 +21,12 @@ const INTENT_NAMES = [
   'setDemoMode', 'resetDemo', 'openApp',
 ];
 
-test('messages: 13 intents, 5 commands, 4 reasons, offscreen target', () => {
+test('messages: 13 intents, 5 commands, 4 reasons, offscreen target and play type', () => {
   assertNameMap(INTENTS, INTENT_NAMES);
   assertNameMap(COMMANDS, ['showWarning', 'showAborted', 'showReminder', 'showCornerTimer', 'hide']);
   assertNameMap(REASONS, ['wrongPhase', 'outOfRange', 'invalidPayload', 'unknownEvent']);
   assert.equal(OFFSCREEN_TARGET, 'offscreen');
+  assert.equal(OFFSCREEN_PLAY_SOUND, 'playSound');
 });
 
 test('events: 4 base events plus every intent in INTENTS', () => {

@@ -28,9 +28,31 @@ test('HANDLERS has exactly one handler per EFFECTS key and is frozen', () => {
 });
 
 test('log-only handlers return without throwing', async () => {
-  for (const type of ['overlay', 'hide', 'hideAll', 'checkActiveTab', 'playSound', 'openFullscreen']) {
+  for (const type of ['overlay', 'hide', 'hideAll', 'checkActiveTab', 'openFullscreen']) {
     await HANDLERS[type]({ type });
   }
+  assert.deepEqual(logged, []);
+});
+
+test('the playSound handler sends the effect sound to the offscreen document', async () => {
+  const sent = [];
+  const created = [];
+  const previous = globalThis.chrome;
+  globalThis.chrome = {
+    runtime: {
+      getContexts: async () => [{ contextType: 'OFFSCREEN_DOCUMENT' }],
+      sendMessage: async (message) => { sent.push(message); return { ok: true }; },
+    },
+    offscreen: { createDocument: async (options) => { created.push(options); } },
+  };
+  try {
+    await runEffects([{ type: 'playSound', sound: 'end' }]);
+  } finally {
+    if (previous === undefined) delete globalThis.chrome;
+    else globalThis.chrome = previous;
+  }
+  assert.deepEqual(created, []);
+  assert.deepEqual(sent, [{ target: 'offscreen', type: 'playSound', sound: 'end' }]);
   assert.deepEqual(logged, []);
 });
 

@@ -1,8 +1,9 @@
 // Effect handlers (AD-19), one per EFFECTS key, run in list order after the save.
-// In Epic 1 only focusApp does real work (playSound arrives in Story 1.7); the rest log.
+// In Epic 1 focusApp and playSound do real work; the rest log until Epics 2/4.
 // Failed Chrome calls are caught and logged to the console only.
 
 import { EFFECTS } from '../core/effects.js';
+import { playSound } from './sound.js';
 
 export const APP_PATH = 'pages/app/app.html';
 
@@ -49,7 +50,7 @@ export const HANDLERS = Object.freeze({
   [EFFECTS.hide]: notBuilt,
   [EFFECTS.hideAll]: notBuilt,
   [EFFECTS.checkActiveTab]: notBuilt,
-  [EFFECTS.playSound]: notBuilt,
+  [EFFECTS.playSound]: (effect) => playSound(effect.sound),
   [EFFECTS.openFullscreen]: notBuilt,
   [EFFECTS.focusApp]: () => focusApp(),
 });

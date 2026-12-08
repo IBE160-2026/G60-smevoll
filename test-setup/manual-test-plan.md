@@ -254,3 +254,55 @@ HUD-en og øya kommer i Story 1.5 og 1.6. Til da er verden under topplinjen tomt
   2. Naviger til øya med en skjermleser, og inspiser `#island svg` i DevTools.
   3. Tab gjennom hele siden.
 - **Forventet resultat:** Skjermleseren leser øya som ett bilde: «2 bygg på øya: stabbur, stabbur. Stabbur under bygging, 15 av 60 min.» SVG-en har `role="img"` og `aria-labelledby="island-alt"` som peker på `<title>`. Fremdriftslinjen leses som fremdrift med verdi 15 av 60. Tab hopper aldri inn i øya, og øya reagerer ikke på pekeren.
+
+## Story 1.7: Lyden når økta er ferdig
+
+Lyden spilles av et eget offscreen-dokument som service workeren lager ved behov; ingen side i utvidelsen spiller lyd selv. Bruk snarveien fra Story 1.5 for å forkorte økter og pauser. Endringen slår inn ved neste `tick` (inntil 30 sekunder), som er innenfor grensen på 45 sekunder, så lyden skal spilles. Sjekk at høyttalerne er på og at Chrome ikke er dempet i Windows' volummikser.
+
+### MT-1.7-01 — Lyd når økta er ferdig, med VS Code foran
+
+- **Krav:** FR-4, FR-5, AD-12 (lyd via offscreen-dokument), UX-DR21, UX-DR22
+- **Steg:**
+  1. Åpne service worker-konsollen og skriv inn (uten å kjøre) `await chrome.runtime.getContexts({ contextTypes: ['OFFSCREEN_DOCUMENT'] })`.
+  2. Åpne Focus App-fanen og start en økt. Forkort den med snarveien fra Story 1.5 til om lag 15 sekunder.
+  3. Bytt til VS Code (eller et annet program) slik at Chrome ligger bak, og vent til økta er ferdig.
+  4. Gå straks til service worker-konsollen og kjør kommandoen fra steg 1.
+  5. Vent minst ett minutt, og kjør kommandoen igjen. Velg «Ny økt», forkort den, bytt til VS Code og vent til den er ferdig.
+- **Forventet resultat:** Når økta er ferdig, høres én kort, rolig tone (én tonehøyde, under ett sekund) én gang. Ingen melodi, akkord eller gjentakelse. VS Code blir liggende foran; Chrome-vinduet løftes ikke og ingen fane byttes. I steg 4 finnes ett offscreen-dokument med URL som slutter på `pages/offscreen/offscreen.html`. I steg 5 gir kommandoen `[]` (Chrome lukker dokumentet etter omtrent 30 sekunder uten lyd), og tonen høres likevel én gang når den nye økta er ferdig. Service worker-konsollen viser ingen feil fra `playSound`.
+
+### MT-1.7-02 — Lyd når pausen er ferdig
+
+- **Krav:** FR-5, FR-6, AD-12
+- **Steg:**
+  1. Fra valget etter en ferdig økt: velg «Ta pause · 5 min». Forkort pausen ved å sette `breakEndsAt` til `Date.now() + 15000` med snarveien fra Story 1.5.
+  2. Bytt til et annet program og vent til pausen er ferdig.
+  3. Gå tilbake til Focus App-fanen.
+- **Forventet resultat:** Når pausen er ferdig, høres den samme korte tonen én gang. Ingen ny økt starter av seg selv; HUD-en viser hvile med «Start økt». Fokus flyttes ikke.
+
+### MT-1.7-03 — Ingen lyd når lyden er slått av
+
+- **Krav:** FR-5 (`settings.sound`), AD-12
+- **Steg:**
+  1. I service worker-konsollen: kjør `const s = await chrome.storage.local.get('settings'); s.settings.sound = false; await chrome.storage.local.set(s)`.
+  2. Start en økt, forkort den, og vent til den er ferdig. Velg pause, forkort den, og vent til den er ferdig.
+  3. Slå lyden på igjen med samme kommando og `s.settings.sound = true`.
+- **Forventet resultat:** I steg 2 høres ingen lyd, verken ved øktslutt eller pauseslutt. Alt annet skjer som før: valget vises, minuttene legges til stabburet, pausen ender i hvile. Etter steg 3 spilles tonen igjen ved neste øktslutt.
+
+### MT-1.7-04 — Fanetittel endres uten fokusflytting, merke eller varsel
+
+- **Krav:** NFR-5, UX-DR22, UX-DR24 (lyden er aldri det eneste signalet)
+- **Steg:**
+  1. Åpne Focus App-fanen og start en økt. Forkort den.
+  2. Bytt til en annen fane i samme vindu, slik at Focus App-fanen er skjult, men fanetittelen synlig i fanelinjen.
+  3. Vent til økta er ferdig. Se på fanelinjen, verktøylinjeikonet og Windows' varslingssenter.
+- **Forventet resultat:** Tittelen på den skjulte fanen blir «Økta er ferdig · Focus App», og tonen høres én gang. Den aktive fanen forblir aktiv; ingen ny fane eller nytt vindu åpnes, og ingenting får fokus. Verktøylinjeikonet har ikke noe merke (badge), ingen popup vises, og det kommer ingen Windows- eller Chrome-varsling.
+
+### MT-1.7-05 — Ingen lyd når pausen endte mens Chrome var lukket
+
+- **Krav:** FR-6, AD-4 (45-sekundersregelen)
+- **Steg:**
+  1. Start en pause (fra valget etter en økt) og forkort den til om lag 30 sekunder med snarveien fra Story 1.5.
+  2. Lukk Chrome helt (alle vinduer, og sjekk at ingen Chrome-prosess kjører i bakgrunnen).
+  3. Vent til minst 2 minutter etter `breakEndsAt`, og start Chrome igjen.
+  4. Åpne Focus App-fanen og service worker-konsollen, og kjør `await chrome.storage.local.get(['phase', 'session', 'breakEndsAt'])`.
+- **Forventet resultat:** Ingen tone høres når Chrome starter. `phase` er `'idle'`, `session` og `breakEndsAt` er `null`, og ingen økt har startet. HUD-en viser hvile med «Start økt».

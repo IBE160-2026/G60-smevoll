@@ -376,6 +376,18 @@ function stateCopy(s) {
   return structuredClone(s);
 }
 
+test('session end with sound off: same state as sound on, only playSound differs', () => {
+  const on = runningWith(50);
+  const off = stateCopy(on);
+  off.settings.sound = false;
+  const endsAt = on.session.endsAt;
+  const a = run(on, { type: 'tick' }, endsAt);
+  const b = run(off, { type: 'tick' }, endsAt);
+  assert.deepEqual(b.state, { ...a.state, settings: { ...a.state.settings, sound: false } });
+  assert.deepEqual(a.effects.filter((e) => e.type !== 'playSound'), b.effects);
+  assert.deepEqual(a.effects[0], { type: 'playSound', sound: 'end' });
+});
+
 // --- streak -------------------------------------------------------------------
 
 test('streak: real completion adds the local date once per day', () => {
@@ -481,6 +493,15 @@ test('45 s rule for break end: 45 000 plays, 45 001 not, sound off never', () =>
   const quiet = stateCopy(s);
   quiet.settings.sound = false;
   assert.deepEqual(run(quiet, { type: 'tick' }, s.breakEndsAt).effects, []);
+});
+
+test('late break end: idle with no session, nothing starts, silent', () => {
+  const s = stateIn('break');
+  const out = run(s, { type: 'tick' }, s.breakEndsAt + 45001);
+  assert.equal(out.state.phase, 'idle');
+  assert.equal(out.state.session, null);
+  assert.equal(out.state.breakEndsAt, null);
+  assert.deepEqual(out.effects, []);
 });
 
 // --- tick / lastSeen ------------------------------------------------------------

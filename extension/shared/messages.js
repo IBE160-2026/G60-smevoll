@@ -30,6 +30,8 @@ export const COMMANDS = Object.freeze({
 
 // Messages to the offscreen document carry target: OFFSCREEN_TARGET. Pages ignore them.
 export const OFFSCREEN_TARGET = 'offscreen';
+// The one offscreen message type: { target, type: OFFSCREEN_PLAY_SOUND, sound }.
+export const OFFSCREEN_PLAY_SOUND = 'playSound';
 
 // Rejection reasons in { ok: false, reason }. Their meaning is fixed in Story 1.2.
 export const REASONS = Object.freeze({
