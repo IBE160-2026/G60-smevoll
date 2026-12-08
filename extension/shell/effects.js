@@ -1,5 +1,8 @@
-// Effect handlers (AD-19). Story 1.1 implements only focusApp.
+// Effect handlers (AD-19), one per EFFECTS key, run in list order after the save.
+// In Epic 1 only focusApp does real work (playSound arrives in Story 1.7); the rest log.
 // Failed Chrome calls are caught and logged to the console only.
+
+import { EFFECTS } from '../core/effects.js';
 
 export const APP_PATH = 'pages/app/app.html';
 
@@ -34,5 +37,36 @@ async function runFocusApp() {
     }
   } catch (error) {
     console.error('focusApp failed', error);
+  }
+}
+
+function notBuilt(effect) {
+  console.log('effect not built yet', effect);
+}
+
+export const HANDLERS = Object.freeze({
+  [EFFECTS.overlay]: notBuilt,
+  [EFFECTS.hide]: notBuilt,
+  [EFFECTS.hideAll]: notBuilt,
+  [EFFECTS.checkActiveTab]: notBuilt,
+  [EFFECTS.playSound]: notBuilt,
+  [EFFECTS.openFullscreen]: notBuilt,
+  [EFFECTS.focusApp]: () => focusApp(),
+});
+
+// Runs every effect in order. A throwing or rejecting handler, or an unknown
+// effect type, is logged and the remaining effects still run.
+export async function runEffects(effects, handlers = HANDLERS) {
+  for (const effect of effects) {
+    const type = effect !== null && typeof effect === 'object' ? effect.type : undefined;
+    if (typeof type !== 'string' || !Object.hasOwn(handlers, type)) {
+      console.error('runEffects: unknown effect', effect);
+      continue;
+    }
+    try {
+      await handlers[type](effect);
+    } catch (error) {
+      console.error('runEffects: effect failed', type, error);
+    }
   }
 }

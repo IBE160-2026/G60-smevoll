@@ -95,9 +95,13 @@ test('app page: lang nb and title «Focus App · Byen»', () => {
   assert.match(html, /<title>Focus App · Byen<\/title>/);
 });
 
-test('background.js registers onClicked at top level with static imports only', () => {
+test('background.js registers its listeners at top level with static imports only', () => {
   const source = readFileSync(join(EXT, 'shell', 'background.js'), 'utf8');
   assert.doesNotMatch(source, /\bimport\s*\(/);
-  assert.match(source, /^import \{ focusApp \} from '\.\/effects\.js';$/m);
+  assert.match(source, /^import \{[^}]*\bfocusApp\b[^}]*\} from '\.\/effects\.js';$/m);
   assert.match(source, /^chrome\.action\.onClicked\.addListener\(/m);
+  assert.match(source, /^chrome\.runtime\.onMessage\.addListener\(/m);
+  assert.match(source, /^chrome\.runtime\.onStartup\.addListener\(/m);
+  assert.match(source, /^chrome\.runtime\.onInstalled\.addListener\(/m);
+  assert.match(source, /^chrome\.alarms\.onAlarm\.addListener\(/m);
 });
