@@ -44,3 +44,10 @@
 - [ ] 2026-12-08 [story-1-1-focus-app-fane](990-2026-12-08-19-47-58-story-1-1-focus-app-fane.md) — kjør manuelle Chrome-tester MT-1.1-01..04 i Chrome 158+
 - [ ] 2026-12-08 [story-1-1-focus-app-fane](990-2026-12-08-19-47-58-story-1-1-focus-app-fane.md) — oppdater story 1.1-AC i `epics.md` og Structural Seed i `ARCHITECTURE-SPINE.md`: testskriptet er `node --test --import ./tests/setup.js "tests/**/*.test.js"`
 - [ ] 2026-12-08 [story-1-1-focus-app-fane](990-2026-12-08-19-47-58-story-1-1-focus-app-fane.md) — oppfølgingsreview anbefalt: `focusApp` dobbeltklikk-vern og `pendingUrl` kun testet mot stub
+- [ ] 2026-12-08 [epic-1-autonom-kjoring](989-2026-12-08-22-43-27-epic-1-autonom-kjoring.md) — kjør manuelle Chrome-tester MT-1.3, 1.4, 1.5, 1.6, 1.7 og 1.8 (se manual-test-plan.md)
+- [ ] 2026-12-08 [epic-1-autonom-kjoring](989-2026-12-08-22-43-27-epic-1-autonom-kjoring.md) — legg `OFL.txt` for Familjen Grotesk i `extension/assets/fonts/`
+- [ ] 2026-12-08 [epic-1-autonom-kjoring](989-2026-12-08-22-43-27-epic-1-autonom-kjoring.md) — oppfølgingsreview anbefalt for story 1.3 (storage-fiks, MT-1.3-01/04)
+- [ ] 2026-12-08 [epic-1-autonom-kjoring](989-2026-12-08-22-43-27-epic-1-autonom-kjoring.md) — korrupt lagret state kan få reduceren til å kaste
+- [ ] 2026-12-08 [epic-1-autonom-kjoring](989-2026-12-08-22-43-27-epic-1-autonom-kjoring.md) — køfeil på sidemelding gir tomt svar i stedet for `{ ok: false, reason }`
+- [ ] 2026-12-08 [epic-1-autonom-kjoring](989-2026-12-08-22-43-27-epic-1-autonom-kjoring.md) — Epic 3: sjekk at «+N min til …» navngir valgt bygg
+- [ ] 2026-12-08 [epic-1-autonom-kjoring](989-2026-12-08-22-43-27-epic-1-autonom-kjoring.md) — nedtelling kan vise uforskjøvet tid i opptil 30 s etter at maskinen våkner
