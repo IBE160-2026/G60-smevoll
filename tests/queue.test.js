@@ -83,6 +83,7 @@ test('now is read once per event and passed to both reduces', async () => {
   const state = initialState();
   state.phase = 'running';
   state.session = { startedAt: NOW - 30 * MIN, lengthMin: 25, endsAt: NOW - 5 * MIN, resumed: false };
+  state.lastSeen = NOW - 30000; // recent heartbeat: no gap, so the tick completes the session
   const h = harness(state);
   await h.enqueue({ type: 'chooseBreak' });
   assert.equal(h.nowCalls(), 1);

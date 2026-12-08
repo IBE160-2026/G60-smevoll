@@ -306,3 +306,51 @@ Lyden spilles av et eget offscreen-dokument som service workeren lager ved behov
   3. Vent til minst 2 minutter etter `breakEndsAt`, og start Chrome igjen.
   4. Åpne Focus App-fanen og service worker-konsollen, og kjør `await chrome.storage.local.get(['phase', 'session', 'breakEndsAt'])`.
 - **Forventet resultat:** Ingen tone høres når Chrome starter. `phase` er `'idle'`, `session` og `breakEndsAt` er `null`, og ingen økt har startet. HUD-en viser hvile med «Start økt».
+
+## Story 1.8: Økta tåler at Chrome lukkes og PC-en sover
+
+Mens Chrome kjører, oppdaterer `heartbeat`-alarmen `lastSeen` hvert 30. sekund. Går det mer enn 45 sekunder mellom to `tick`, var Chrome lukket eller PC-en i dvale, og slutten på økta flyttes like langt fram. Inntil ett hjerteslag (30 sekunder) kan gå tapt. Pauser flyttes aldri. Lagret tilstand leses med `await chrome.storage.local.get(['phase', 'session', 'lastSeen', 'breakEndsAt'])` i service worker-konsollen.
+
+### MT-1.8-01 — Chrome lukkes i 2 minutter midt i en økt
+
+- **Krav:** FR-7, AD-4 (steg 1), UX-DR9
+- **Steg:**
+  1. Åpne Focus App-fanen og start en økt. La den gå i et par minutter, og noter gjenstående tid i HUD-en.
+  2. Kjør kommandoen over i service worker-konsollen, og noter `session.endsAt` og `session.resumed` (skal være `false`).
+  3. Lukk Chrome helt (alle vinduer, og sjekk at ingen Chrome-prosess kjører i bakgrunnen).
+  4. Vent 2 minutter, og start Chrome igjen.
+  5. Åpne Focus App-fanen (klikk verktøylinjeikonet) og se på HUD-en.
+  6. Kjør kommandoen over i service worker-konsollen igjen.
+- **Forventet resultat:** Gjenstående tid er den samme som da Chrome ble lukket, med høyst 30 sekunders avvik (ett hjerteslag), ikke 2 minutter mindre. HUD-en viser fortsatt «Økt pågår» og, rett over «Stopp økt», den dempede linjen «Fortsatte etter pause i Chrome». Linjen står der til økta er ferdig eller stoppet. Ingen popup, varsling eller annen melding vises. I steg 6 er `session.resumed` `true`, og `session.endsAt` er om lag 2 minutter senere enn verdien fra steg 2.
+
+### MT-1.8-02 — PC-en sover i 2 minutter midt i en økt
+
+- **Krav:** FR-7, AD-4 (steg 1), UX-DR9
+- **Forutsetning:** Testen krever ekte hvile der Chromes tidtakere stopper. Bærbare PC-er med Modern Standby (S0ix) kan la hjerteslaget fortsette i «Hvilemodus», så ingen pause oppdages; bruk da Dvalemodus (hibernate), eller noter resultatet som ikke aktuelt.
+- **Steg:**
+  1. Åpne Focus App-fanen og start en 25-minutters økt. La den gå i et par minutter, og noter gjenstående tid i HUD-en.
+  2. Kjør kommandoen over i service worker-konsollen, og noter `session.endsAt` og `session.resumed` (skal være `false`).
+  3. Sett PC-en i dvale (Start → Av/på → Hvilemodus) med Chrome åpent.
+  4. Vent 2 minutter, og vekk PC-en.
+  5. Gå til Focus App-fanen og se på HUD-en. Vent inntil 30 sekunder hvis tiden ikke har rettet seg ennå. Kjør kommandoen over igjen.
+- **Forventet resultat:** Som i MT-1.8-01: gjenstående tid er den samme som før dvalen (± 30 sekunder), HUD-en viser «Fortsatte etter pause i Chrome», og ingen popup vises. I steg 5 er `session.resumed` `true`, og `session.endsAt` er om lag 2 minutter senere enn verdien fra steg 2. Økta blir ferdig om lag 2 minutter senere enn opprinnelig, og da legges nøyaktig 25 min til stabburet.
+
+### MT-1.8-03 — Pausen ender mens Chrome er lukket
+
+- **Krav:** FR-6, AD-4 (pauser flyttes aldri)
+- **Steg:**
+  1. Fullfør en økt og velg «Ta pause · 5 min». Forkort pausen til om lag 30 sekunder med snarveien fra Story 1.5.
+  2. Lukk Chrome helt.
+  3. Vent til minst 2 minutter etter `breakEndsAt`, og start Chrome igjen.
+  4. Åpne Focus App-fanen og kjør kommandoen over i service worker-konsollen.
+- **Forventet resultat:** Ingen tone høres. `phase` er `'idle'` og `breakEndsAt` er `null`; pausen ble ikke forlenget. HUD-en viser hvile med «Start økt», og ingen ny økt har startet av seg selv. Linjen «Fortsatte etter pause i Chrome» vises ikke.
+
+### MT-1.8-04 — En hel økt med Chrome åpent, men uten bruk
+
+- **Krav:** FR-7, AD-4 (hjerteslag hindrer falske pauser)
+- **Steg:**
+  1. Åpne Focus App-fanen og start en 25-minutters økt. Noter klokkeslettet.
+  2. La Chrome stå åpent uten å bruke PC-en (sørg for at PC-en ikke går i dvale; skjermen kan slå seg av).
+  3. Midt i økta: kjør kommandoen over i service worker-konsollen og noter `session.resumed`.
+  4. Se på HUD-en underveis og når økta er ferdig.
+- **Forventet resultat:** Linjen «Fortsatte etter pause i Chrome» vises aldri. Økta blir ferdig 25 minutter etter start (innen få sekunder), tonen høres, og nøyaktig 25 min legges til stabburet. I steg 3 er `session.resumed` `false`.

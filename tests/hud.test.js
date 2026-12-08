@@ -157,6 +157,29 @@ test('running: lead uses session.lengthMin; long session shows h:mm:ss; past end
   assert.match(text(render(running(-10000))), /^Økt pågår 0:00 igjen/);
 });
 
+test('running resumed after a gap: muted «Fortsatte etter pause i Chrome» note', () => {
+  const resumed = running(1500000);
+  resumed.session = { ...resumed.session, resumed: true };
+  const model = hudModel(resumed, NOW);
+  assert.equal(model.note, 'Fortsatte etter pause i Chrome');
+  const html = hudHtml(model);
+  assert.match(html, /<p class="note">Fortsatte etter pause i Chrome<\/p>/);
+  assert.equal(
+    text(html),
+    'Økt pågår 25:00 igjen Når tiden er ute, får stabburet 25 min. Blokkerte sider gir et varsel med 10 sekunder til å snu. Fortsatte etter pause i Chrome Stopp økt',
+  );
+  assert.deepEqual(intents(html), ['stopSession']);
+  // Remaining time and tab title still come from session.endsAt.
+  assert.equal(tabTitle(resumed, NOW), '25 min igjen · Focus App');
+});
+
+test('running not resumed: no resumed line', () => {
+  const model = hudModel(running(1500000), NOW);
+  assert.equal(model.note, null);
+  assert.doesNotMatch(hudHtml(model), /Fortsatte etter pause i Chrome/);
+  assert.doesNotMatch(hudHtml(model), /class="note"/);
+});
+
 test('choice: gain note, Ny økt and Ta pause', () => {
   const s = state({ phase: 'choice', lastChoice: { gainMin: 25, finishedTypes: [] } }, { minutes: 25 });
   const html = render(s);

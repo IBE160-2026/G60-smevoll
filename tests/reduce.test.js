@@ -293,16 +293,17 @@ function runningWith(minutes, lengthMin = 25, pick = 1, mode = 'real') {
 }
 
 test('tick before endsAt: only lastSeen changes', () => {
-  const s = stateIn('running');
-  const out = run(s, { type: 'tick' }, s.session.endsAt - 1);
-  assert.deepEqual(out.state, { ...s, lastSeen: s.session.endsAt - 1 });
+  const now = T0 + 25 * MIN - 1;
+  const s = seenAt(stateIn('running'), now);
+  const out = run(s, { type: 'tick' }, now);
+  assert.deepEqual(out.state, { ...s, lastSeen: now });
   assert.deepEqual(out.effects, []);
 });
 
 test('completion: 50 + 25 on stabbur finishes one, 15 carried over', () => {
   const s = runningWith(50);
   const endsAt = s.session.endsAt;
-  const out = run(s, { type: 'tick' }, endsAt);
+  const out = run(seenAt(s, endsAt), { type: 'tick' }, endsAt);
   const p = out.state.progress.real;
   assert.equal(p.minutes, 15);
   assert.deepEqual(p.finished, [1]);
@@ -318,7 +319,7 @@ test('completion: 50 + 25 on stabbur finishes one, 15 carried over', () => {
 });
 
 test('completion short of the requirement: finished and pickLocked unchanged', () => {
-  const out = run(runningWith(0), { type: 'tick' }, T0 + 25 * MIN);
+  const out = run(seenAt(runningWith(0), T0 + 25 * MIN), { type: 'tick' }, T0 + 25 * MIN);
   const p = out.state.progress.real;
   assert.equal(p.minutes, 25);
   assert.deepEqual(p.finished, []);
@@ -327,13 +328,13 @@ test('completion short of the requirement: finished and pickLocked unchanged', (
 });
 
 test('completion exactly reaching the requirement finishes with 0 left', () => {
-  const out = run(runningWith(35), { type: 'tick' }, T0 + 25 * MIN);
+  const out = run(seenAt(runningWith(35), T0 + 25 * MIN), { type: 'tick' }, T0 + 25 * MIN);
   assert.equal(out.state.progress.real.minutes, 0);
   assert.deepEqual(out.state.progress.real.finished, [1]);
 });
 
 test('completion loops: 50 + 240 on stabbur finishes four, 50 left', () => {
-  const out = run(runningWith(50, 240), { type: 'tick' }, T0 + 240 * MIN);
+  const out = run(seenAt(runningWith(50, 240), T0 + 240 * MIN), { type: 'tick' }, T0 + 240 * MIN);
   const p = out.state.progress.real;
   assert.deepEqual(p.finished, [1, 1, 1, 1]);
   assert.equal(p.minutes, 50);
@@ -343,15 +344,17 @@ test('completion loops: 50 + 240 on stabbur finishes four, 50 left', () => {
 test('completion appends to earlier finished buildings of the picked type', () => {
   const s = runningWith(100, 25, 2);
   s.progress.real.finished = [1, 3];
-  const out = run(s, { type: 'tick' }, T0 + 25 * MIN);
+  const out = run(seenAt(s, T0 + 25 * MIN), { type: 'tick' }, T0 + 25 * MIN);
   assert.deepEqual(out.state.progress.real.finished, [1, 3, 2]);
   assert.equal(out.state.progress.real.minutes, 5);
   assert.deepEqual(out.state.lastChoice.finishedTypes, [2]);
 });
 
 test('very late tick adds exactly lengthMin, no sound past 45 s', () => {
+  // Chrome stayed open (recent heartbeat) but the end was detected 10 h late.
   const s = runningWith(0);
-  const out = run(s, { type: 'tick' }, s.session.endsAt + 10 * 60 * MIN);
+  const now = s.session.endsAt + 10 * 60 * MIN;
+  const out = run(seenAt(s, now), { type: 'tick' }, now);
   assert.equal(out.state.progress.real.minutes, 25);
   assert.deepEqual(out.effects, [{ type: 'hideAll' }, { type: 'checkActiveTab' }]);
 });
@@ -359,13 +362,13 @@ test('very late tick adds exactly lengthMin, no sound past 45 s', () => {
 test('45 s rule for session end: 45 000 plays, 45 001 not, sound off never', () => {
   const s = runningWith(0);
   const endsAt = s.session.endsAt;
-  assert.deepEqual(run(stateCopy(s), { type: 'tick' }, endsAt + 45000).effects[0], {
+  assert.deepEqual(run(seenAt(s, endsAt + 45000), { type: 'tick' }, endsAt + 45000).effects[0], {
     type: 'playSound', sound: 'end',
   });
-  assert.deepEqual(run(stateCopy(s), { type: 'tick' }, endsAt + 45001).effects, [
+  assert.deepEqual(run(seenAt(s, endsAt + 45001), { type: 'tick' }, endsAt + 45001).effects, [
     { type: 'hideAll' }, { type: 'checkActiveTab' },
   ]);
-  const quiet = stateCopy(s);
+  const quiet = seenAt(s, endsAt);
   quiet.settings.sound = false;
   assert.deepEqual(run(quiet, { type: 'tick' }, endsAt).effects, [
     { type: 'hideAll' }, { type: 'checkActiveTab' },
@@ -376,8 +379,15 @@ function stateCopy(s) {
   return structuredClone(s);
 }
 
+// A clone whose last heartbeat was 30 s before now: a tick at now sees no gap (AD-4 step 1).
+function seenAt(s, now) {
+  const copy = structuredClone(s);
+  copy.lastSeen = now - 30000;
+  return copy;
+}
+
 test('session end with sound off: same state as sound on, only playSound differs', () => {
-  const on = runningWith(50);
+  const on = seenAt(runningWith(50), T0 + 25 * MIN);
   const off = stateCopy(on);
   off.settings.sound = false;
   const endsAt = on.session.endsAt;
@@ -392,17 +402,17 @@ test('session end with sound off: same state as sound on, only playSound differs
 
 test('streak: real completion adds the local date once per day', () => {
   const s = runningWith(0);
-  const out1 = run(s, { type: 'tick' }, s.session.endsAt);
+  const out1 = run(seenAt(s, s.session.endsAt), { type: 'tick' }, s.session.endsAt);
   assert.deepEqual(out1.state.progress.real.streakDates, ['2026-03-10']);
 
   // Second session the same day: no duplicate.
   const again = run(out1.state, { type: 'startSession' }, T0 + 2 * 60 * MIN);
-  const out2 = run(again.state, { type: 'tick' }, again.state.session.endsAt);
+  const out2 = run(seenAt(again.state, again.state.session.endsAt), { type: 'tick' }, again.state.session.endsAt);
   assert.deepEqual(out2.state.progress.real.streakDates, ['2026-03-10']);
 
   // Next local day (Oslo): starts 2026-03-10 23:05 UTC, ends 23:30 UTC = 2026-03-11 00:30 CET.
   const nextDay = run(out2.state, { type: 'startSession' }, Date.UTC(2026, 2, 10, 23, 5));
-  const out3 = run(nextDay.state, { type: 'tick' }, nextDay.state.session.endsAt);
+  const out3 = run(seenAt(nextDay.state, nextDay.state.session.endsAt), { type: 'tick' }, nextDay.state.session.endsAt);
   assert.deepEqual(out3.state.progress.real.streakDates, ['2026-03-10', '2026-03-11']);
 });
 
@@ -411,7 +421,7 @@ test('streak: the date is the local day the completion is detected (now)', () =>
   const endsAt = Date.UTC(2026, 2, 10, 22, 50);
   const detected = Date.UTC(2026, 2, 10, 23, 30);
   for (const type of ['tick', 'startup']) {
-    const s = runningWith(0);
+    const s = seenAt(runningWith(0), detected);
     s.session.endsAt = endsAt;
     const out = run(s, { type }, detected);
     assert.deepEqual(out.state.progress.real.streakDates, ['2026-03-11'], type);
@@ -422,7 +432,7 @@ test('streak: a session ending just after Oslo midnight counts for the new day',
   // Ends 2026-03-10 23:10 UTC = 2026-03-11 00:10 Oslo.
   const s = runningWith(0);
   s.session.endsAt = Date.UTC(2026, 2, 10, 23, 10);
-  const out = run(s, { type: 'tick' }, s.session.endsAt);
+  const out = run(seenAt(s, s.session.endsAt), { type: 'tick' }, s.session.endsAt);
   assert.deepEqual(out.state.progress.real.streakDates, ['2026-03-11']);
 });
 
@@ -550,13 +560,13 @@ test('startup in running (not expired) and choice: [checkActiveTab]', () => {
 
 test('startup completes an expired session with one checkActiveTab', () => {
   const s = runningWith(50);
-  const out = run(s, { type: 'startup' }, s.session.endsAt + 1000);
+  const out = run(seenAt(s, s.session.endsAt + 1000), { type: 'startup' }, s.session.endsAt + 1000);
   assert.equal(out.state.phase, 'choice');
   assert.deepEqual(out.state.progress.real.finished, [1]);
   assert.deepEqual(out.effects, [
     { type: 'playSound', sound: 'end' }, { type: 'hideAll' }, { type: 'checkActiveTab' },
   ]);
-  const late = run(s, { type: 'startup' }, s.session.endsAt + 3 * 60 * MIN);
+  const late = run(seenAt(s, s.session.endsAt + 3 * 60 * MIN), { type: 'startup' }, s.session.endsAt + 3 * 60 * MIN);
   assert.deepEqual(late.effects, [{ type: 'hideAll' }, { type: 'checkActiveTab' }]);
   assert.equal(late.state.progress.real.minutes, 15);
 });
@@ -568,6 +578,150 @@ test('startup ends an expired break: idle, no checkActiveTab', () => {
   assert.deepEqual(out.effects, [{ type: 'playSound', sound: 'end' }]);
   const late = run(s, { type: 'startup' }, s.breakEndsAt + 60 * MIN);
   assert.deepEqual(late.effects, []);
+});
+
+// --- gap (AD-4 step 1, Story 1.8) ------------------------------------------------
+
+test('gap: a heartbeat (30 s) only refreshes lastSeen', () => {
+  const s = stateIn('running');
+  const out = run(s, { type: 'tick' }, T0 + 30000);
+  assert.deepEqual(out.state, { ...s, lastSeen: T0 + 30000 });
+  assert.equal(out.state.session.resumed, false);
+  assert.deepEqual(out.effects, []);
+});
+
+test('gap: 44 999 and 45 000 ms move nothing; 45 001 shifts endsAt and sets resumed', () => {
+  for (const gap of [44999, 45000]) {
+    const s = stateIn('running');
+    const out = run(s, { type: 'tick' }, T0 + gap);
+    assert.deepEqual(out.state, { ...s, lastSeen: T0 + gap }, `gap ${gap}`);
+    assert.deepEqual(out.effects, [], `gap ${gap}`);
+  }
+  const s = stateIn('running');
+  const endsAt = s.session.endsAt;
+  const out = run(s, { type: 'tick' }, T0 + 45001);
+  assert.equal(out.state.phase, 'running');
+  assert.equal(out.state.session.endsAt, endsAt + 45001);
+  assert.equal(out.state.session.resumed, true);
+  assert.equal(out.state.lastSeen, T0 + 45001);
+  assert.deepEqual(out.state, {
+    ...s,
+    lastSeen: T0 + 45001,
+    session: { ...s.session, endsAt: endsAt + 45001, resumed: true },
+  });
+  assert.deepEqual(out.effects, []);
+});
+
+test('gap: two gaps in one session add up (2 min + 3 min)', () => {
+  const s = stateIn('running');
+  const endsAt = s.session.endsAt;
+  const first = run(s, { type: 'tick' }, T0 + 2 * MIN);
+  const beat = run(first.state, { type: 'tick' }, T0 + 2 * MIN + 30000);
+  const second = run(beat.state, { type: 'tick' }, T0 + 5 * MIN + 30000);
+  assert.equal(second.state.session.endsAt, endsAt + 5 * MIN);
+  assert.equal(second.state.session.resumed, true);
+  assert.equal(second.state.phase, 'running');
+  assert.deepEqual(second.effects, []);
+});
+
+test('gap and completion in the same tick: gap first, then completion with exactly lengthMin', () => {
+  // Crafted: lastSeen stored at endsAt, then a 60 s gap moves endsAt to now.
+  const s = runningWith(0);
+  s.lastSeen = s.session.endsAt;
+  const now = s.session.endsAt + 60000;
+  const out = run(s, { type: 'tick' }, now);
+  assert.equal(out.state.phase, 'choice');
+  assert.equal(out.state.session, null);
+  assert.equal(out.state.progress.real.minutes, 25);
+  assert.deepEqual(out.state.lastChoice, { gainMin: 25, finishedTypes: [] });
+  assert.equal(out.state.lastSeen, now);
+  // Detected right at the shifted end: the sound plays.
+  assert.deepEqual(out.effects, [
+    { type: 'playSound', sound: 'end' }, { type: 'hideAll' }, { type: 'checkActiveTab' },
+  ]);
+});
+
+test('gap with a warning: warning cleared, still running, [hideAll, checkActiveTab]', () => {
+  const s = stateIn('running');
+  s.warning = { tabId: 7, deadline: T0 + 5000 };
+  const now = T0 + 10 * MIN;
+  const out = run(s, { type: 'tick' }, now);
+  assert.equal(out.state.warning, null);
+  assert.equal(out.state.phase, 'running');
+  assert.equal(out.state.session.endsAt, s.session.endsAt + 10 * MIN);
+  assert.equal(out.state.session.resumed, true);
+  assert.deepEqual(out.effects, [{ type: 'hideAll' }, { type: 'checkActiveTab' }]);
+});
+
+test('reduce(startup) alone after a gap with a warning: one checkActiveTab', () => {
+  // The shell queue reduces a tick before startup; that tick may add a second, harmless check.
+  const s = stateIn('running');
+  s.warning = { tabId: 7, deadline: T0 + 5000 };
+  const out = run(s, { type: 'startup' }, T0 + 10 * MIN);
+  assert.equal(out.state.warning, null);
+  assert.equal(out.state.phase, 'running');
+  assert.deepEqual(out.effects, [{ type: 'hideAll' }, { type: 'checkActiveTab' }]);
+});
+
+test('gap: a gap on startup without a warning gives only the startup checkActiveTab', () => {
+  const s = stateIn('running');
+  const out = run(s, { type: 'startup' }, T0 + 2 * MIN);
+  assert.equal(out.state.session.resumed, true);
+  assert.equal(out.state.session.endsAt, s.session.endsAt + 2 * MIN);
+  assert.deepEqual(out.effects, [{ type: 'checkActiveTab' }]);
+});
+
+test('gap: break, idle and choice are never moved (2 h)', () => {
+  const twoHours = 2 * 60 * MIN;
+  // A break that has not ended yet (long break): breakEndsAt unchanged.
+  const longBreak = stateIn('break');
+  longBreak.breakEndsAt = T0 + 3 * 60 * MIN;
+  const stay = run(longBreak, { type: 'tick' }, T0 + twoHours);
+  assert.equal(stay.state.phase, 'break');
+  assert.equal(stay.state.breakEndsAt, T0 + 3 * 60 * MIN);
+  assert.equal(stay.state.lastSeen, T0 + twoHours);
+  assert.deepEqual(stay.effects, []);
+  // A break whose end passed during the gap: idle, silent.
+  const brk = stateIn('break');
+  const ended = run(brk, { type: 'tick' }, T0 + twoHours);
+  assert.equal(ended.state.phase, 'idle');
+  assert.equal(ended.state.breakEndsAt, null);
+  assert.equal(ended.state.lastSeen, T0 + twoHours);
+  assert.deepEqual(ended.effects, []);
+  for (const phase of ['idle', 'choice']) {
+    const s = stateIn(phase);
+    const out = run(s, { type: 'tick' }, T0 + twoHours);
+    assert.deepEqual(out.state, { ...s, lastSeen: T0 + twoHours }, phase);
+    assert.deepEqual(out.effects, [], phase);
+  }
+});
+
+test('gap over midnight: a resumed session counts for the local day it completes', () => {
+  // Start 2026-12-07 23:50 Oslo (22:50 UTC), heartbeats for 5 min, Chrome closed 1 h,
+  // then heartbeats until the shifted end (00:15 UTC + 60 min = 2026-12-08 01:15 Oslo).
+  const start = Date.UTC(2026, 11, 7, 22, 50);
+  const s0 = initialState();
+  s0.lastSeen = start;
+  s0.progress.real.minutes = 10;
+  let s = run(s0, { type: 'startSession' }, start).state;
+  let t = start;
+  for (; t < start + 5 * MIN; ) {
+    t += 30000;
+    s = run(s, { type: 'tick' }, t).state;
+  }
+  t += 60 * MIN; // Chrome closed: no ticks
+  s = run(s, { type: 'tick' }, t).state;
+  assert.equal(s.phase, 'running');
+  assert.equal(s.session.resumed, true);
+  assert.equal(s.session.endsAt, start + 25 * MIN + 60 * MIN);
+  while (s.phase === 'running') {
+    t += 30000;
+    s = run(s, { type: 'tick' }, t).state;
+  }
+  assert.equal(t, start + 85 * MIN);
+  assert.equal(s.phase, 'choice');
+  assert.deepEqual(s.progress.real.streakDates, ['2026-12-08']);
+  assert.equal(s.progress.real.minutes, 10 + 25);
 });
 
 // --- markSeen -------------------------------------------------------------------
@@ -663,7 +817,7 @@ test('Session Lifecycle: each built intent × each phase is accepted or wrongPha
 test('a full loop: idle → running → choice → break → idle → running → idle', () => {
   let s = stateIn('idle');
   s = run(s, { type: 'startSession' }, T0).state;
-  s = run(s, { type: 'tick' }, T0 + 25 * MIN).state;
+  s = run(seenAt(s, T0 + 25 * MIN), { type: 'tick' }, T0 + 25 * MIN).state;
   assert.equal(s.phase, 'choice');
   s = run(s, { type: 'chooseBreak' }, T0 + 26 * MIN).state;
   s = run(s, { type: 'tick' }, T0 + 31 * MIN).state;

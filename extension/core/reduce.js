@@ -31,6 +31,10 @@ export const NOT_BUILT = Object.freeze([
 // A sound is played only if the end is detected within this many ms of the end time (AD-12).
 const SOUND_LATE_LIMIT_MS = 45000;
 
+// A tick more than this many ms after lastSeen means Chrome was closed or the PC slept (AD-4 step 1).
+// The heartbeat alarm refreshes lastSeen every 30 s while Chrome runs.
+const GAP_LIMIT_MS = 45000;
+
 // Session Lifecycle table: the phases each built intent is accepted in.
 const ACCEPTED_IN = Object.freeze({
   startSession: ['idle', 'choice', 'break'],
@@ -107,10 +111,21 @@ function endBreak(state, now, effects) {
   if (state.settings.sound && now - breakEndsAt <= SOUND_LATE_LIMIT_MS) effects.push(playSound('end'));
 }
 
-// AD-4 tick steps built so far: last seen (step 2), then completion (step 4).
-// The gap step (Story 1.8) and the warning step (Epic 2) are not built yet.
+// AD-4 tick steps built so far: gap (step 1), last seen (step 2), then completion / break end (step 4).
+// The warning-abort step (step 3) comes in Epic 2.
 function runTickSteps(state, now, effects) {
+  // Step 1, gap: a running session pauses while no tick ran; breaks are never shifted.
+  if (state.phase === 'running' && state.session && now - state.lastSeen > GAP_LIMIT_MS) {
+    state.session.endsAt += now - state.lastSeen;
+    state.session.resumed = true;
+    if (state.warning !== null) {
+      state.warning = null;
+      effects.push(hideAll(), checkActiveTab());
+    }
+  }
+  // Step 2, last seen: in every phase.
   state.lastSeen = now;
+  // Step 4, completion / break end.
   if (state.phase === 'running' && state.session && now >= state.session.endsAt) {
     completeSession(state, now, effects);
   } else if (state.phase === 'break' && state.breakEndsAt !== null && now >= state.breakEndsAt) {

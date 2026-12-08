@@ -157,6 +157,7 @@ export function hudModel(snapshot, now, seen) {
         unit: 'igjen',
         bar,
         lead: `Når tiden er ute, får ${def} ${snapshot.session.lengthMin} min. Blokkerte sider gir et varsel med 10 sekunder til å snu.`,
+        note: snapshot.session.resumed === true ? 'Fortsatte etter pause i Chrome' : null,
         stop: { label: 'Stopp økt', intent: INTENTS.stopSession },
       };
     }
