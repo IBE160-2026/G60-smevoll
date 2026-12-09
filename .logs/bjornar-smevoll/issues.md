@@ -59,3 +59,9 @@
 - [x] 2026-12-09 [story-2-7-paaminnelse-etter-okt](987-2026-12-09-18-47-08-story-2-7-paaminnelse-etter-okt.md) — sjekk om bfcache-/forkastede faner beholder gammel påminnelse (story 2.8) (løst 2026-12-09 i story 2.8; bekreftes med MT-2.8-06)
 - [ ] 2026-12-09 [story-2-8-blokkering-i-kantene](986-2026-12-09-19-34-33-story-2-8-blokkering-i-kantene.md) — kjør manuelle Chrome-tester MT-2.8-01..07 (særlig positive tilfeller i MT-2.8-06)
 - [ ] 2026-12-09 [story-2-8-blokkering-i-kantene](986-2026-12-09-19-34-33-story-2-8-blokkering-i-kantene.md) — sett story 2-8 til `done` i sprint-status etter menneskelig gjennomgang
+- [ ] 2026-12-09 [story-3-1-alle-seks-byggene](985-2026-12-09-21-54-05-story-3-1-alle-seks-byggene.md) — kjør manuelle Chrome-tester MT-3.1-01..05
+- [ ] 2026-12-09 [story-3-1-alle-seks-byggene](985-2026-12-09-21-54-05-story-3-1-alle-seks-byggene.md) — sett story 3-1 til `done` i sprint-status etter menneskelig gjennomgang
+- [ ] 2026-12-09 [story-3-1-alle-seks-byggene](985-2026-12-09-21-54-05-story-3-1-alle-seks-byggene.md) — brygge nr. 3+ under bygging kan dekke trær eller bygg foran seg; krever en endring i den frosne specen
+- [ ] 2026-12-09 [story-3-1-alle-seks-byggene](985-2026-12-09-21-54-05-story-3-1-alle-seks-byggene.md) — flisa i varselvinduet stemmer ikke med øya for naust nr. 2, fyr nr. 2 og reservebrygger
+- [ ] 2026-12-09 [story-3-1-alle-seks-byggene](985-2026-12-09-21-54-05-story-3-1-alle-seks-byggene.md) — oppdater UX-DR5 i `epics.md`: brygga dybdesorteres i stedet for å tegnes sist
+- [ ] 2026-12-09 [story-3-1-alle-seks-byggene](985-2026-12-09-21-54-05-story-3-1-alle-seks-byggene.md) — story 3.2: miniatyrbildet av brygga kan være speilvendt sammenlignet med øya
