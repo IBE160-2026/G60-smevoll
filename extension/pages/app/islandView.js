@@ -53,6 +53,7 @@ export function createIslandView({
   let liftedVisit = null;
   let goldVisit = null;
   let prevGold = 0;
+  let lastPick = null;
   let timer = null;
   let timerTarget = null;
   let sentKey = null;
@@ -119,9 +120,13 @@ export function createIslandView({
         if (goldVisit !== vid) {
           goldVisit = vid;
           prevGold = 0;
+          lastPick = null;
         }
+        // D5: a pick change draws the new gold arc at once (no gainFrom) instead of growing it.
+        const pickChanged = lastPick !== null && p.pick !== lastPick;
+        lastPick = p.pick;
         const lift = !rm && liftedVisit !== vid;
-        const gainFrom = !rm && gold > prevGold ? prevGold : null;
+        const gainFrom = !rm && !pickChanged && gold > prevGold ? prevGold : null;
         liftedVisit = vid;
         prevGold = gold;
         if (lift || gainFrom !== null) animateIsland(root.querySelector('svg'), { lift, gainFrom });

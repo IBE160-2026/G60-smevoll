@@ -4,7 +4,7 @@
 
 import { EVENTS } from './events.js';
 import { COMMANDS, overlay, hide, hideAll, checkActiveTab, playSound, focusApp } from './effects.js';
-import { requiredMinutes } from './buildings.js';
+import { requiredMinutes, availableTypes } from './buildings.js';
 import { unitMs, localDate } from './time.js';
 import { normalize, matches, matchingEntry } from './blocklist.js';
 
@@ -21,7 +21,6 @@ export const REASONS = Object.freeze({
 
 // Intents whose story is not built yet: rejected with unknownEvent.
 export const NOT_BUILT = Object.freeze([
-  'pickBuilding',
   'updateSettings',
   'setDemoMode',
   'resetDemo',
@@ -48,6 +47,7 @@ const ACCEPTED_IN = Object.freeze({
   addBlocked: ['idle', 'running', 'choice', 'break'],
   removeBlocked: ['idle', 'running', 'choice', 'break'],
   countdownExpired: ['running'],
+  pickBuilding: ['idle', 'running', 'choice', 'break'],
 });
 
 // Allowed payload fields besides `type`, all required.
@@ -61,6 +61,7 @@ const PAYLOAD_FIELDS = Object.freeze({
   addBlocked: ['domain'],
   removeBlocked: ['domain'],
   countdownExpired: [],
+  pickBuilding: ['buildingType'],
 });
 
 function reject(state, reason) {
@@ -212,9 +213,27 @@ function runTickSteps(state, now, effects) {
   }
 }
 
+// pickBuilding (FR-16, Story 3.2): any phase while the pick is unlocked. Checks in order: locked →
+// wrongPhase, payload → invalidPayload, not available → outOfRange. Sets only the pick, never finishes
+// a building (only the next completion does); re-picking the stored type returns the same object.
+function reducePick(input, event) {
+  const progress = input.progress[input.activeMode];
+  if (progress.pickLocked) return reject(input, REASONS.wrongPhase);
+  const { buildingType } = event;
+  if (!hasExactFields(event, PAYLOAD_FIELDS.pickBuilding) || typeof buildingType !== 'number' || Number.isNaN(buildingType)) {
+    return reject(input, REASONS.invalidPayload);
+  }
+  if (!availableTypes(progress).includes(buildingType)) return reject(input, REASONS.outOfRange);
+  if (buildingType === progress.pick) return accept(input, []);
+  const state = structuredClone(input);
+  state.progress[state.activeMode].pick = buildingType;
+  return accept(state, []);
+}
+
 function reduceIntent(input, event, now) {
   const { type } = event;
   if (!ACCEPTED_IN[type].includes(input.phase)) return reject(input, REASONS.wrongPhase);
+  if (type === 'pickBuilding') return reducePick(input, event);
   if (!hasExactFields(event, PAYLOAD_FIELDS[type])) return reject(input, REASONS.invalidPayload);
 
   if (type === 'openApp') return accept(input, [focusApp()]);

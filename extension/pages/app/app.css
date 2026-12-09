@@ -208,6 +208,79 @@ body {
   display: none;
 }
 
+/* Byggvelger (Story 3.2, UX-DR10): native radios, visually hidden; the row shows check and focus. */
+.picker {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.picker legend {
+  padding: 0;
+  margin-bottom: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.pick-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 56px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px 8px 8px;
+  border: 1px solid var(--color-panel-line);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background-color .2s, border-color .2s;
+}
+
+.pick-row:hover {
+  background: var(--color-panel-raised);
+}
+
+.pick-row input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.pick-row:has(input:checked) {
+  border-color: var(--color-gold);
+  background: var(--color-panel-raised);
+}
+
+.pick-row:has(input:focus-visible) {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+/* Forced colours drop the gold border and fill: mark the checked row with a system-colour outline. */
+@media (forced-colors: active) {
+  .pick-row:has(input:checked) {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
+.pick-name {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.pick-min {
+  font-size: var(--type-label-size);
+  color: var(--color-text-muted);
+}
+
 /* In-place views (Story 2.1): only one is shown; [hidden] wins over the layout display values below. */
 .world[hidden],
 .blocklist-page[hidden] {

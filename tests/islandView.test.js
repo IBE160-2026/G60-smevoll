@@ -338,3 +338,26 @@ test('visit: a snapshot without progress does not fix the baseline', () => {
   assert.equal(visit.seenFor({}), undefined);
   assert.deepEqual(visit.seenFor(state({}, { seen: { finishedCount: 0, minutes: 5 }, minutes: 5 })), { finishedCount: 0, minutes: 5 });
 });
+
+// Story 3.2 (D5): a pick change moves the lifted tile and ring at once, with no gold growth.
+
+test('a pick change redraws the island with the new pick and does not animate the gold arc', () => {
+  const { root, view } = setup();
+  const progress = (pick) => ({ finished: [2], pick, minutes: 15, pickLocked: false, seen: { finishedCount: 1, minutes: 0 } });
+  view(state({}, progress(2)));
+  assert.equal(root.parts.gain.flushes.length, 1); // visit start: the gold grows in once
+  // Stabbur: 15 / 60 = 25 %, wider than 12.5 % for the naust, but drawn at once.
+  view(state({}, progress(1)));
+  assert.equal(root.sets, 2);
+  assert.match(goldArc(root.innerHTML), /stroke-dasharray="25 75"/);
+  assert.match(root.innerHTML, /Stabbur under bygging, 15 av 60 min\./);
+  assert.deepEqual(root.parts.gain.flushes, []);
+  assert.deepEqual(root.parts.lift.flushes, []);
+  // Fyr: 5 %, narrower: still no animation.
+  view(state({}, progress(5)));
+  assert.deepEqual(root.parts.gain.flushes, []);
+  assert.match(root.innerHTML, /Fyr under bygging, 15 av 300 min\./);
+  // Growth with the same pick afterwards animates from the drawn width again.
+  view(state({ phase: 'choice', lastChoice: { gainMin: 25, finishedTypes: [] } }, { ...progress(5), minutes: 40 }));
+  assert.deepEqual(root.parts.gain.flushes, [{ transition: 'none', strokeDasharray: '5 95' }]);
+});

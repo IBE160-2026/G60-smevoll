@@ -141,7 +141,7 @@ test('malformed and unknown events are rejected unknownEvent, never throwing', (
 
 test('intents whose story is not built are rejected unknownEvent in every phase', () => {
   assert.deepEqual([...NOT_BUILT], [
-    'pickBuilding', 'updateSettings',
+    'updateSettings',
     'setDemoMode', 'resetDemo',
   ]);
   for (const type of NOT_BUILT) {
@@ -151,8 +151,8 @@ test('intents whose story is not built are rejected unknownEvent in every phase'
 });
 
 test('unknownEvent beats wrongPhase and invalidPayload', () => {
-  // pickBuilding is accepted only in idle per the lifecycle, but not built: unknownEvent.
-  assertRejected(stateIn('running'), { type: 'pickBuilding', extra: 1 }, 'unknownEvent');
+  // updateSettings is not built: unknownEvent, whatever its payload or the phase.
+  assertRejected(stateIn('running'), { type: 'updateSettings', extra: 1 }, 'unknownEvent');
   assertRejected(stateIn('running'), { type: 'bogus', extra: 1 }, 'unknownEvent');
 });
 
@@ -1762,4 +1762,141 @@ test('privacy: warning, leave, new warning, abort, new session, completion and r
     }
     assertClean(out.state, `choice ${host}`);
   }
+});
+
+// --- pickBuilding (Story 3.2, FR-16) ----------------------------------------
+
+// A state in the given phase with the pick unlocked (after a finished building).
+function unlockedIn(phase, { mode = 'real', pick = 2 } = {}) {
+  const s = stateIn(phase, { mode });
+  s.progress[mode].finished = [pick];
+  s.progress[mode].pick = pick;
+  s.progress[mode].pickLocked = false;
+  return s;
+}
+
+test('pickBuilding in idle, choice and break (unlocked): sets pick, ok, no effects, nothing else', () => {
+  for (const phase of ['idle', 'choice', 'break']) {
+    const s = unlockedIn(phase);
+    const out = run(s, { type: 'pickBuilding', buildingType: 5 }, T0);
+    assert.deepEqual(out.result, { ok: true }, phase);
+    assert.deepEqual(out.effects, []);
+    const expected = structuredClone(s);
+    expected.progress.real.pick = 5;
+    assert.deepEqual(out.state, expected, phase);
+  }
+});
+
+test('pickBuilding while locked (incl. running): wrongPhase, same state', () => {
+  for (const phase of PHASES) {
+    const s = stateIn(phase);
+    s.progress.real.pickLocked = true;
+    assertRejected(s, { type: 'pickBuilding', buildingType: 5 }, 'wrongPhase');
+    // The lock wins over a bad payload and an out-of-range type.
+    assertRejected(s, { type: 'pickBuilding', buildingType: '2' }, 'wrongPhase');
+    assertRejected(s, { type: 'pickBuilding', buildingType: 7 }, 'wrongPhase');
+  }
+});
+
+test('pickBuilding unlocked while running (defensive): accepted like any phase', () => {
+  const s = unlockedIn('running');
+  assert.equal(run(s, { type: 'pickBuilding', buildingType: 3 }, T0).state.progress.real.pick, 3);
+});
+
+test('pickBuilding out of range: 0, 7, 2.5, Infinity, -1 → outOfRange', () => {
+  for (const buildingType of [0, 7, 2.5, Infinity, -Infinity, -1]) {
+    assertRejected(unlockedIn('idle'), { type: 'pickBuilding', buildingType }, 'outOfRange');
+  }
+});
+
+test('pickBuilding bad payload: string, missing, null, NaN, extra or wrong field → invalidPayload', () => {
+  const bad = [
+    { type: 'pickBuilding', buildingType: '2' },
+    { type: 'pickBuilding' },
+    { type: 'pickBuilding', buildingType: null },
+    { type: 'pickBuilding', buildingType: undefined },
+    { type: 'pickBuilding', buildingType: NaN },
+    { type: 'pickBuilding', buildingType: 2, extra: 1 },
+    { type: 'pickBuilding', building: 2 },
+    { type: 'pickBuilding', buildingType: [2] },
+    { type: 'pickBuilding', buildingType: true },
+  ];
+  for (const event of bad) assertRejected(unlockedIn('idle'), event, 'invalidPayload');
+});
+
+test('pickBuilding the stored type: ok, the same state object', () => {
+  const s = unlockedIn('idle', { pick: 2 });
+  const out = run(s, { type: 'pickBuilding', buildingType: 2 }, T0);
+  assert.deepEqual(out.result, { ok: true });
+  assert.equal(out.state, s);
+  assert.deepEqual(out.effects, []);
+});
+
+test('pickBuilding never finishes a building, even when minutes already cover the new requirement', () => {
+  const s = unlockedIn('idle', { pick: 2 });
+  s.progress.real.minutes = 70;
+  const out = run(s, { type: 'pickBuilding', buildingType: 1 }, T0);
+  assert.equal(out.state.progress.real.pick, 1);
+  assert.deepEqual(out.state.progress.real.finished, [2]);
+  assert.equal(out.state.progress.real.minutes, 70);
+  assert.equal(out.state.progress.real.pickLocked, false);
+});
+
+test('start after a pick locks the new type; completion builds it and leaves pick as default', () => {
+  let s = unlockedIn('idle', { pick: 2 });
+  s.progress.real.minutes = 290;
+  s = run(s, { type: 'pickBuilding', buildingType: 5 }, T0).state;
+  s = run(s, { type: 'startSession' }, T0).state;
+  assert.equal(s.progress.real.pickLocked, true);
+  assertRejected(s, { type: 'pickBuilding', buildingType: 1 }, 'wrongPhase');
+  s = run(seenAt(s, T0 + 25 * MIN), { type: 'tick' }, T0 + 25 * MIN).state;
+  assert.equal(s.phase, 'choice');
+  assert.deepEqual(s.progress.real.finished, [2, 5]);
+  assert.equal(s.progress.real.minutes, 15);
+  assert.equal(s.progress.real.pick, 5);
+  assert.equal(s.progress.real.pickLocked, false);
+  // Unlocked in choice: a new pick is accepted.
+  assert.equal(run(s, { type: 'pickBuilding', buildingType: 1 }, T0 + 26 * MIN).state.progress.real.pick, 1);
+});
+
+test('default pick: a completion that finishes type 2 keeps pick 2', () => {
+  let s = stateIn('idle');
+  s.progress.real.pick = 2;
+  s.progress.real.minutes = 100;
+  s = run(s, { type: 'startSession' }, T0).state;
+  s = run(seenAt(s, T0 + 25 * MIN), { type: 'tick' }, T0 + 25 * MIN).state;
+  assert.deepEqual(s.progress.real.finished, [2]);
+  assert.equal(s.progress.real.pick, 2);
+  assert.equal(s.progress.real.minutes, 5);
+});
+
+test('stop and abort leave the pick locked: pickBuilding stays wrongPhase', () => {
+  for (const intent of ['stopSession', 'abortSession']) {
+    let s = unlockedIn('idle');
+    s = run(s, { type: 'startSession' }, T0).state;
+    s = run(s, { type: intent }, T0 + MIN).state;
+    assert.equal(s.phase, 'idle');
+    assertRejected(s, { type: 'pickBuilding', buildingType: 4 }, 'wrongPhase');
+  }
+});
+
+test('pickBuilding in demo mode writes only progress.demo', () => {
+  const s = unlockedIn('idle', { mode: 'demo' });
+  s.progress.real.pickLocked = true;
+  const out = run(s, { type: 'pickBuilding', buildingType: 6 }, T0);
+  assert.deepEqual(out.result, { ok: true });
+  assert.equal(out.state.progress.demo.pick, 6);
+  assert.deepEqual(out.state.progress.real, s.progress.real);
+  const expected = structuredClone(s);
+  expected.progress.demo.pick = 6;
+  assert.deepEqual(out.state, expected);
+  // A demo lock applies in demo mode even with the real pick unlocked.
+  const demoLocked = unlockedIn('idle', { mode: 'demo' });
+  demoLocked.progress.demo.pickLocked = true;
+  demoLocked.progress.real.pickLocked = false;
+  assertRejected(demoLocked, { type: 'pickBuilding', buildingType: 6 }, 'wrongPhase');
+  // The real lock does not apply in demo mode, and vice versa.
+  const realLocked = unlockedIn('idle');
+  realLocked.progress.demo.pickLocked = true;
+  assert.equal(run(realLocked, { type: 'pickBuilding', buildingType: 3 }, T0).state.progress.real.pick, 3);
 });

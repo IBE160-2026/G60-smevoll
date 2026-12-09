@@ -129,13 +129,16 @@ test('idle with progress', () => {
 test('idle after a finished building is not first use', () => {
   const model = hudModel(state({}, { minutes: 0, finished: [1], seen: { finishedCount: 1, minutes: 0 } }), NOW);
   assert.equal(model.phase, 'idle');
-  assert.equal(text(hudHtml(model)), 'Stabbur under bygging 0 / 60 min Start økt +25 min til stabburet');
+  assert.equal(
+    text(hudHtml(model)),
+    'Stabbur under bygging 0 / 60 min Velg neste bygg Stabbur · 60 min Naust · 120 min Våningshus · 180 min Låve · 240 min Fyr · 300 min Brygge · 360 min Start økt +25 min til stabburet',
+  );
 });
 
 test('idle uses the current pick', () => {
   assert.equal(
     text(render(state({}, { minutes: 10, pick: 2, finished: [1], seen: { finishedCount: 1, minutes: 10 } }))),
-    'Naust under bygging 10 / 120 min Start økt +25 min til naustet',
+    'Naust under bygging 10 / 120 min Velg neste bygg Stabbur · 60 min Naust · 120 min Våningshus · 180 min Låve · 240 min Fyr · 300 min Brygge · 360 min Start økt +25 min til naustet',
   );
 });
 
@@ -237,18 +240,32 @@ test('escaping: domains are rendered as text', () => {
   assert.match(html, /&lt;b&gt;x&lt;\/b&gt; og a&amp;b&quot;c blokkeres/);
 });
 
-test('DOM order: headline, figure, bar, gain note, lead, actions, note, stop', () => {
-  const order = (html) =>
-    [...html.matchAll(/<(h1|p class="figure|div class="bar"|p class="gain-note|p class="lead|div class="actions|p class="note|button type="button" class="btn btn-stop)/g)].map((m) => m.index);
+test('DOM order: headline, figure, bar, gain note, lead, picker, actions, lock note, note, stop', () => {
+  const tags = /<(h1|p class="figure|div class="bar"|p class="gain-note|p class="lead|fieldset class="picker|div class="actions|p class="note lock-note|p class="note"|button type="button" class="btn btn-stop)/g;
+  const order = (html) => [...html.matchAll(tags)].map((m) => m.index);
+  const unlocked = { finished: [1], minutes: 10, pickLocked: false };
+  const locked = { finished: [1], minutes: 10, pickLocked: true };
+  const resumed = running(1000);
+  resumed.session.resumed = true;
+  resumed.progress.real.pickLocked = true;
   for (const s of [
     initialState(),
     running(1000),
+    resumed,
     state({ phase: 'choice', lastChoice: { gainMin: 25, finishedTypes: [] } }),
     state({ phase: 'break', breakEndsAt: NOW + 1000 }),
+    state({}, unlocked),
+    state({}, locked),
+    state({ phase: 'choice', lastChoice: { gainMin: 25, finishedTypes: [1] } }, unlocked),
+    state({ phase: 'break', breakEndsAt: NOW + 1000 }, unlocked),
   ]) {
     const idx = order(render(s));
     assert.deepEqual(idx, [...idx].sort((a, b) => a - b));
   }
+  // The picker sits after the lead and before the actions (D3).
+  const html = render(state({ phase: 'choice', lastChoice: { gainMin: 25, finishedTypes: [1] } }, unlocked));
+  assert.ok(html.indexOf('class="lead"') < html.indexOf('class="picker"'));
+  assert.ok(html.indexOf('class="picker"') < html.indexOf('class="actions"'));
 });
 
 test('no exclamation marks and only type="button" buttons in any rendered text', () => {
@@ -260,6 +277,9 @@ test('no exclamation marks and only type="button" buttons in any rendered text',
     running(59001),
     state({ phase: 'choice', lastChoice: { gainMin: 25, finishedTypes: [1] } }, { minutes: 25 }),
     state({ phase: 'break', breakEndsAt: NOW + 192000 }),
+    state({}, { finished: [1], minutes: 10 }),
+    state({}, { finished: [1], minutes: 10, pickLocked: true }),
+    state({ phase: 'choice', lastChoice: { gainMin: 25, finishedTypes: [1] } }, { finished: [1], minutes: 10 }),
   ];
   for (const s of snapshots) {
     const html = render(s);
@@ -286,10 +306,27 @@ function fakeEl() {
   return el;
 }
 
+// A pick radio: value, checked, focus() sets doc.activeElement.
+function fakeRadio(doc, value, checked) {
+  const radio = {
+    value,
+    checked,
+    focused: 0,
+    hasAttribute: (name) => name === 'data-pick',
+    focus() {
+      radio.focused += 1;
+      doc.activeElement = radio;
+    },
+  };
+  return radio;
+}
+
 function fakeDom() {
   const listeners = {};
+  const doc = { title: 'Focus App · Byen', activeElement: null };
   let html = '';
   let parts = {};
+  let radios = [];
   const root = {
     sets: 0,
     get innerHTML() {
@@ -304,6 +341,15 @@ function fakeDom() {
         new: html.includes('bar-new') ? fakeEl() : null,
         pending: html.includes('bar-pending') ? fakeEl() : null,
       };
+      // Replacing the markup drops the old elements (and focus with them, like the real DOM).
+      if (radios.includes(doc.activeElement)) doc.activeElement = null;
+      radios = [...html.matchAll(/<input type="radio" name="pick" value="(\d+)" data-pick( checked)?>/g)].map((m) =>
+        fakeRadio(doc, m[1], Boolean(m[2])),
+      );
+    },
+    querySelectorAll(selector) {
+      if (selector === '[data-pick]') return radios;
+      return [];
     },
     querySelector(selector) {
       if (selector === '[data-clock]') return parts.clock;
@@ -322,12 +368,24 @@ function fakeDom() {
       const target = { closest: (sel) => (sel === '[data-intent]' && intent ? button : null) };
       for (const fn of listeners.click ?? []) fn({ target });
     },
+    // A user pick: the browser checks the radio (and unchecks the rest), then fires change.
+    pick(value) {
+      const radio = radios.find((r) => r.value === String(value));
+      for (const r of radios) r.checked = r === radio;
+      for (const fn of listeners.change ?? []) fn({ target: radio });
+    },
+    change(target) {
+      for (const fn of listeners.change ?? []) fn({ target });
+    },
+    get radios() {
+      return radios;
+    },
     get parts() {
       return parts;
     },
     listenerCount: (type) => (listeners[type] ?? []).length,
   };
-  return { root, doc: { title: 'Focus App · Byen' } };
+  return { root, doc };
 }
 
 function setup({ send = () => Promise.resolve({ ok: true }), log, visit, reducedMotion } = {}) {
@@ -566,4 +624,234 @@ test('binder: reduced motion and hidden tabs set final values only', () => {
   hidden.view(state({}, { minutes: 25 }));
   assert.deepEqual(hidden.root.parts.new.flushes, []);
   assert.match(hidden.root.innerHTML, /\+25 min siden sist/);
+});
+
+// Story 3.2: Byggvelger and the lock note
+
+const PICK_TYPES = [1, 2, 3, 4, 5, 6];
+const pickRows = (html) =>
+  [...html.matchAll(/<label class="pick-row"><input type="radio" name="pick" value="(\d+)" data-pick( checked)?>(<svg[\s\S]*?<\/svg>)<span class="pick-name">([^<]+)<\/span><span class="pick-min">· (\d+) min<\/span><\/label>/g)]
+    .map((m) => ({ type: Number(m[1]), checked: Boolean(m[2]), svg: m[3], name: m[4], min: Number(m[5]) }));
+const hasPicker = (html) => html.includes('class="picker"');
+const unlockedAfter = (extra = {}) => ({ finished: [2], pick: 2, minutes: 15, pickLocked: false, ...extra });
+const choiceState = (progress) => state({ phase: 'choice', lastChoice: { gainMin: 25, finishedTypes: [2] } }, progress);
+const breakState = (progress) => state({ phase: 'break', breakEndsAt: NOW + 192000 }, progress);
+
+test('AC: idle, finished [2], pick 5, 15 min, unlocked: Fyr under bygging, 15 / 300, +25 min til fyret, Fyr checked', () => {
+  const s = state({}, { finished: [2], pick: 5, minutes: 15, pickLocked: false, seen: { finishedCount: 1, minutes: 15 } });
+  const model = hudModel(s, NOW);
+  const html = hudHtml(model);
+  assert.equal(model.headline, 'Fyr under bygging');
+  assert.equal(model.figure, '15');
+  assert.equal(model.unit, '/ 300 min');
+  assert.equal(model.primary.sub, '+25 min til fyret');
+  assert.match(html, /aria-valuemax="300" aria-valuenow="15"/);
+  assert.deepEqual(pickRows(html).filter((r) => r.checked).map((r) => r.type), [5]);
+  assert.equal(model.lock, null);
+  assert.doesNotMatch(html, /låst/);
+});
+
+test('AC: idle, pickLocked, pick 2: no picker, the lock note names the naust', () => {
+  const s = state({}, { finished: [1], pick: 2, minutes: 10, pickLocked: true, seen: { finishedCount: 1, minutes: 10 } });
+  const model = hudModel(s, NOW);
+  const html = hudHtml(model);
+  assert.equal(model.picker, null);
+  assert.equal(hasPicker(html), false);
+  assert.equal(model.lock, 'Naustet er låst til det står ferdig. Etterpå velger du neste bygg.');
+  assert.match(html, /<p class="note lock-note">Naustet er låst til det står ferdig\. Etterpå velger du neste bygg\.<\/p>/);
+});
+
+test('picker visibility: shown in idle, choice and break when unlocked after a finish; hidden otherwise', () => {
+  assert.equal(hasPicker(render(state({}, unlockedAfter()))), true, 'idle');
+  assert.equal(hasPicker(render(choiceState(unlockedAfter()))), true, 'choice');
+  assert.equal(hasPicker(render(breakState(unlockedAfter()))), true, 'break');
+  // First use, and idle with minutes but nothing finished.
+  assert.equal(hasPicker(render(initialState())), false, 'first use');
+  assert.equal(hasPicker(render(state({}, { minutes: 20 }))), false, 'nothing finished');
+  // Running, even if unlocked.
+  const run = running(60000);
+  Object.assign(run.progress.real, unlockedAfter());
+  assert.equal(hasPicker(render(run)), false, 'running unlocked');
+  Object.assign(run.progress.real, { pickLocked: true });
+  assert.equal(hasPicker(render(run)), false, 'running locked');
+  // Locked in idle, choice and break.
+  for (const s of [state({}, unlockedAfter({ pickLocked: true })), choiceState(unlockedAfter({ pickLocked: true })), breakState(unlockedAfter({ pickLocked: true }))]) {
+    assert.equal(hasPicker(render(s)), false, s.phase);
+  }
+  // pickLocked must be exactly false.
+  assert.equal(hasPicker(render(state({}, unlockedAfter({ pickLocked: undefined })))), false, 'missing lock flag');
+});
+
+test('picker markup: fieldset with the legend, six rows in availableTypes order, 56px thumbnails, names and minutes', () => {
+  const html = render(state({}, unlockedAfter({ pick: 3 })));
+  assert.match(html, /<fieldset class="picker"><legend>Velg neste bygg<\/legend><label class="pick-row">/);
+  const rows = pickRows(html);
+  assert.deepEqual(rows.map((r) => r.type), PICK_TYPES);
+  assert.deepEqual(rows.map((r) => r.name), ['Stabbur', 'Naust', 'Våningshus', 'Låve', 'Fyr', 'Brygge']);
+  assert.deepEqual(rows.map((r) => r.min), [60, 120, 180, 240, 300, 360]);
+  for (const r of rows) {
+    assert.match(r.svg, /width="56" height="56" aria-hidden="true" focusable="false"/);
+    assert.match(r.svg, /<polygon/);
+  }
+  assert.deepEqual(rows.map((r) => r.checked), [false, false, true, false, false, false]);
+  assert.equal((html.match(/ checked/g) ?? []).length, 1);
+  assert.equal((html.match(/<label class="pick-row">/g) ?? []).length, 6);
+  assert.doesNotMatch(html, /\sstyle=/);
+});
+
+test('the checked row follows the stored pick, and the figure, bar and primary follow it too', () => {
+  for (const pick of PICK_TYPES) {
+    const s = choiceState(unlockedAfter({ pick }));
+    const html = render(s);
+    assert.deepEqual(pickRows(html).filter((r) => r.checked).map((r) => r.type), [pick]);
+  }
+  const fyr = text(render(choiceState(unlockedAfter({ pick: 5 }))));
+  assert.match(fyr, /^Økta er ferdig 15 \/ 300 min \+25 min til fyret /);
+  assert.match(fyr, /Ny økt \+25 min til fyret Ta pause · 5 min$/);
+  assert.match(text(render(breakState(unlockedAfter({ pick: 6 })))), /Start økt nå \+25 min til brygga$/);
+});
+
+test('lock note: every state but first use when locked, with the definite capitalised name', () => {
+  const expected = (name) => `${name} er låst til det står ferdig. Etterpå velger du neste bygg.`;
+  const run = running(60000);
+  run.progress.real.pickLocked = true;
+  run.progress.real.pick = 4;
+  assert.equal(hudModel(run, NOW).lock, expected('Låven'));
+  assert.match(text(render(run)), /Låven er låst til det står ferdig\. Etterpå velger du neste bygg\. Stopp økt$/);
+  // Choice and break after a session that did not finish a building.
+  assert.equal(hudModel(choiceState({ minutes: 50, pick: 3, pickLocked: true }), NOW).lock, expected('Våningshuset'));
+  assert.equal(hudModel(breakState({ minutes: 50, pick: 6, pickLocked: true }), NOW).lock, expected('Brygga'));
+  assert.equal(hudModel(state({}, { minutes: 5, pick: 1, pickLocked: true }), NOW).lock, expected('Stabburet'));
+  // First use (stopped before any minutes): no lock note.
+  const first = state({}, { pickLocked: true });
+  assert.equal(hudModel(first, NOW).phase, 'firstUse');
+  assert.equal(hudModel(first, NOW).lock, null);
+  assert.doesNotMatch(render(first), /låst/);
+  // Unlocked: no lock note.
+  assert.equal(hudModel(state({}, unlockedAfter()), NOW).lock, null);
+});
+
+test('binder: a pick change sends pickBuilding with a numeric buildingType', async () => {
+  const { root, sent, view } = setup();
+  view(state({}, unlockedAfter()));
+  assert.equal(root.listenerCount('change'), 1);
+  root.pick(5);
+  await flush();
+  assert.deepEqual(sent, [{ type: 'pickBuilding', buildingType: 5 }]);
+});
+
+test('binder: a change on anything but a pick radio sends nothing', async () => {
+  const { root, sent, view } = setup();
+  view(state({}, unlockedAfter()));
+  root.change({ hasAttribute: () => false, value: '3' });
+  root.change(undefined);
+  await flush();
+  assert.deepEqual(sent, []);
+});
+
+test('binder: a rejected pick puts every radio back to the stored pick, without logging', async () => {
+  const log = mock.fn();
+  const { root, view } = setup({ send: () => Promise.resolve({ ok: false, reason: 'wrongPhase' }), log });
+  view(state({}, unlockedAfter({ pick: 2 })));
+  root.pick(4);
+  assert.deepEqual(root.radios.map((r) => r.checked), [false, false, false, true, false, false]);
+  await flush();
+  assert.deepEqual(root.radios.map((r) => r.checked), [false, true, false, false, false, false]);
+  assert.equal(log.mock.callCount(), 0);
+  assert.equal(root.sets, 1);
+});
+
+test('binder: a failing or throwing pick send resyncs the radios and is logged', async () => {
+  const log = mock.fn();
+  const { root, view } = setup({ send: () => Promise.reject(new Error('no receiver')), log });
+  view(state({}, unlockedAfter({ pick: 2 })));
+  root.pick(6);
+  await flush();
+  assert.deepEqual(root.radios.map((r) => r.checked), [false, true, false, false, false, false]);
+  assert.equal(log.mock.callCount(), 1);
+
+  mock.timers.reset();
+  const log2 = mock.fn();
+  const thrown = setup({
+    send: () => {
+      throw new Error('sync');
+    },
+    log: log2,
+  });
+  thrown.view(state({}, unlockedAfter({ pick: 3 })));
+  thrown.root.pick(1);
+  assert.deepEqual(thrown.root.radios.map((r) => r.checked), [false, false, true, false, false, false]);
+  assert.equal(log2.mock.callCount(), 1);
+});
+
+test('binder: an accepted pick re-renders from storage and keeps keyboard focus on the checked radio', async () => {
+  const { root, doc, view } = setup();
+  view(state({}, unlockedAfter({ pick: 2 })));
+  root.radios[1].focus();
+  root.pick(3);
+  root.radios[2].focus(); // arrow keys move focus with the check
+  await flush();
+  view(state({}, unlockedAfter({ pick: 3 })));
+  assert.equal(root.sets, 2);
+  const checked = root.radios.find((r) => r.checked);
+  assert.equal(checked.value, '3');
+  assert.equal(doc.activeElement, checked);
+  assert.equal(checked.focused, 1);
+});
+
+test('binder: without focus on a pick radio, a re-render moves no focus', () => {
+  const { root, doc, view } = setup();
+  const other = { hasAttribute: () => false };
+  doc.activeElement = other;
+  view(state({}, unlockedAfter({ pick: 2 })));
+  view(state({}, unlockedAfter({ pick: 3 })));
+  assert.equal(doc.activeElement, other);
+  assert.ok(root.radios.every((r) => r.focused === 0));
+});
+
+test('binder D5: a pick change draws the gold bar width at once, without growing it', () => {
+  const visit = createVisit({ doc: visitDoc() });
+  const { root, view } = setup({ visit });
+  // Visit start: 15 new minutes on the naust grow in once.
+  view(state({}, unlockedAfter({ pick: 2, seen: { finishedCount: 1, minutes: 0 } })));
+  assert.equal(root.parts.new.flushes.length, 1);
+  // Pick Stabbur: 15 / 60 is a wider gold part, drawn at its final width.
+  view(state({}, unlockedAfter({ pick: 1, seen: { finishedCount: 1, minutes: 0 } })));
+  assert.equal(root.sets, 2);
+  assert.deepEqual(root.parts.new.flushes, []);
+  assert.equal(root.parts.new.style.width, '25%');
+  // Growth after that (same pick) animates from the drawn width again.
+  view(choiceState(unlockedAfter({ pick: 1, minutes: 30, seen: { finishedCount: 1, minutes: 0 } })));
+  assert.deepEqual(root.parts.new.flushes, [{ left: '0%', width: '25%', transition: 'none' }]);
+  assert.equal(root.parts.new.style.width, '50%');
+});
+
+test('binder: a rejected pick also moves focus from the rejected radio back to the stored one', async () => {
+  const { root, doc, view } = setup({ send: () => Promise.resolve({ ok: false, reason: 'wrongPhase' }) });
+  view(state({}, unlockedAfter({ pick: 2 })));
+  root.radios[3].focus(); // arrow key to Låve: focus and check move together
+  root.pick(4);
+  await flush();
+  assert.equal(root.radios.find((r) => r.checked).value, '2');
+  assert.equal(doc.activeElement, root.radios[1]);
+});
+
+test('binder: a rejected pick without focus in the picker moves no focus', async () => {
+  const { root, doc, view } = setup({ send: () => Promise.resolve({ ok: false, reason: 'wrongPhase' }) });
+  view(state({}, unlockedAfter({ pick: 2 })));
+  root.pick(4);
+  await flush();
+  assert.equal(doc.activeElement, null);
+  assert.ok(root.radios.every((r) => r.focused === 0));
+});
+
+test('lock note during the first session ever: running, nothing finished, locked; no picker', () => {
+  const s = running(60000);
+  Object.assign(s.progress.real, { finished: [], minutes: 0, pick: 1, pickLocked: true });
+  const model = hudModel(s, NOW);
+  assert.equal(model.picker, null);
+  assert.equal(model.lock, 'Stabburet er låst til det står ferdig. Etterpå velger du neste bygg.');
+  const html = hudHtml(model);
+  assert.equal(hasPicker(html), false);
+  assert.match(html, /<p class="note lock-note">Stabburet er låst til det står ferdig\. Etterpå velger du neste bygg\.<\/p>/);
 });

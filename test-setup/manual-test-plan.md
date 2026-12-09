@@ -992,3 +992,68 @@ Fasen må være hvile (`idle`) når fiksturen lastes; stopp en eventuell økt f�
   3. Start en økt i Byen, og åpne `https://www.youtube.com/` i en ny fane.
   4. Sammenlign bygningsbildet til venstre i varselvinduet med Byen, og gå tilbake til `https://www.wikipedia.org/` i samme fane innen 10 sekunder. Stopp økta.
 - **Forventet resultat:** For hver type viser varselvinduet samme form som Byen (stabbur, naust, våningshus, låve, fyr, brygge), med samme stiplede omriss, samme ferdige tredjedel nedenfra og stillas. Flisa i vinduet er grønn for stabbur, våningshus og låve, sand for naust og brygge, og grå fjell for fyret. Ingen form er beskåret. Brygga kan vises speilvendt på øya sammenlignet med varselvinduet, fordi bare øya snur brygga mot sin egen vannflis; formen, fargene og stillaset er ellers de samme.
+
+## Story 3.2: Velg neste bygg
+
+Byggvelgeren «Velg neste bygg» vises i Byen-panelet etter at et bygg er ferdig, så lenge valget ikke er låst: i hvile, i valget etter en økt og i pausen. Den er skjult første gang og mens en økt pågår. Når en økt starter, låses valget til bygget står ferdig. Lim inn denne i service worker-konsollen for å laste en by med ett ferdig naust, fyret valgt og valget åpent:
+
+```js
+const s = await chrome.storage.local.get('progress');
+Object.assign(s.progress.real, { finished: [2], pick: 5, minutes: 15, seen: { finishedCount: 1, minutes: 15 }, pickLocked: false });
+await chrome.storage.local.set(s);
+```
+
+Fasen må være hvile (`idle`) når fiksturen lastes; stopp en eventuell økt først. Lagret tilstand leses med `await chrome.storage.local.get('progress')`.
+
+### MT-3.2-01 — Velgeren med fiksturen
+
+- **Krav:** FR-16, UX-DR10, AD-1
+- **Steg:**
+  1. Last fiksturen over, og åpne Focus App-fanen (Byen).
+  2. Les panelet til høyre ovenfra og ned.
+- **Forventet resultat:** Panelet viser «Fyr under bygging», «15» «/ 300 min», så «Velg neste bygg» med seks rader i rekkefølgen Stabbur · 60 min, Naust · 120 min, Våningshus · 180 min, Låve · 240 min, Fyr · 300 min, Brygge · 360 min, hver med et lite bilde av bygget til venstre. Raden Fyr har gull kant på hevet bakgrunn; de andre har en tynn kant. Under velgeren står «Start økt» med «+25 min til fyret». Ingen radioknapper synes. Ingen tekst om låsing vises.
+
+### MT-3.2-02 — Velge med musa
+
+- **Krav:** FR-16, UX-DR10, AD-2
+- **Steg:**
+  1. Med fiksturen lastet, hold musa over raden Låve, og klikk den.
+  2. Les panelet, se på øya, og les lagret tilstand.
+  3. Klikk raden Stabbur.
+- **Forventet resultat:** Steg 1: raden får hevet bakgrunn ved hover. Etter klikket har Låve gull kant, og bare den. Steg 2: overskriften er «Låve under bygging», tallet «15» «/ 240 min», knappen sier «+25 min til låven», og den løftede flisa på øya viser låven under bygging med stiplet omriss; ringen viser den nye andelen med én gang, uten at gullbuen vokser fram. `progress.real.pick` er 4, og `finished` og `minutes` er uendret. Steg 3: «Stabbur under bygging», «15» «/ 60 min». Selv om 15 minutter er mindre enn kravet, blir ingenting ferdig av et bytte; heller ikke hvis `minutes` hadde vært over kravet.
+
+### MT-3.2-03 — Velge med tastaturet
+
+- **Krav:** FR-16, UX-DR10, UX-DR22, NFR-6
+- **Steg:**
+  1. Med fiksturen lastet, trykk Tab til fokus står i velgeren.
+  2. Trykk pil ned tre ganger, så pil opp én gang.
+  3. Trykk Tab én gang til.
+- **Forventet resultat:** Steg 1: raden Fyr får en 2 px gull fokusring rundt hele raden. Steg 2: hvert pilslag flytter både valget og fokusringen (Brygge, Stabbur, Naust, så tilbake til Stabbur), og panelet og øya følger valget hver gang. Fokus blir i velgeren etter hvert bytte, så piltastene fortsetter å virke. Steg 3: fokus går til «Start økt».
+
+### MT-3.2-04 — Skjult første gang og mens økta pågår
+
+- **Krav:** FR-16, UX-DR2
+- **Steg:**
+  1. Last fiksturen med `finished: []`, `pick: 1`, `minutes: 0`, `seen: { finishedCount: 0, minutes: 0 }`, `pickLocked: false`.
+  2. Last fiksturen over (med naustet ferdig), velg Fyr, og klikk «Start økt».
+  3. Les lagret tilstand i service worker-konsollen, og kjør i DevTools-konsollen til Byen-fanen: `await chrome.runtime.sendMessage({ type: 'pickBuilding', buildingType: 1 })`.
+- **Forventet resultat:** Steg 1: «Øya di» vises uten velger og uten tekst om låsing. Steg 2: «Økt pågår» vises uten velger, med «Fyret er låst til det står ferdig. Etterpå velger du neste bygg.» over «Stopp økt». Steg 3: `pickLocked` er `true`, og meldingen får svaret `{ ok: false, reason: 'wrongPhase' }`; `pick` er fortsatt 5.
+
+### MT-3.2-05 — Låsnoten etter en stoppet økt
+
+- **Krav:** FR-16, UX-DR2
+- **Steg:**
+  1. Fortsett fra MT-3.2-04 steg 2, og klikk «Stopp økt».
+  2. Les panelet.
+- **Forventet resultat:** Panelet viser «Fyr under bygging» uten velger, og under «Start økt» står «Fyret er låst til det står ferdig. Etterpå velger du neste bygg.». Minuttene er uendret.
+
+### MT-3.2-06 — Velgeren i valget og pausen etter et ferdig bygg
+
+- **Krav:** FR-16, UX-DR2, AD-13
+- **Steg:**
+  1. Last fiksturen med `finished: [2]`, `pick: 1`, `minutes: 59`, `seen: { finishedCount: 1, minutes: 59 }`, `pickLocked: false`. Sett så øktlengden til 1 minutt i service worker-konsollen: `const t = await chrome.storage.local.get('settings'); t.settings.lengthMin = 1; await chrome.storage.local.set(t)`. Start en økt i Byen.
+  2. Når økta er ferdig etter 1 minutt, les panelet.
+  3. Velg Naust, og klikk «Ta pause · 5 min».
+  4. Sett øktlengden tilbake til 25: `const u = await chrome.storage.local.get('settings'); u.settings.lengthMin = 25; await chrome.storage.local.set(u)`.
+- **Forventet resultat:** Steg 2: stabburet står ferdig på øya, `progress.real.minutes` er 0, og «Økta er ferdig» viser velgeren mellom «Blokkerte sider viser en påminnelse til du har valgt.» og knappene, med Stabbur valgt (sist bygde type). Steg 3: knappene sier «+1 min til naustet», og pausen viser fortsatt velgeren med Naust valgt. Steg 4: knappen sier «+25 min til naustet».

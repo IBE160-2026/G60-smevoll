@@ -4,8 +4,8 @@
 import { remainingMs } from '../shared/snapshot.js';
 import { buildingName } from '../../shared/text.js';
 import { INTENTS } from '../../shared/messages.js';
-import { requiredMinutes } from '../../core/buildings.js';
-import { newMinutes, progressParts } from '../shared/island.js';
+import { requiredMinutes, availableTypes } from '../../core/buildings.js';
+import { newMinutes, progressParts, buildingThumbnail } from '../shared/island.js';
 
 const DEFAULT_TITLE = 'Focus App · Byen';
 const HUD_INTENTS = new Set([INTENTS.startSession, INTENTS.stopSession, INTENTS.chooseBreak]);
@@ -87,6 +87,23 @@ function barModel(finished, pick, minutes, seen, pendingMin) {
   };
 }
 
+// Byggvelger (Story 3.2): one option per available type, only the stored pick checked.
+// Shown iff the pick is unlocked, the phase is not running and a building has been finished.
+function pickerModel(p, phase, finished) {
+  if (p.pickLocked !== false || phase === 'running' || finished.length === 0) return null;
+  return {
+    legend: 'Velg neste bygg',
+    options: availableTypes(p).map((type) => ({
+      type,
+      name: buildingName(type, 'display'),
+      required: requiredMinutes(type),
+      checked: type === p.pick,
+    })),
+  };
+}
+
+const capitalise = (word) => word.charAt(0).toUpperCase() + word.slice(1);
+
 // Returns the view model for the current phase, or null when the state is missing.
 // seen: the visit baseline (visit.js); defaults to the stored progress.seen.
 export function hudModel(snapshot, now, seen) {
@@ -118,6 +135,8 @@ export function hudModel(snapshot, now, seen) {
     secondary: null,
     note: null,
     stop: null,
+    picker: pickerModel(p, snapshot.phase, finished),
+    lock: p.pickLocked === true ? `${capitalise(def)} er låst til det står ferdig. Etterpå velger du neste bygg.` : null,
   };
 
   switch (snapshot.phase) {
@@ -135,6 +154,8 @@ export function hudModel(snapshot, now, seen) {
           lead: 'Hver fullførte økt gir fokusminutter. Når bygget er ferdig, står det på øya.',
           primary: start('Start økt'),
           note: `Ingen oppsett trengs.${middle} Du kan endre lista senere.`,
+          picker: null,
+          lock: null,
         };
       }
       return {
@@ -216,6 +237,16 @@ export function hudHtml(model, clockText) {
   }
   if (model.gainNote) parts.push(`<p class="gain-note">${e(model.gainNote)}</p>`);
   if (model.lead) parts.push(`<p class="lead">${e(model.lead)}</p>`);
+  if (model.picker) {
+    const rows = model.picker.options
+      .map(
+        (o) =>
+          `<label class="pick-row"><input type="radio" name="pick" value="${e(o.type)}" data-pick${o.checked ? ' checked' : ''}>` +
+          `${buildingThumbnail(o.type, 56)}<span class="pick-name">${e(o.name)}</span><span class="pick-min">· ${e(o.required)} min</span></label>`,
+      )
+      .join('');
+    parts.push(`<fieldset class="picker"><legend>${e(model.picker.legend)}</legend>${rows}</fieldset>`);
+  }
   if (model.primary || model.secondary) {
     const buttons = [];
     if (model.primary) {
@@ -230,6 +261,7 @@ export function hudHtml(model, clockText) {
     }
     parts.push(`<div class="actions">${buttons.join('')}</div>`);
   }
+  if (model.lock) parts.push(`<p class="note lock-note">${e(model.lock)}</p>`);
   if (model.note) parts.push(`<p class="note">${e(model.note)}</p>`);
   if (model.stop) {
     parts.push(`<button type="button" class="btn btn-stop" data-intent="${e(model.stop.intent)}">${e(model.stop.label)}</button>`);
@@ -246,6 +278,18 @@ export function createHudView({ root, doc, send, everySecond, visit = null, redu
   let lastKey = null;
   let goldVisit = null;
   let prevGold = 0;
+  let goldPick = null;
+
+  const pickRadios = () => [...(root.querySelectorAll?.('[data-pick]') ?? [])];
+
+  // D4: a rejected or failed pick puts every radio back to the stored pick.
+  function resyncPick() {
+    const stored = activeProgress(latest)?.pick;
+    const radios = pickRadios();
+    for (const radio of radios) radio.checked = Number(radio.value) === stored;
+    // Keep focus with the check: a focused rejected radio hands focus to the stored one.
+    if (doc.activeElement?.hasAttribute?.('data-pick')) radios.find((radio) => radio.checked)?.focus?.();
+  }
 
   function placeSegments(model) {
     for (const seg of model?.bar?.segments ?? []) {
@@ -263,9 +307,14 @@ export function createHudView({ root, doc, send, everySecond, visit = null, redu
     if (goldVisit !== vid) {
       goldVisit = vid;
       prevGold = 0;
+      goldPick = null;
     }
     const target = model.bar.newPct;
-    if (!motionReduced() && target > prevGold) {
+    // D5: a pick change draws the new gold width at once instead of growing it.
+    const pick = activeProgress(latest)?.pick;
+    const pickChanged = goldPick !== null && pick !== goldPick;
+    goldPick = pick;
+    if (!pickChanged && !motionReduced() && target > prevGold) {
       const el = root.querySelector('.bar-new');
       if (el) {
         el.style.transition = 'none';
@@ -283,9 +332,15 @@ export function createHudView({ root, doc, send, everySecond, visit = null, redu
     const model = hudModel(latest, now, seen);
     const key = hudHtml(model, '');
     if (key !== lastKey) {
+      const hadPickFocus = Boolean(doc.activeElement?.hasAttribute?.('data-pick'));
       root.innerHTML = key;
       lastKey = key;
       placeSegments(model);
+      // Keyboard picking survives the re-render: focus moves to the newly checked radio.
+      if (hadPickFocus) {
+        const checked = pickRadios().find((radio) => radio.checked);
+        checked?.focus?.();
+      }
     }
     animateGain(model);
     if (model && model.clockMs !== null) {
@@ -306,6 +361,26 @@ export function createHudView({ root, doc, send, everySecond, visit = null, redu
       Promise.resolve(send({ type })).catch((error) => log('Focus App: intent failed', error));
     } catch (error) {
       log('Focus App: intent failed', error);
+    }
+  });
+
+  root.addEventListener('change', (event) => {
+    const radio = event.target;
+    if (!radio?.hasAttribute?.('data-pick')) return;
+    const message = { type: INTENTS.pickBuilding, buildingType: Number(radio.value) };
+    try {
+      Promise.resolve(send(message)).then(
+        (reply) => {
+          if (reply?.ok !== true) resyncPick();
+        },
+        (error) => {
+          resyncPick();
+          log('Focus App: pickBuilding failed', error);
+        },
+      );
+    } catch (error) {
+      resyncPick();
+      log('Focus App: pickBuilding failed', error);
     }
   });
 
