@@ -75,3 +75,6 @@
 - [ ] 2026-12-09 [story-3-3-ferdig-bygg-paa-oya](982-2026-12-09-22-26-39-story-3-3-ferdig-bygg-paa-oya.md) — sett story 3-3 til `done` i sprint-status etter menneskelig gjennomgang
 - [ ] 2026-12-09 [story-3-3-ferdig-bygg-paa-oya](982-2026-12-09-22-26-39-story-3-3-ferdig-bygg-paa-oya.md) — «Det har fått plass på øya.» står i entall også når flere bygg er ferdige; endring krever endret epic-AC
 - [ ] 2026-12-09 [story-3-3-ferdig-bygg-paa-oya](982-2026-12-09-22-26-39-story-3-3-ferdig-bygg-paa-oya.md) — fanetittelen er «Økta er ferdig · Focus App» også i «Bygg ferdig»-tilstanden; vurder å følge overskriften
+- [ ] 2026-12-09 [story-3-4-dager-paa-rad](981-2026-12-09-22-33-37-story-3-4-dager-paa-rad.md) — kjør manuelle Chrome-tester MT-3.4-01..05 (midnatt med fanen åpen, 200 % zoom)
+- [ ] 2026-12-09 [story-3-4-dager-paa-rad](981-2026-12-09-22-33-37-story-3-4-dager-paa-rad.md) — sett story 3-4 til `done` i sprint-status etter menneskelig gjennomgang
+- [ ] 2026-12-09 [story-3-4-dager-paa-rad](981-2026-12-09-22-33-37-story-3-4-dager-paa-rad.md) — Epic 4 («Innstillinger»-fanen): sjekk at toppfeltet med rekka får plass mellom 620 og 1000 px
