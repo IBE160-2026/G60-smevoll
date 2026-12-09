@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 12-08-2026 18:31
-last_updated: 12-08-2026 03:48
+last_updated: 12-09-2026 16:57
 project: FocusApp
 project_key: NOKEY
 tracking_system: file-system
@@ -52,7 +52,7 @@ development_status:
   2-3-the-warning-window-over-a-blocked-page: done
   2-4-the-countdown-ring-vignette-and-narrow-layout-of-the-warning: done
   2-5-leave-the-site-to-keep-the-session: done
-  2-6-abort-and-offer-a-new-session: backlog
+  2-6-abort-and-offer-a-new-session: review
   2-7-the-reminder-window-after-a-completed-session: backlog
   2-8-blocking-holds-up-at-the-edges: backlog
   epic-2-retrospective: optional
