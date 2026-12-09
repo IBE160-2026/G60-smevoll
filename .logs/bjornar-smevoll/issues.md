@@ -56,4 +56,6 @@
 - [ ] 2026-12-09 [story-2-7-paaminnelse-etter-okt](987-2026-12-09-18-47-08-story-2-7-paaminnelse-etter-okt.md) — kjør manuelle Chrome-tester MT-2.7-01..08
 - [ ] 2026-12-09 [story-2-7-paaminnelse-etter-okt](987-2026-12-09-18-47-08-story-2-7-paaminnelse-etter-okt.md) — sett story 2-7 til `done` i sprint-status etter menneskelig gjennomgang
 - [ ] 2026-12-09 [story-2-7-paaminnelse-etter-okt](987-2026-12-09-18-47-08-story-2-7-paaminnelse-etter-okt.md) — påminnelseslinjen gir hele øktgevinsten til siste ferdige bygg; vurder ordlyd med gruppen
-- [ ] 2026-12-09 [story-2-7-paaminnelse-etter-okt](987-2026-12-09-18-47-08-story-2-7-paaminnelse-etter-okt.md) — sjekk om bfcache-/forkastede faner beholder gammel påminnelse (story 2.8)
+- [x] 2026-12-09 [story-2-7-paaminnelse-etter-okt](987-2026-12-09-18-47-08-story-2-7-paaminnelse-etter-okt.md) — sjekk om bfcache-/forkastede faner beholder gammel påminnelse (story 2.8) (løst 2026-12-09 i story 2.8; bekreftes med MT-2.8-06)
+- [ ] 2026-12-09 [story-2-8-blokkering-i-kantene](986-2026-12-09-19-34-33-story-2-8-blokkering-i-kantene.md) — kjør manuelle Chrome-tester MT-2.8-01..07 (særlig positive tilfeller i MT-2.8-06)
+- [ ] 2026-12-09 [story-2-8-blokkering-i-kantene](986-2026-12-09-19-34-33-story-2-8-blokkering-i-kantene.md) — sett story 2-8 til `done` i sprint-status etter menneskelig gjennomgang
