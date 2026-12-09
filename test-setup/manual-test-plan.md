@@ -427,9 +427,9 @@ Blokkeringslista redigeres i visningen «Blokkeringsliste» i Focus App-fanen. T
 
 ## Story 2.2: Blokkerte sider oppdages under en økt
 
-Her testes at blokkerte sider oppdages, ikke hvordan varselvinduet ser ut: i denne storyen er varselet en enkel boks med «Økta di pågår» og sekundene som er igjen. Det ferdige varselvinduet kommer i Story 2.3 og 2.4. Testsidene står i `test-setup/test-blocklist.md`. Varselet leses med `await chrome.storage.session.get('warning')` i service worker-konsollen.
+Her testes at blokkerte sider oppdages, ikke hvordan varselvinduet ser ut. Testene ble skrevet for Story 2.2, der varselet var en enkel boks med «Økta di pågår» og sekundene som er igjen; utseendet testes i Story 2.3 og 2.4. Testsidene står i `test-setup/test-blocklist.md`. Varselet leses med `await chrome.storage.session.get('warning')` i service worker-konsollen.
 
-Merk, kjente begrensninger som ikke er feil i denne storyen: Fram til Story 2.5 fjerner det ikke varselet å lukke, laste på nytt eller forlate den varslede fanen, så økta avbrytes likevel etter 10 sekunder. Fram til Story 2.3 er boksen bare en enkel plassholder uten det ferdige varselvinduet.
+Merk, kjente begrensninger som ikke er feil i denne storyen: Fram til Story 2.5 fjerner det ikke varselet å lukke fanen, laste på nytt eller forlate den varslede fanen, så økta avbrytes likevel etter 10 sekunder. Fra Story 2.3 er boksen erstattet av varselvinduet (se Story 2.3 under); der testene her sier «boksen», gjelder det varselvinduet.
 
 ### MT-2.2-01 — En blokkert side under en økt viser varselet
 
@@ -476,3 +476,68 @@ Merk, kjente begrensninger som ikke er feil i denne storyen: Fram til Story 2.5 
   2. Åpne `https://www.youtube.com/` i aktiv fane og bli der til tallet når 0.
   3. Gå til Focus App-fanen.
 - **Forventet resultat:** Når tallet når 0, forsvinner boksen innen ett sekund. Byen viser Idle, minuttene er de samme som før økta, og ingen lyd spilles. `warning` er `null`.
+
+## Story 2.3: Varselvinduet over en blokkert side
+
+Her testes selve varselvinduet: tekstene, at siden bak ikke kan klikkes, fokus, tastatur og skjermleser. Ringen, bygningsbildet, smal visning og redusert bevegelse kommer i Story 2.4. Testsidene står i `test-setup/test-blocklist.md`.
+
+Merk, kjente begrensninger som ikke er feil i denne storyen: Fram til Story 2.6 skjer det ingenting synlig når du klikker «Avbryt økt» eller lukkeknappen. Meldingen `abortSession` sendes, men svaret er `unknownEvent`, og nedtellingen fortsetter til 0, der økta avbrytes som i Story 2.2. Fram til Story 2.5 fjerner det ikke varselet å forlate den varslede fanen.
+
+### MT-2.3-01 — Varselvinduet kommer innen ett sekund med alle tekstene
+
+- **Krav:** FR-9, NFR-4, UX-DR12
+- **Steg:**
+  1. Merk deg hvilken bygning som bygges og øktlengden i Byen. Start en økt.
+  2. Åpne en ny fane og gå til `https://www.youtube.com/`.
+  3. Les vinduet og se på tallet i noen sekunder.
+  4. Klikk «Stopp» i Byen før tallet når 0.
+  5. Start en ny økt og gå til `https://www.wikipedia.org/` i en ny fane. Stopp økta etterpå.
+- **Forventet resultat:** Innen ett sekund dekkes hele siden av en mørk blå flate, og midt på står et vindu med «Økta di pågår», «Forlat siden innen 10 sekunder, ellers avbrytes økta.», tallet 10 i korallrødt, «+25 min til stabburet hvis du går tilbake» i gull (minuttene og bygningen fra steg 1, i bestemt form) og «youtube.com er på blokkeringslista.». Nederst står knappen «Avbryt økt», og øverst til høyre en lukkeknapp med X. Tallet teller ned ett tall i sekundet. Ingen tekst viser «undefined». Etter «Stopp» i steg 4 forsvinner vinduet. I steg 5 vises ingenting på wikipedia-siden.
+
+### MT-2.3-02 — Siden bak vinduet kan ikke klikkes
+
+- **Krav:** FR-9, UX-DR12
+- **Steg:**
+  1. Start en økt og åpne `https://www.youtube.com/`.
+  2. Mens vinduet vises: klikk på en video, en lenke og søkefeltet på den mørke flaten rundt vinduet. Prøv også å rulle med musehjulet.
+  3. Stopp økta i Byen.
+- **Forventet resultat:** I steg 2 skjer ingenting på siden: ingen video starter, ingen lenke åpnes og søkefeltet får ikke markør. Vinduet blir stående og tallet teller videre.
+
+### MT-2.3-03 — Fokus står på overskriften, og Enter gjør ingenting
+
+- **Krav:** UX-DR22, UX-DR24
+- **Steg:**
+  1. Start en økt og åpne `https://www.youtube.com/` med tastaturet (Ctrl+L, skriv adressen, Enter).
+  2. Trykk Enter straks vinduet vises, og deretter Mellomrom og bokstaven `k`.
+  3. La tallet gå til 0.
+- **Forventet resultat:** Når vinduet vises, står fokus på overskriften «Økta di pågår» (uten gull fokusring). Enter, Mellomrom og `k` gjør ingenting: vinduet blir stående, ingen knapp trykkes, siden ruller ikke og ingen video starter. Nedtellingen går videre, og ved 0 avbrytes økta som i MT-2.2-05.
+
+### MT-2.3-04 — Esc ignoreres
+
+- **Krav:** UX-DR22
+- **Steg:**
+  1. Start en økt og åpne `https://www.reddit.com/`.
+  2. Trykk Esc flere ganger mens tallet teller ned.
+  3. Stopp økta i Byen før tallet når 0.
+- **Forventet resultat:** Vinduet blir stående etter hver Esc, tallet teller videre uten opphold, og ingenting skjer på siden bak.
+
+### MT-2.3-05 — Tab og Shift+Tab går bare mellom «Avbryt økt» og lukkeknappen
+
+- **Krav:** UX-DR22, UX-DR24
+- **Steg:**
+  1. Start en økt og åpne `https://www.instagram.com/`.
+  2. Trykk Tab fire ganger, og deretter Shift+Tab to ganger.
+  3. Klikk på den mørke flaten utenfor vinduet, og trykk Tab igjen.
+  4. Flytt fokus til «Avbryt økt» og trykk Enter. Flytt fokus til lukkeknappen og trykk Mellomrom.
+  5. Stopp økta i Byen før tallet når 0.
+- **Forventet resultat:** I steg 2 går fokus «Avbryt økt» → lukkeknappen → «Avbryt økt» → lukkeknappen, og tilbake med Shift+Tab; fokus kommer aldri til siden bak eller adresselinjen. Begge knappene har synlig gull fokusring. I steg 3 havner fokus på «Avbryt økt» igjen. I steg 4 trykkes knappene (fram til Story 2.6 skjer det ingenting synlig, og nedtellingen fortsetter; i service worker-konsollen kan svaret `unknownEvent` sees).
+
+### MT-2.3-06 — Skjermleseren hører bare 10, 5 og 0 sekunder
+
+- **Krav:** UX-DR22, UX-DR24
+- **Steg:**
+  1. Slå på en skjermleser (NVDA på Windows eller VoiceOver på macOS).
+  2. Start en økt og åpne `https://www.tiktok.com/`.
+  3. Lytt til hele nedtellingen uten å trykke noe.
+  4. Gjenta med en ny økt, men bytt til tiktok-fanen fra en annen fane, og stopp økta i Byen etter 7 sekunder.
+- **Forventet resultat:** Skjermleseren leser vinduet som en dialog med navnet «Økta di pågår» og beskrivelsen «Forlat siden innen 10 sekunder, ellers avbrytes økta.». Under nedtellingen leses bare «10 sekunder igjen.», «5 sekunder igjen.» og «0 sekunder igjen.», ikke hvert tall. Lukkeknappen leses som «Lukk og avbryt økta». Når tallet når 0, avbrytes økta som i Story 2.2. I steg 4 står fokus på overskriften når vinduet vises. Tallet starter på 10 hvis vinduet kommer straks; da leses «10 sekunder igjen.» og, når tallet passerer 5, «5 sekunder igjen.». Har tallet allerede startet under 10, leses aldri «10 sekunder igjen.», og «5 sekunder igjen.» leses bare hvis tallet passerer 5 før du stopper. Etter «Stopp» forsvinner vinduet.
