@@ -7,6 +7,7 @@ import { createIslandView } from './islandView.js';
 import { createVisit } from './visit.js';
 import { createBlocklistView } from './blocklist.js';
 import { createNav } from './nav.js';
+import { createStreakView } from './streak.js';
 
 const RESIZE_DEBOUNCE_MS = 120;
 
@@ -41,6 +42,10 @@ const views = [
 
 const blocklistRoot = document.getElementById('blocklist');
 if (blocklistRoot) views.push(createBlocklistView({ root: blocklistRoot, doc: document, send }));
+
+// The streak (Story 3.4) sits in the top bar, so it shows in both views.
+const streakRoot = document.getElementById('streak');
+if (streakRoot) views.push(createStreakView({ root: streakRoot }));
 
 let latest = null;
 

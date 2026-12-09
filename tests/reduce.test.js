@@ -951,6 +951,43 @@ test('streak: demo completion adds no date', () => {
   assert.deepEqual(out.state.progress.real.streakDates, []);
 });
 
+test('streak (3.4): started 23:50 and completed 00:15 Oslo adds the date it ends', () => {
+  // Starts 2026-03-10 22:50 UTC = 23:50 Oslo; 25 min later = 2026-03-11 00:15 Oslo.
+  const s = stateIn('idle');
+  s.progress.real.streakDates = ['2026-03-09'];
+  const started = run(s, { type: 'startSession' }, Date.UTC(2026, 2, 10, 22, 50));
+  const endsAt = started.state.session.endsAt;
+  assert.equal(endsAt, Date.UTC(2026, 2, 10, 23, 15));
+  const out = run(seenAt(started.state, endsAt), { type: 'tick' }, endsAt);
+  assert.equal(out.state.phase, 'choice');
+  assert.deepEqual(out.state.progress.real.streakDates, ['2026-03-09', '2026-03-11']);
+});
+
+test('streak (3.4): stopped, aborted and warning-aborted sessions add no date', () => {
+  const now = T0 + 10 * MIN;
+  const before = ['2026-03-09'];
+
+  const stopped = stateIn('running');
+  stopped.progress.real.streakDates = [...before];
+  assert.deepEqual(run(stopped, { type: 'stopSession' }, now).state.progress.real.streakDates, before);
+
+  const aborted = warned(3, now + 5000);
+  aborted.progress.real.streakDates = [...before];
+  aborted.lastSeen = now - 1000;
+  const a = run(aborted, { type: 'abortSession' }, now);
+  assert.equal(a.state.phase, 'idle');
+  assert.deepEqual(a.state.progress.real.streakDates, before);
+
+  for (const type of ['countdownExpired', 'tick']) {
+    const expired = warned(3, now - 1000);
+    expired.progress.real.streakDates = [...before];
+    expired.lastSeen = now - 1000;
+    const out = run(expired, { type }, now);
+    assert.equal(out.state.phase, 'idle', type);
+    assert.deepEqual(out.state.progress.real.streakDates, before, type);
+  }
+});
+
 // --- demo mode ------------------------------------------------------------
 
 test('demo mode: 1 000 ms units and only progress.demo is touched', () => {

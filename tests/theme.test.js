@@ -71,8 +71,8 @@ test('body sets tabular figures and the body type style', () => {
   assert.equal(body.get('line-height'), 'var(--type-body-line)');
 });
 
-test('the grotesk is used only for figures, headlines, titles, headings and the wordmark', () => {
-  const allowed = new Set([':root', '.t-figure', '.t-headline', '.t-title', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', '.wordmark']);
+test('the grotesk is used only for figures, headlines, titles, headings, the wordmark and the streak figure', () => {
+  const allowed = new Set([':root', '.t-figure', '.t-headline', '.t-title', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', '.wordmark', '.streak-figure']);
   const display = /var\(\s*--(font-display|type-(figure|headline|title)-family)\s*\)/;
   const offenders = [];
   for (const path of listFiles(join(EXT, 'pages'), '.css')) {

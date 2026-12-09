@@ -46,8 +46,29 @@ test('the Blokkeringsliste view slot is a sibling of the world, hidden at first'
   assert.equal(findRule(rules, '.world[hidden]').decls.get('display'), 'none');
 });
 
+test('the streak slot (Story 3.4) sits in the top bar after the nav, empty and not a control', () => {
+  const topbar = html.match(/<header class="topbar">([\s\S]*?)<\/header>/);
+  assert.ok(topbar, 'top bar exists');
+  assert.match(topbar[1], /<\/nav>\s*<p class="streak" id="streak"><\/p>\s*$/);
+  const rules = cssRules(readFileSync(join(APP, 'app.css'), 'utf8'));
+  const streak = findRule(rules, '.streak');
+  assert.equal(streak.decls.get('margin-left'), 'auto');
+  assert.equal(streak.decls.get('color'), 'var(--color-text-muted)');
+  const figure = findRule(rules, '.streak-figure');
+  assert.equal(figure.decls.get('font-family'), 'var(--font-display)');
+  assert.equal(figure.decls.get('font-size'), '24px');
+  assert.equal(figure.decls.get('color'), 'var(--color-text)');
+  assert.equal(findRule(rules, '.streak:empty').decls.get('display'), 'none');
+  // The second .streak rule is the one inside @media (max-width: 620px).
+  const streakRules = rules.filter((rule) => rule.selector === '.streak');
+  assert.equal(streakRules.length, 2);
+  const narrow = streakRules[1];
+  assert.equal(narrow.decls.get('width'), '100%');
+  assert.equal(narrow.decls.get('margin-left'), '0');
+});
+
 test('no later-story content in the frame', () => {
-  for (const text of [/Innstillinger/, /streak/i, /demo/i, /på rad/, /aria-label/]) {
+  for (const text of [/Innstillinger/, /demo/i, /aria-label/]) {
     assert.doesNotMatch(html, text);
   }
 });

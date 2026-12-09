@@ -70,6 +70,28 @@ body {
   background: var(--color-gold);
 }
 
+/* Streak (Story 3.4, UX-DR3, UX-DR22): plain text on the right, not a control and not gold. */
+.streak {
+  margin-left: auto;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  white-space: nowrap;
+  color: var(--color-text-muted);
+}
+
+.streak-figure {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--color-text);
+}
+
+.streak:empty {
+  display: none;
+}
+
 /* World */
 .world {
   position: relative;
@@ -448,6 +470,11 @@ body {
     flex-wrap: wrap;
     row-gap: var(--space-xs);
     padding: var(--space-sm) var(--space-md);
+  }
+
+  .streak {
+    margin-left: 0;
+    width: 100%;
   }
 
   .island {

@@ -5,6 +5,7 @@
 import { test, mock, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { initialState } from '../extension/core/state.js';
+import { localDate } from '../extension/core/time.js';
 import { createDoc, fakeElement, textOf } from './fakeDom.js';
 
 const flush = () => new Promise((resolve) => setImmediate(resolve));
@@ -47,6 +48,7 @@ const islandRoot = {
   querySelector: () => null,
 };
 const summaryRoot = { innerHTML: '' };
+const streakRoot = { innerHTML: '' };
 const fakeDoc = createDoc();
 const byenRoot = fakeElement(fakeDoc, 'main', { class: 'world', id: 'byen' });
 const blocklistRoot = fakeElement(fakeDoc, 'main', { class: 'blocklist-page', id: 'blocklist', hidden: '' });
@@ -68,7 +70,7 @@ globalThis.document = {
   visibilityState: 'visible',
   getElementById: (id) => {
     requestedIds.push(id);
-    return { hud: hudRoot, island: islandRoot, summary: summaryRoot, byen: byenRoot, blocklist: blocklistRoot }[id] ?? null;
+    return { hud: hudRoot, island: islandRoot, summary: summaryRoot, byen: byenRoot, blocklist: blocklistRoot, streak: streakRoot }[id] ?? null;
   },
   querySelector: (selector) => selectors[selector] ?? null,
   addEventListener: (type, fn) => {
@@ -149,6 +151,11 @@ test('app.js draws the island and the summary from the initial snapshot', () => 
   assert.equal(winListeners.resize.length, 1);
 });
 
+test('app.js renders the streak (Story 3.4) into #streak from the initial snapshot', () => {
+  assert.ok(requestedIds.includes('streak'));
+  assert.equal(streakRoot.innerHTML.replace(/<[^>]*>/g, ''), '0 dager på rad');
+});
+
 test('resize redraws the latest snapshot after 120 ms, debounced', () => {
   islandRoot.clientWidth = 800;
   islandRoot.clientHeight = 440;
@@ -170,6 +177,13 @@ async function storeProgress(progress) {
 }
 
 const markSeens = () => sent.filter((m) => m.type === 'markSeen');
+
+test('the streak updates on storage.onChanged without a reload (Story 3.4)', async () => {
+  await storeProgress({ streakDates: [localDate(Date.now())] });
+  assert.equal(streakRoot.innerHTML.replace(/<[^>]*>/g, ''), '1 dag på rad');
+  await storeProgress({});
+  assert.equal(streakRoot.innerHTML.replace(/<[^>]*>/g, ''), '0 dager på rad');
+});
 
 test('visibilitychange: hidden sends nothing; hidden → visible alone redraws and sends markSeen after 1900 ms', async () => {
   sent.length = 0;

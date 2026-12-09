@@ -1129,3 +1129,61 @@ Minuttene kan ligge over kravet i fiksturen; ingenting blir ferdig før neste fu
   3. Vent til pausen er over, bytt til en annen fane og tilbake til Byen, og les panelet i hvile.
   4. Klikk «Start økt».
 - **Forventet resultat:** Steg 2: «Pause» med velgeren, Låve valgt, og «Start økt nå» med «+1 min til låven». Steg 3: «Låve under bygging», «15» «/ 240 min», velgeren med Låve valgt, og «Start økt» med «+1 min til låven». Ingen «+N min siden sist»-note vises. Steg 4: velgeren forsvinner, og «Låven er låst til det står ferdig. Etterpå velger du neste bygg.» vises. Sett øktlengden tilbake til 25 og pauselengden tilbake til 5 etterpå.
+
+## Story 3.4: Dager på rad
+
+Toppfeltet viser til høyre hvor mange dager på rad du har fullført minst én økt: «N dager på rad», «1 dag på rad» og «0 dager på rad». Tallet står i grotesk 24 px, teksten i vanlig skrift. Det er ren tekst: ikke gull, ikke klikkbart, ikke med i tab-rekkefølgen, og det kommer aldri noen advarsel om å miste rekka. Testene bruker øktlengde 1 minutt som i Story 3.3 (sett den tilbake til 25 etterpå). Lagrede datoer kan leses i service worker-konsollen med `(await chrome.storage.local.get('progress')).progress.real.streakDates`.
+
+Tilbakestill datoene før en test slik:
+
+```js
+const s = await chrome.storage.local.get('progress');
+s.progress.real.streakDates = [];
+await chrome.storage.local.set(s);
+```
+
+### MT-3.4-01 — Første fullførte økt gir «1 dag på rad»
+
+- **Krav:** FR-17, FR-18, UX-DR3, UX-DR22
+- **Steg:**
+  1. Tilbakestill datoene og åpne Byen. Les toppfeltet til høyre.
+  2. Trykk Tab gjennom toppfeltet, og klikk på teksten.
+  3. Klikk «Start økt» og bli i Byen-fanen til økta er ferdig.
+  4. Bytt til Blokkeringsliste.
+- **Forventet resultat:** Steg 1: «0 dager på rad». Steg 2: fokus hopper over teksten, og et klikk gjør ingenting. Steg 3: uten å laste siden på nytt viser toppfeltet «1 dag på rad», og `streakDates` inneholder dagens dato én gang. Ingen konfetti, glød, ros eller ekstra lyd. Steg 4: toppfeltet viser fortsatt «1 dag på rad».
+
+### MT-3.4-02 — En stoppet eller avbrutt økt endrer ikke rekka
+
+- **Krav:** FR-17, NFR-5
+- **Steg:**
+  1. Sett `streakDates` til gårsdagens dato alene (for eksempel `['2026-12-08']` hvis i dag er 2026-12-09), og åpne Byen.
+  2. Start en økt og klikk «Stopp» før den er ferdig.
+  3. Start en økt, åpne en blokkert side, og klikk «Avbryt økt» i varselvinduet.
+  4. Start en økt, åpne en blokkert side, og la nedtellingen gå ut.
+- **Forventet resultat:** Steg 1: «1 dag på rad» (i dag teller som ubrutt til midnatt). Etter steg 2, 3 og 4: fortsatt «1 dag på rad», og `streakDates` er uendret.
+
+### MT-3.4-03 — Rekka oppdateres over midnatt med fanen åpen
+
+- **Krav:** FR-17, FR-18, AD-16
+- **Steg:**
+  1. Sett `streakDates` til gårsdagens og dagens dato. Still Windows-klokka til 23:58 samme dag (slå av automatisk tid), og åpne Byen.
+  2. La fanen stå åpen og synlig over midnatt, og vent til 00:01.
+  3. Still klokka fram til 23:58 neste dag, bytt fane og tilbake, og vent til etter midnatt igjen.
+  4. Slå på automatisk tid igjen.
+- **Forventet resultat:** Steg 1: «2 dager på rad». Steg 2: fortsatt «2 dager på rad» uten omlasting (den nye dagen teller som ubrutt). Steg 3: «2 dager på rad» før midnatt; etter midnatt, uten at noen økt er fullført den dagen, «0 dager på rad». Ingen melding om at rekka er brutt.
+
+### MT-3.4-04 — En økt som går over midnatt teller for dagen den slutter
+
+- **Krav:** FR-17, AD-16
+- **Steg:**
+  1. Tilbakestill datoene, sett øktlengden til 5 minutter, slå av automatisk tid i Windows, still klokka til 23:57, og start en økt i Byen. Les toppfeltet.
+  2. Vent til økta er ferdig etter midnatt, uten å laste siden på nytt.
+- **Forventet resultat:** Steg 1: «0 dager på rad». Steg 2: `streakDates` inneholder bare den nye datoen, og toppfeltet viser «1 dag på rad» uten omlasting. Sett øktlengden tilbake til 25 og slå på automatisk tid igjen.
+
+### MT-3.4-05 — Smalt vindu og 200 % zoom
+
+- **Krav:** UX-DR23, NFR-6
+- **Steg:**
+  1. Gjør vinduet smalere enn 620 px.
+  2. Gjør vinduet bredt igjen og zoom til 200 % (Ctrl + +).
+- **Forventet resultat:** Steg 1: toppfeltet brytes, og «N dager på rad» står på en egen rad under ordmerket og fanene. Steg 2: teksten er hel og lesbar, ikke kuttet eller over fanene. Zoom tilbake til 100 % etterpå.
