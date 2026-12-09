@@ -52,7 +52,9 @@ export function newMinutes(finished, minutes, seen) {
 export function progressParts({ finished, pick, minutes, seen, pendingMin = 0 }) {
   const req = requiredMinutes(pick);
   const m = Number.isFinite(minutes) && minutes > 0 ? minutes : 0;
-  const newOn = Math.min(m, newMinutes(finished, m, seen));
+  const list = Array.isArray(finished) ? finished : [];
+  // Story 3.3: after new finishes every minute on the current building is new (the seen part is 0).
+  const newOn = list.length > seenParts(seen).finishedCount ? m : Math.min(m, newMinutes(list, m, seen));
   const seenOn = m - newOn;
   const pending = Number.isFinite(pendingMin) && pendingMin > 0 ? pendingMin : 0;
   const pendingOn = req === undefined ? 0 : Math.min(pending, Math.max(0, req - m));
@@ -466,6 +468,12 @@ export function islandSvg(data) {
   const site = placed[finished.length];
   const siteKey = keyOf(site.q, site.r);
   const occupied = new Map(finished.map((t, i) => [keyOf(placed[i].q, placed[i].r), t]));
+  const indexAt = new Map(finished.map((_, i) => [keyOf(placed[i].q, placed[i].r), i]));
+  // Story 3.3: buildings finished since the visit baseline get one gold outline (not animated).
+  const firstNew = seenParts(data.seen).finishedCount;
+  const isNew = (i) => i >= firstNew && i < finished.length;
+  const outline = (cx, cy) =>
+    `<ellipse class="finished-outline" cx="${num(cx)}" cy="${num(cy)}" rx="${num(R * 0.86)}" ry="${num(R * SQ * 0.86)}" fill="none" stroke="${C.gold}" stroke-width="3" vector-effect="non-scaling-stroke"/>`;
   const treeKeys = new Set(TREES.map(([q, r]) => keyOf(q, r)));
   const isBrygge = (type) => type === 6;
 
@@ -497,7 +505,7 @@ export function islandSvg(data) {
     const own = keyOf(p.q, p.r);
     const waterKey = keyOf(...p.water);
     const anchor = order.get(own) > order.get(waterKey) ? own : waterKey;
-    const pier = { isSite, x, y, fx: (wx - x) / 2, fy: (wy - y) / 2, swap: !((wx - x) * (wy - y) > 0) };
+    const pier = { isSite, isNew: !isSite && isNew(i), x, y, fx: (wx - x) / 2, fy: (wy - y) / 2, swap: !((wx - x) * (wy - y) > 0) };
     piersAfter.set(anchor, [...(piersAfter.get(anchor) ?? []), pier]);
   });
 
@@ -529,6 +537,8 @@ export function islandSvg(data) {
       if (occupied.has(t.key)) {
         const type = occupied.get(t.key);
         const solid = isBrygge(type) ? '' : formSolid(type);
+        // D3: the outline sits on the tile top, before the building (a Brygge's goes before its pier).
+        if (solid && isNew(indexAt.get(t.key))) out += outline(x, y);
         if (solid) out += `<g class="building" transform="translate(${num(x)} ${num(y)}) scale(1.25)">${solid}</g>`;
       } else if (t.k === 'land' && treeKeys.has(t.key)) {
         out += tree(x - 14, y + 4) + tree(x + 10, y - 6) + tree(x + 20, y + 8);
@@ -538,6 +548,7 @@ export function islandSvg(data) {
       if (pr.isSite) {
         out += buildSite(siteTile, pr.fx, pr.fy, pr.swap);
       } else {
+        if (pr.isNew) out += outline(pr.x + pr.fx, pr.y + pr.fy);
         out += `<g class="building" transform="translate(${num(pr.x + pr.fx)} ${num(pr.y + pr.fy)}) scale(1.25)">${formSolid(6, pr.swap)}</g>`;
       }
     }

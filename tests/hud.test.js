@@ -706,8 +706,10 @@ test('the checked row follows the stored pick, and the figure, bar and primary f
     assert.deepEqual(pickRows(html).filter((r) => r.checked).map((r) => r.type), [pick]);
   }
   const fyr = text(render(choiceState(unlockedAfter({ pick: 5 }))));
-  assert.match(fyr, /^Økta er ferdig 15 \/ 300 min \+25 min til fyret /);
-  assert.match(fyr, /Ny økt \+25 min til fyret Ta pause · 5 min$/);
+  // Story 3.3: the finished state has no figure (D1); the primary sub-line names the new pick.
+  assert.match(fyr, /^Bygg ferdig, velg neste /);
+  assert.match(fyr, /Ny økt \+25 min til fyret Ta pause · 5 min /);
+  assert.match(text(render(state({}, unlockedAfter({ pick: 5 })))), /^Fyr under bygging 15 \/ 300 min /);
   assert.match(text(render(breakState(unlockedAfter({ pick: 6 })))), /Start økt nå \+25 min til brygga$/);
 });
 
@@ -821,7 +823,7 @@ test('binder D5: a pick change draws the gold bar width at once, without growing
   assert.deepEqual(root.parts.new.flushes, []);
   assert.equal(root.parts.new.style.width, '25%');
   // Growth after that (same pick) animates from the drawn width again.
-  view(choiceState(unlockedAfter({ pick: 1, minutes: 30, seen: { finishedCount: 1, minutes: 0 } })));
+  view(state({}, unlockedAfter({ pick: 1, minutes: 30, seen: { finishedCount: 1, minutes: 0 } })));
   assert.deepEqual(root.parts.new.flushes, [{ left: '0%', width: '25%', transition: 'none' }]);
   assert.equal(root.parts.new.style.width, '50%');
 });
@@ -854,4 +856,94 @@ test('lock note during the first session ever: running, nothing finished, locked
   const html = hudHtml(model);
   assert.equal(hasPicker(html), false);
   assert.match(html, /<p class="note lock-note">Stabburet er låst til det står ferdig\. Etterpå velger du neste bygg\.<\/p>/);
+});
+
+// Story 3.3: the «Building finished» state.
+
+const finishedState = (finishedTypes, progress = {}) =>
+  state({ phase: 'choice', lastChoice: { gainMin: 25, finishedTypes } }, unlockedAfter(progress));
+
+test('AC: choice, finished [2], pick 2, 15 min, lastChoice {25,[2]}: finished HUD with the reminder note last', () => {
+  const model = hudModel(finishedState([2]), NOW);
+  const html = hudHtml(model);
+  assert.equal(model.phase, 'finished');
+  assert.equal(model.headline, 'Bygg ferdig, velg neste');
+  assert.equal(model.lead, 'Det har fått plass på øya. 15 minutter gikk videre til neste bygg.');
+  assert.deepEqual(pickRows(html).filter((r) => r.checked).map((r) => r.type), [2]);
+  assert.equal(model.primary.label, 'Ny økt');
+  assert.equal(model.primary.sub, '+25 min til naustet');
+  assert.deepEqual(model.secondary, { label: 'Ta pause · 5 min', intent: 'chooseBreak' });
+  assert.equal(model.note, 'Blokkerte sider viser en påminnelse til du har valgt.');
+  assert.deepEqual(intents(html), ['startSession', 'chooseBreak']);
+  assert.match(html, /<\/div><p class="note">Blokkerte sider viser en påminnelse til du har valgt\.<\/p>$/);
+  assert.equal(
+    text(html),
+    'Bygg ferdig, velg neste Det har fått plass på øya. 15 minutter gikk videre til neste bygg. Velg neste bygg '
+      + 'Stabbur · 60 min Naust · 120 min Våningshus · 180 min Låve · 240 min Fyr · 300 min Brygge · 360 min '
+      + 'Ny økt +25 min til naustet Ta pause · 5 min Blokkerte sider viser en påminnelse til du har valgt.',
+  );
+});
+
+test('finished state D1: no figure, bar or gain note; the reminder is not the lead (D2)', () => {
+  const model = hudModel(finishedState([2]), NOW);
+  assert.equal(model.figure, null);
+  assert.equal(model.bar, null);
+  assert.equal(model.gainNote, null);
+  const html = hudHtml(model);
+  assert.doesNotMatch(html, /class="figure|class="bar"|gain-note|progressbar/);
+  assert.doesNotMatch(model.lead, /påminnelse/);
+});
+
+test('finished state order: headline, lead, picker, actions, note', () => {
+  const html = render(finishedState([2]));
+  const idx = ['<h1', 'class="lead"', 'class="picker"', 'class="actions"', '<p class="note">'].map((t) => html.indexOf(t));
+  assert.ok(idx.every((i) => i >= 0));
+  assert.deepEqual(idx, [...idx].sort((a, b) => a - b));
+});
+
+test('finished state: several buildings are named with indefinite names', () => {
+  assert.equal(hudModel(finishedState([1, 1], { finished: [1, 1], pick: 1 }), NOW).headline, '2 bygg står ferdig: stabbur og stabbur');
+  assert.equal(
+    hudModel(finishedState([1, 2, 1], { finished: [1, 2, 1], pick: 1 }), NOW).headline,
+    '3 bygg står ferdig: stabbur, naust og stabbur',
+  );
+});
+
+test('finished state carry-over line: N minutter, 1 minutt, and only the first sentence for 0', () => {
+  assert.equal(hudModel(finishedState([2], { minutes: 15 }), NOW).lead, 'Det har fått plass på øya. 15 minutter gikk videre til neste bygg.');
+  assert.equal(hudModel(finishedState([2], { minutes: 1 }), NOW).lead, 'Det har fått plass på øya. 1 minutt gikk videre til neste bygg.');
+  assert.equal(hudModel(finishedState([2], { minutes: 0 }), NOW).lead, 'Det har fått plass på øya.');
+});
+
+test('finished state follows settings: L and B in the actions', () => {
+  const s = finishedState([2]);
+  s.settings.lengthMin = 40;
+  s.settings.breakMin = 10;
+  const model = hudModel(s, NOW);
+  assert.equal(model.primary.sub, '+40 min til naustet');
+  assert.equal(model.secondary.label, 'Ta pause · 10 min');
+});
+
+test('choice without finished types keeps «Økta er ferdig»: [], missing, lastChoice null', () => {
+  for (const lastChoice of [{ gainMin: 25, finishedTypes: [] }, { gainMin: 25 }, null]) {
+    const model = hudModel(state({ phase: 'choice', lastChoice }, { minutes: 25 }), NOW);
+    assert.equal(model.phase, 'choice');
+    assert.equal(model.headline, 'Økta er ferdig');
+    assert.equal(model.lead, 'Blokkerte sider viser en påminnelse til du har valgt.');
+  }
+});
+
+test('break and idle keep the picker while unlocked after a finish', () => {
+  for (const s of [breakState(unlockedAfter({ pick: 4 })), state({}, unlockedAfter({ pick: 4 }))]) {
+    const html = render(s);
+    assert.equal(hasPicker(html), true, s.phase);
+    assert.deepEqual(pickRows(html).filter((r) => r.checked).map((r) => r.type), [4]);
+  }
+});
+
+test('AC: idle after unseen finishes [1,1], 15 min, seen {0, 50}: bar gold is all 15, «+85 min siden sist»', () => {
+  const s = state({}, { finished: [1, 1], pick: 1, minutes: 15, pickLocked: false, seen: { finishedCount: 0, minutes: 50 } });
+  const model = hudModel(s, NOW);
+  assert.equal(model.gainNote, '+85 min siden sist');
+  assert.deepEqual(segments(hudHtml(model)), [['bar-new', 0, 25]]);
 });

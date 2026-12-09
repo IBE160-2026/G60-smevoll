@@ -1056,4 +1056,76 @@ Fasen må være hvile (`idle`) når fiksturen lastes; stopp en eventuell økt f�
   2. Når økta er ferdig etter 1 minutt, les panelet.
   3. Velg Naust, og klikk «Ta pause · 5 min».
   4. Sett øktlengden tilbake til 25: `const u = await chrome.storage.local.get('settings'); u.settings.lengthMin = 25; await chrome.storage.local.set(u)`.
-- **Forventet resultat:** Steg 2: stabburet står ferdig på øya, `progress.real.minutes` er 0, og «Økta er ferdig» viser velgeren mellom «Blokkerte sider viser en påminnelse til du har valgt.» og knappene, med Stabbur valgt (sist bygde type). Steg 3: knappene sier «+1 min til naustet», og pausen viser fortsatt velgeren med Naust valgt. Steg 4: knappen sier «+25 min til naustet».
+- **Forventet resultat:** Steg 2: stabburet står ferdig på øya, `progress.real.minutes` er 0, og panelet viser velgeren med Stabbur valgt (sist bygde type). Fra Story 3.3 heter tilstanden «Bygg ferdig, velg neste», og «Blokkerte sider viser en påminnelse til du har valgt.» står nederst, under knappene (se MT-3.3-01). Steg 3: knappene sier «+1 min til naustet», og pausen viser fortsatt velgeren med Naust valgt. Steg 4: knappen sier «+25 min til naustet».
+
+## Story 3.3: Et ferdig bygg står på øya
+
+Når en fullført økt gjør ferdig minst ett bygg, viser Byen-panelet «Bygg ferdig, velg neste» med linja om minuttene som gikk videre, og hvert bygg som er ferdig siden sist Byen var synlig, får ett gullomriss på flisa. Omrisset er ikke animert, og det er likt med redusert bevegelse. Testene bruker øktlengde 1 minutt. Sett den i service worker-konsollen før hver test, og sett den tilbake til 25 etterpå:
+
+```js
+const t = await chrome.storage.local.get('settings'); t.settings.lengthMin = 1; await chrome.storage.local.set(t);
+```
+
+Last så fiksturen i hver test med denne malen, med verdiene testen gir (fasen må være hvile, `idle`):
+
+```js
+const s = await chrome.storage.local.get('progress');
+Object.assign(s.progress.real, { finished: [1], pick: 2, minutes: 134, seen: { finishedCount: 1, minutes: 134 }, pickLocked: false });
+await chrome.storage.local.set(s);
+```
+
+Minuttene kan ligge over kravet i fiksturen; ingenting blir ferdig før neste fullførte økt.
+
+### MT-3.3-01 — Ett ferdig bygg
+
+- **Krav:** FR-4, FR-15, UX-DR6, UX-DR9, UX-DR10
+- **Steg:**
+  1. Last fiksturen som i malen (`finished: [1]`, `pick: 2`, `minutes: 134`), åpne Byen, og klikk «Start økt». Bli i Byen-fanen.
+  2. Når økta er ferdig etter 1 minutt, les panelet ovenfra og ned, og se på øya.
+  3. Les lagret tilstand.
+- **Forventet resultat:** Steg 2: overskriften er «Bygg ferdig, velg neste». Under den står «Det har fått plass på øya. 15 minutter gikk videre til neste bygg.». Det er ikke noe tall, ingen fremdriftslinje og ingen gullnote i panelet. Så kommer «Velg neste bygg» med Naust valgt, «Ny økt» med «+1 min til naustet», «Ta pause · 5 min», og nederst «Blokkerte sider viser en påminnelse til du har valgt.». På øya står naustet ferdig på strandflisa med ett 3 px gullomriss rundt seg; stabburet har ikke noe omriss. Fremdriftsringen rundt den nye byggeplassen er gull for alle 15 minuttene, uten hvit del. Ingen konfetti, glød, lyd utover sluttlyden, merke eller ros. Steg 3: `finished` er `[1, 2]`, `minutes` er 15, `pickLocked` er `false`, og `lastChoice` er `{ gainMin: 1, finishedTypes: [2] }`.
+
+### MT-3.3-02 — Flere bygg i én økt
+
+- **Krav:** FR-4, FR-15, UX-DR9
+- **Steg:**
+  1. Last fiksturen med `finished: [1]`, `pick: 1`, `minutes: 179`, `seen: { finishedCount: 1, minutes: 179 }`, `pickLocked: false`, og start en økt i Byen.
+  2. Når økta er ferdig, les panelet og tell omrissene på øya.
+- **Forventet resultat:** Overskriften er «3 bygg står ferdig: stabbur, stabbur og stabbur», og linja under er «Det har fått plass på øya.» alene (0 minutter gikk videre). Øya har fire stabbur; de tre nye har hvert sitt gullomriss, det første har ikke noe. Fremdriftsringen rundt byggeplassen er tom.
+
+### MT-3.3-03 — Minuttene som gikk videre: 0, 1 og N
+
+- **Krav:** FR-15, UX-DR9
+- **Steg:**
+  1. Kjør som MT-3.3-01 med `minutes: 119` (og `seen.minutes: 119`).
+  2. Kjør igjen med `minutes: 120`.
+  3. Kjør igjen med `minutes: 134`.
+- **Forventet resultat:** Steg 1: «Det har fått plass på øya.» uten andre setning. Steg 2: «Det har fått plass på øya. 1 minutt gikk videre til neste bygg.». Steg 3: «… 15 minutter gikk videre til neste bygg.». Overskriften er «Bygg ferdig, velg neste» hver gang.
+
+### MT-3.3-04 — Omrisset etter en økt som ble ferdig i en skjult fane
+
+- **Krav:** FR-4, AD-6, UX-DR7, NFR-5
+- **Steg:**
+  1. Last fiksturen som i malen, åpne Byen, og klikk «Start økt».
+  2. Bytt til en annen fane som ikke er blokkert, og vent til økta er ferdig.
+  3. Gå tilbake til Byen-fanen og se på øya og panelet.
+  4. Slå på redusert bevegelse i operativsystemet, last fiksturen på nytt, og gjør steg 1–3 én gang til.
+- **Forventet resultat:** Steg 3: naustet har ett gullomriss, og omrisset kommer ikke inn med animasjon. Panelet viser «Bygg ferdig, velg neste» med velgeren, Naust valgt. Fremdriftsringen er gull for alle 15 minuttene. Steg 4: omrisset ser likt ut, i samme posisjon og tykkelse. Slå av redusert bevegelse igjen etterpå.
+
+### MT-3.3-05 — Omrisset er borte ved neste besøk
+
+- **Krav:** UX-DR7, AD-6
+- **Steg:**
+  1. Fortsett fra MT-3.3-04 steg 3 med omrisset synlig. Vent noen sekunder (markSeen er sendt).
+  2. Bytt til en annen fane og så tilbake til Byen.
+- **Forventet resultat:** Steg 1: omrisset blir stående så lenge Byen er synlig, også etter at `progress.real.seen.finishedCount` er blitt 2. Steg 2: omrisset er borte, og naustet står uten omriss som de andre byggene.
+
+### MT-3.3-06 — Velgeren gjennom pausen og inn i hvile
+
+- **Krav:** FR-16, UX-DR10, AD-13
+- **Steg:**
+  1. Sett pauselengden til 1 minutt i service worker-konsollen: `const b = await chrome.storage.local.get('settings'); b.settings.breakMin = 1; await chrome.storage.local.set(b)`. Kjør MT-3.3-01 til «Bygg ferdig, velg neste» vises, velg Låve, og klikk «Ta pause · 1 min».
+  2. Les pausepanelet.
+  3. Vent til pausen er over, bytt til en annen fane og tilbake til Byen, og les panelet i hvile.
+  4. Klikk «Start økt».
+- **Forventet resultat:** Steg 2: «Pause» med velgeren, Låve valgt, og «Start økt nå» med «+1 min til låven». Steg 3: «Låve under bygging», «15» «/ 240 min», velgeren med Låve valgt, og «Start økt» med «+1 min til låven». Ingen «+N min siden sist»-note vises. Steg 4: velgeren forsvinner, og «Låven er låst til det står ferdig. Etterpå velger du neste bygg.» vises. Sett øktlengden tilbake til 25 og pauselengden tilbake til 5 etterpå.

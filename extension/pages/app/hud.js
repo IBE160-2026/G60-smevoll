@@ -183,6 +183,24 @@ export function hudModel(snapshot, now, seen) {
       };
     }
     case 'choice': {
+      // Story 3.3: a completion that finished at least one building (D1 compact, D2 reminder last).
+      const types = Array.isArray(snapshot.lastChoice?.finishedTypes) ? snapshot.lastChoice.finishedTypes : [];
+      if (types.length >= 1) {
+        const names = types.map((t) => buildingName(t, 'indefinite') ?? 'bygg');
+        const carry =
+          minutes === 0
+            ? ''
+            : ` ${minutes} ${minutes === 1 ? 'minutt' : 'minutter'} gikk videre til neste bygg.`;
+        return {
+          ...base,
+          phase: 'finished',
+          headline: types.length === 1 ? 'Bygg ferdig, velg neste' : `${types.length} bygg står ferdig: ${joinDomains(names)}`,
+          lead: `Det har fått plass på øya.${carry}`,
+          primary: start('Ny økt'),
+          secondary: { label: `Ta pause · ${B} min`, intent: INTENTS.chooseBreak },
+          note: 'Blokkerte sider viser en påminnelse til du har valgt.',
+        };
+      }
       const gain = snapshot.lastChoice?.gainMin ?? L;
       return {
         ...base,

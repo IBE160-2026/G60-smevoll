@@ -594,3 +594,92 @@ test('animateIsland: nothing requested touches nothing', () => {
   assert.deepEqual(site.style, {});
   assert.doesNotThrow(() => animateIsland(null, { lift: true }));
 });
+
+// Story 3.3: gold outlines on buildings finished since the visit baseline, and the new-finish ring rule.
+
+const outlines = (svg) => [...svg.matchAll(/<ellipse class="finished-outline"[^>]*>/g)].map((m) => m[0]);
+
+test('progressParts: after new finishes every minute is new (seenOn 0), otherwise unchanged', () => {
+  // seen.minutes above the new finish's requirement: the old rule gave newOn 1 (60 + 120 + 15 − 60 − 134).
+  assert.deepEqual(progressParts({ finished: [1, 2], pick: 2, minutes: 15, seen: { finishedCount: 1, minutes: 134 } }), {
+    req: 120, seenOn: 0, newOn: 15, pendingOn: 0,
+  });
+  // Exact finish: 0 minutes after new finishes gives an empty ring.
+  assert.deepEqual(progressParts({ finished: [1, 2], pick: 2, minutes: 0, seen: { finishedCount: 1, minutes: 110 } }), {
+    req: 120, seenOn: 0, newOn: 0, pendingOn: 0,
+  });
+  assert.deepEqual(progressParts({ finished: [1], pick: 1, minutes: 30, seen: { finishedCount: 0, minutes: 55 } }), {
+    req: 60, seenOn: 0, newOn: 30, pendingOn: 0,
+  });
+  assert.deepEqual(progressParts({ finished: [1, 1], pick: 1, minutes: 15, seen: { finishedCount: 0, minutes: 50 } }), {
+    req: 60, seenOn: 0, newOn: 15, pendingOn: 0,
+  });
+  // A missing seen counts as 0 finished.
+  assert.equal(progressParts({ finished: [2], pick: 2, minutes: 15 }).newOn, 15);
+  // No new finishes: the Epic 1 rule.
+  assert.deepEqual(progressParts({ finished: [1], pick: 1, minutes: 35, seen: { finishedCount: 1, minutes: 10 } }), {
+    req: 60, seenOn: 10, newOn: 25, pendingOn: 0,
+  });
+  assert.deepEqual(progressParts({ finished: [1], pick: 1, minutes: 35, seen: { finishedCount: 2, minutes: 10 } }), {
+    req: 60, seenOn: 10, newOn: 25, pendingOn: 0,
+  });
+});
+
+test('outlines: one per building at index ≥ seen.finishedCount, 3px gold, non-scaling, no fill', () => {
+  const finished = [1, 1, 3, 4];
+  const svg = islandSvg(data({ finished, pick: 1, minutes: 10, seen: { finishedCount: 2, minutes: 0 } }));
+  const list = outlines(svg);
+  assert.equal(list.length, 2);
+  for (const tag of list) {
+    assert.equal(attr(tag, 'fill'), 'none');
+    assert.equal(attr(tag, 'stroke'), '#e3b04b');
+    assert.equal(attr(tag, 'stroke-width'), '3');
+    assert.equal(attr(tag, 'vector-effect'), 'non-scaling-stroke');
+    assert.doesNotMatch(tag, /class="[^"]*(lift|gain)/);
+  }
+  // Indexes 2 and 3: centred on those buildings' place() tiles, each right before its building.
+  const placed = place(finished, 1);
+  const R = 58;
+  const SQ = 0.56;
+  const centre = ({ q, r }) => [1.5 * R * q, Math.sqrt(3) * R * (r + q / 2) * SQ];
+  const centres = list.map((tag) => [Number(attr(tag, 'cx')), Number(attr(tag, 'cy'))]).sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+  const expected = [placed[2], placed[3]].map(centre).sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+  for (let i = 0; i < 2; i += 1) {
+    assert.ok(Math.abs(centres[i][0] - expected[i][0]) < 0.01 && Math.abs(centres[i][1] - expected[i][1]) < 0.01);
+  }
+  for (const m of svg.matchAll(/<ellipse class="finished-outline"[^>]*>/g)) {
+    assert.match(svg.slice(m.index + m[0].length), /^<g class="building"/);
+  }
+});
+
+test('outlines: none when seen ≥ finished.length, all when seen is missing; same under reduced motion', () => {
+  assert.equal(outlines(islandSvg(data({ finished: [1, 1, 1, 1], seen: { finishedCount: 4, minutes: 0 } }))).length, 0);
+  assert.equal(outlines(islandSvg(data({ finished: [1, 1, 1, 1], seen: { finishedCount: 6, minutes: 0 } }))).length, 0);
+  assert.equal(outlines(islandSvg(data({ finished: [1, 2], seen: undefined }))).length, 2);
+  assert.equal(outlines(islandSvg(data({ finished: [] }))).length, 0);
+  const d = { finished: [1, 2, 5], pick: 3, minutes: 20, seen: { finishedCount: 1, minutes: 0 } };
+  assert.deepEqual(outlines(islandSvg(data({ ...d, reducedMotion: true }))), outlines(islandSvg(data(d))));
+});
+
+test('outlines: a new Brygge is outlined around its pier, drawn right before the pier', () => {
+  const svg = islandSvg(data({ finished: [6], pick: 1, minutes: 0, seen: { finishedCount: 0, minutes: 0 } }));
+  const list = outlines(svg);
+  assert.equal(list.length, 1);
+  const [p] = place([6], 1);
+  const R = 58;
+  const SQ = 0.56;
+  const axial = (q, r) => [1.5 * R * q, Math.sqrt(3) * R * (r + q / 2) * SQ];
+  const [x, y] = axial(p.q, p.r);
+  const [wx, wy] = axial(...p.water);
+  assert.ok(Math.abs(Number(attr(list[0], 'cx')) - (x + wx) / 2) < 0.01);
+  assert.ok(Math.abs(Number(attr(list[0], 'cy')) - (y + wy) / 2) < 0.01);
+  const at = svg.indexOf(list[0]) + list[0].length;
+  assert.match(svg.slice(at), /^<g class="building"/);
+});
+
+test('AC: idle, finished [1,1], 15 min, seen {0, 50}: two outlines and the ring gold is all 15 minutes', () => {
+  const svg = islandSvg(data({ finished: [1, 1], pick: 1, minutes: 15, seen: { finishedCount: 0, minutes: 50 } }));
+  assert.equal(outlines(svg).length, 2);
+  assert.deepEqual(circles(svg, 'ring-seen'), []);
+  assert.equal(attr(circles(svg, 'ring-new')[0], 'stroke-dasharray'), '25 75');
+});

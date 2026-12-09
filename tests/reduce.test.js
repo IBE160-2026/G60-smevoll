@@ -1900,3 +1900,39 @@ test('pickBuilding in demo mode writes only progress.demo', () => {
   realLocked.progress.demo.pickLocked = true;
   assert.equal(run(realLocked, { type: 'pickBuilding', buildingType: 3 }, T0).state.progress.real.pick, 3);
 });
+
+// --- Story 3.3: completion finishes other types too -----------------------------
+
+test('Story 3.3: Naust 110 + 25 finishes one naust, 15 carried over, pick unlocked', () => {
+  const s = runningWith(110, 25, 2);
+  s.progress.real.pickLocked = true;
+  const out = run(seenAt(s, T0 + 25 * MIN), { type: 'tick' }, T0 + 25 * MIN);
+  const p = out.state.progress.real;
+  assert.deepEqual(p.finished, [2]);
+  assert.equal(p.minutes, 15);
+  assert.equal(p.pick, 2);
+  assert.equal(p.pickLocked, false);
+  assert.deepEqual(out.state.lastChoice, { gainMin: 25, finishedTypes: [2] });
+  // Unlocked after a finish of another type: a new pick is accepted in choice.
+  assert.equal(run(out.state, { type: 'pickBuilding', buildingType: 4 }, T0 + 26 * MIN).state.progress.real.pick, 4);
+});
+
+test('Story 3.3: Brygge 335 + 25 finishes exactly, 0 left', () => {
+  const s = runningWith(335, 25, 6);
+  s.progress.real.pickLocked = true;
+  const out = run(seenAt(s, T0 + 25 * MIN), { type: 'tick' }, T0 + 25 * MIN);
+  const p = out.state.progress.real;
+  assert.deepEqual(p.finished, [6]);
+  assert.equal(p.minutes, 0);
+  assert.equal(p.pickLocked, false);
+  assert.deepEqual(out.state.lastChoice, { gainMin: 25, finishedTypes: [6] });
+});
+
+test('Story 3.3: nothing finished keeps the lock and finishedTypes []', () => {
+  const s = runningWith(0, 25, 1);
+  s.progress.real.pickLocked = true;
+  const out = run(seenAt(s, T0 + 25 * MIN), { type: 'tick' }, T0 + 25 * MIN);
+  assert.deepEqual(out.state.lastChoice.finishedTypes, []);
+  assert.equal(out.state.progress.real.pickLocked, true);
+  assertRejected(out.state, { type: 'pickBuilding', buildingType: 2 }, 'wrongPhase', T0 + 26 * MIN);
+});
