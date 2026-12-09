@@ -77,4 +77,7 @@
 - [ ] 2026-12-09 [story-3-3-ferdig-bygg-paa-oya](982-2026-12-09-22-26-39-story-3-3-ferdig-bygg-paa-oya.md) — fanetittelen er «Økta er ferdig · Focus App» også i «Bygg ferdig»-tilstanden; vurder å følge overskriften
 - [ ] 2026-12-09 [story-3-4-dager-paa-rad](981-2026-12-09-22-33-37-story-3-4-dager-paa-rad.md) — kjør manuelle Chrome-tester MT-3.4-01..05 (midnatt med fanen åpen, 200 % zoom)
 - [ ] 2026-12-09 [story-3-4-dager-paa-rad](981-2026-12-09-22-33-37-story-3-4-dager-paa-rad.md) — sett story 3-4 til `done` i sprint-status etter menneskelig gjennomgang
-- [ ] 2026-12-09 [story-3-4-dager-paa-rad](981-2026-12-09-22-33-37-story-3-4-dager-paa-rad.md) — Epic 4 («Innstillinger»-fanen): sjekk at toppfeltet med rekka får plass mellom 620 og 1000 px
+- [x] 2026-12-09 [story-3-4-dager-paa-rad](981-2026-12-09-22-33-37-story-3-4-dager-paa-rad.md) — Epic 4 («Innstillinger»-fanen): sjekk at toppfeltet med rekka får plass mellom 620 og 1000 px (løst 2026-12-09 i story 4.1: toppfeltet brytes i stedet for å flyte over; verifiseres i MT-4.1-05)
+- [ ] 2026-12-09 [story-4-1-okt-og-pauselengde](980-2026-12-09-22-42-49-story-4-1-okt-og-pauselengde.md) — kjør manuelle Chrome-tester MT-4.1-01..05 (særlig toppfeltet med tre faner ved 630–1000 px)
+- [ ] 2026-12-09 [story-4-1-okt-og-pauselengde](980-2026-12-09-22-42-49-story-4-1-okt-og-pauselengde.md) — sett story 4-1 til `done` i sprint-status etter menneskelig gjennomgang
+- [ ] 2026-12-09 [story-4-1-okt-og-pauselengde](980-2026-12-09-22-42-49-story-4-1-okt-og-pauselengde.md) — sjekk med skjermleser at «Lagret» og feilmeldingen i Innstillinger leses opp
