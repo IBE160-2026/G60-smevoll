@@ -53,3 +53,7 @@
 - [ ] 2026-12-08 [epic-1-autonom-kjoring](989-2026-12-08-22-43-27-epic-1-autonom-kjoring.md) — nedtelling kan vise uforskjøvet tid i opptil 30 s etter at maskinen våkner
 - [ ] 2026-12-09 [story-2-6-avbryt-og-ny-okt](988-2026-12-09-16-57-31-story-2-6-avbryt-og-ny-okt.md) — kjør manuelle Chrome-tester MT-2.6-01..09
 - [ ] 2026-12-09 [story-2-6-avbryt-og-ny-okt](988-2026-12-09-16-57-31-story-2-6-avbryt-og-ny-okt.md) — sett story 2-6 til `done` i sprint-status etter menneskelig gjennomgang
+- [ ] 2026-12-09 [story-2-7-paaminnelse-etter-okt](987-2026-12-09-18-47-08-story-2-7-paaminnelse-etter-okt.md) — kjør manuelle Chrome-tester MT-2.7-01..08
+- [ ] 2026-12-09 [story-2-7-paaminnelse-etter-okt](987-2026-12-09-18-47-08-story-2-7-paaminnelse-etter-okt.md) — sett story 2-7 til `done` i sprint-status etter menneskelig gjennomgang
+- [ ] 2026-12-09 [story-2-7-paaminnelse-etter-okt](987-2026-12-09-18-47-08-story-2-7-paaminnelse-etter-okt.md) — påminnelseslinjen gir hele øktgevinsten til siste ferdige bygg; vurder ordlyd med gruppen
+- [ ] 2026-12-09 [story-2-7-paaminnelse-etter-okt](987-2026-12-09-18-47-08-story-2-7-paaminnelse-etter-okt.md) — sjekk om bfcache-/forkastede faner beholder gammel påminnelse (story 2.8)
