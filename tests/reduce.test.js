@@ -182,8 +182,8 @@ test('tabRemoved without a warning on that tab is an accepted no-op returning th
   }
 });
 
-test('pageShown outside running (idle, break, choice) is a no-op even for a blocked host', () => {
-  for (const phase of ['idle', 'break', 'choice']) {
+test('pageShown in idle and break is a no-op even for a blocked host', () => {
+  for (const phase of ['idle', 'break']) {
     const s = stateIn(phase);
     for (const via of ['load', 'history', 'activate', 'recheck']) {
       const out = run(s, { type: 'pageShown', tabId: 3, hostname: 'www.youtube.com', via }, T0 + 999 * MIN);
@@ -473,6 +473,19 @@ test('pageShown: the stored warning holds only tabId and deadline (no hostname o
 
 // --- tick step 3: deadline abort (Story 2.2, FR-11; showAborted from Story 2.6) ------
 
+const withoutSound = (effects) => effects.filter((e) => e.type !== 'playSound');
+
+// Completion during a countdown on tab A (Story 2.7): [hideAll(A), overlay(A, showReminder)].
+function reminderEffects(tabId, { gainMin = 25, buildingType = 1, minutes = 0, required = 60, breakMin = 5,
+  lengthMin = 25, nextBuildingType = 1 } = {}) {
+  return [
+    { type: 'hideAll', exceptTabId: tabId },
+    { type: 'overlay', tabId, command: {
+      type: 'showReminder', gainMin, buildingType, minutes, required, breakMin, lengthMin, nextBuildingType,
+    } },
+  ];
+}
+
 // The effects of a warned abort on tab A for the default real-mode pick (1, Stabbur, 60 min).
 function abortedEffects(tabId, { buildingType = 1, minutes = 0, required = 60, lengthMin = 25 } = {}) {
   return [
@@ -519,7 +532,7 @@ test('deadline abort plays no sound even with sound on, in demo too', () => {
   assert.doesNotMatch(JSON.stringify(out.state), /m\.youtube\.com/);
 });
 
-test('completion wins when endsAt <= deadline: choice, minutes added, warning null, plain hideAll', () => {
+test('completion wins when endsAt <= deadline: choice, minutes added, warning null, reminder in place', () => {
   for (const endsAt of [T0 + 10000, T0 + 5000]) {
     const s = warned(3, T0 + 10000);
     s.session.endsAt = endsAt;
@@ -528,9 +541,7 @@ test('completion wins when endsAt <= deadline: choice, minutes added, warning nu
     assert.equal(out.state.phase, 'choice');
     assert.equal(out.state.warning, null);
     assert.equal(out.state.progress.real.minutes, 25);
-    assert.deepEqual(out.effects.filter((e) => e.type !== 'playSound'), [
-      { type: 'hideAll' }, { type: 'checkActiveTab' },
-    ]);
+    assert.deepEqual(out.effects.filter((e) => e.type !== 'playSound'), reminderEffects(3, { minutes: 25 }));
   }
 });
 
@@ -640,7 +651,9 @@ test('a late tick past both, session ended first (endsAt <= deadline): completio
   const out = run(seenAt(s, now), { type: 'tick' }, now);
   assert.equal(out.state.phase, 'choice');
   assert.equal(out.state.progress.real.minutes, 40);
-  assert.ok(!out.effects.some((e) => e.type === 'overlay'));
+  assert.equal(out.state.warning, null);
+  assert.ok(!out.effects.some((e) => e.command?.type === 'showAborted'));
+  assert.deepEqual(withoutSound(out.effects), reminderEffects(3, { minutes: 40 }));
 });
 
 test('a late tick past both, deadline first (deadline < endsAt): abort with showAborted, no minutes', () => {
@@ -1427,4 +1440,183 @@ test('blocklist edits while warned leave warning, phase, session and progress id
       assert.deepEqual(out.state[key], s[key], key);
     }
   }
+});
+
+// --- the reminder window after a completed session (Story 2.7, FR-12, FR-13) ------------
+
+// The matrix state: choice, pick 2 (Naust, 120 min), minutes 110, lastChoice {25, []}, breakMin 5, lengthMin 25.
+function choiceMatrix(mode = 'real') {
+  const s = stateIn('choice', { mode });
+  s.progress[mode].pick = 2;
+  s.progress[mode].minutes = 110;
+  s.lastChoice = { gainMin: 25, finishedTypes: [] };
+  s.settings.breakMin = 5;
+  s.settings.lengthMin = 25;
+  return s;
+}
+
+const MATRIX_REMINDER = {
+  type: 'showReminder', gainMin: 25, buildingType: 2, minutes: 110, required: 120, breakMin: 5, lengthMin: 25,
+  nextBuildingType: 2,
+};
+
+test('pageShown in choice, blocked host: [overlay(tab, showReminder)], no warning, a new equal state object', () => {
+  for (const mode of ['real', 'demo']) {
+    for (const via of ['load', 'history', 'activate', 'recheck']) {
+      const s = choiceMatrix(mode);
+      const out = run(s, { type: 'pageShown', tabId: 7, hostname: 'www.youtube.com', via }, T0 + 3 * MIN);
+      assert.deepEqual(out.result, { ok: true });
+      assert.notEqual(out.state, s, `${mode} ${via}`);
+      assert.deepEqual(out.state, s);
+      assert.equal(out.state.warning, null);
+      assert.deepEqual(out.effects, [{ type: 'overlay', tabId: 7, command: MATRIX_REMINDER }]);
+      assert.doesNotMatch(JSON.stringify(out.state), /www\.youtube\.com/);
+    }
+  }
+});
+
+test('reminder: a subdomain and every default entry match; the payload follows settings', () => {
+  const s = choiceMatrix();
+  s.settings.breakMin = 10;
+  s.settings.lengthMin = 40;
+  for (const hostname of ['m.youtube.com', 'tiktok.com', 'www.instagram.com', 'old.reddit.com']) {
+    const out = run(s, { type: 'pageShown', tabId: 2, hostname, via: 'load' }, T0);
+    assert.deepEqual(out.effects, [{ type: 'overlay', tabId: 2, command: { ...MATRIX_REMINDER, breakMin: 10, lengthMin: 40 } }]);
+  }
+});
+
+test('reminder with a finished type describes the last finished one; nextBuildingType is the pick', () => {
+  const s = choiceMatrix();
+  s.progress.real.minutes = 5;
+  s.lastChoice = { gainMin: 25, finishedTypes: [1] };
+  const out = run(s, blocked(7), T0);
+  assert.deepEqual(out.effects, [{ type: 'overlay', tabId: 7, command: {
+    ...MATRIX_REMINDER, buildingType: 1, minutes: 60, required: 60, nextBuildingType: 2,
+  } }]);
+  // Two finished in one session: the last one.
+  const t = choiceMatrix();
+  t.progress.real.minutes = 5;
+  t.lastChoice = { gainMin: 200, finishedTypes: [1, 2] };
+  t.progress.real.pick = 3;
+  const two = run(t, blocked(7), T0);
+  assert.deepEqual(two.effects[0].command, {
+    ...MATRIX_REMINDER, gainMin: 200, buildingType: 2, minutes: 120, required: 120, nextBuildingType: 3,
+  });
+});
+
+test('reminder: lastChoice null falls back to settings.lengthMin for gainMin', () => {
+  const s = choiceMatrix();
+  s.lastChoice = null;
+  s.settings.lengthMin = 30;
+  const out = run(s, blocked(7), T0);
+  assert.deepEqual(out.effects[0].command, { ...MATRIX_REMINDER, gainMin: 30, lengthMin: 30 });
+});
+
+test('reminder in demo mode uses the demo progress', () => {
+  const s = choiceMatrix('demo');
+  s.progress.real.pick = 5;
+  s.progress.real.minutes = 1;
+  const out = run(s, blocked(7), T0);
+  assert.deepEqual(out.effects[0].command, MATRIX_REMINDER);
+});
+
+test('pageShown in choice, non-blocked host or malformed payload: same object, no effects', () => {
+  const s = choiceMatrix();
+  for (const event of [
+    blocked(7, 'wikipedia.org'),
+    blocked(7, 'www.wikipedia.org', 'activate'),
+    blocked(7, 'youtu.be'),
+    blocked(7, ''),
+    { type: 'pageShown', tabId: -1, hostname: 'youtube.com', via: 'load' },
+    { type: 'pageShown', tabId: 7 },
+    { type: 'pageShown' },
+  ]) {
+    const out = run(s, event, T0);
+    assert.deepEqual(out.result, { ok: true });
+    assert.equal(out.state, s, JSON.stringify(event));
+    assert.deepEqual(out.effects, []);
+  }
+});
+
+test('pageShown in choice via history on another tab stores no warning and shows the reminder there', () => {
+  const s = choiceMatrix();
+  const out = run(s, blocked(4, 'reddit.com', 'history'), T0);
+  assert.equal(out.state.warning, null);
+  assert.deepEqual(out.effects, [{ type: 'overlay', tabId: 4, command: MATRIX_REMINDER }]);
+});
+
+test('completion during a countdown (tick before the deadline): choice, [hideAll(A), overlay(A, reminder)]', () => {
+  const s = stateIn('running');
+  s.progress.real.pick = 2;
+  s.progress.real.minutes = 85;
+  // Session ends at E = T0 + 25 min, warning deadline D = E + 6 s.
+  const E = T0 + 25 * MIN;
+  s.warning = { tabId: 3, deadline: E + 6000 };
+  const out = run(seenAt(s, E + 1000), { type: 'tick' }, E + 1000);
+  assert.equal(out.state.phase, 'choice');
+  assert.equal(out.state.warning, null);
+  assert.equal(out.state.session, null);
+  assert.equal(out.state.progress.real.minutes, 110);
+  assert.deepEqual(out.state.lastChoice, { gainMin: 25, finishedTypes: [] });
+  assert.deepEqual(withoutSound(out.effects), [
+    { type: 'hideAll', exceptTabId: 3 },
+    { type: 'overlay', tabId: 3, command: MATRIX_REMINDER },
+  ]);
+  assert.ok(!out.effects.some((e) => e.type === 'checkActiveTab' || e.type === 'hide'));
+});
+
+test('warned completion with sound on: playSound first, then hideAll(A) and the reminder', () => {
+  const s = stateIn('running');
+  s.settings.sound = true;
+  const E = T0 + 25 * MIN;
+  s.warning = { tabId: 3, deadline: E + 6000 };
+  const out = run(seenAt(s, E), { type: 'tick' }, E);
+  assert.deepEqual(out.effects, [{ type: 'playSound', sound: 'end' }, ...reminderEffects(3, { minutes: 25 })]);
+});
+
+test('warned completion that finishes a building: the reminder describes the finished type', () => {
+  const s = stateIn('running');
+  s.progress.real.minutes = 50; // Stabbur 60: 50 + 25 finishes it, 15 carry to the next pick (1 again).
+  const E = T0 + 25 * MIN;
+  s.warning = { tabId: 9, deadline: E + 6000 };
+  const out = run(seenAt(s, E), { type: 'tick' }, E);
+  assert.deepEqual(out.state.lastChoice, { gainMin: 25, finishedTypes: [1] });
+  assert.deepEqual(withoutSound(out.effects), reminderEffects(9, { minutes: 60, required: 60, nextBuildingType: 1 }));
+});
+
+test('warned completion via countdownExpired (endsAt <= deadline) also gives the reminder in place', () => {
+  const s = warned(3, T0 + 25 * MIN + 2000);
+  const now = T0 + 25 * MIN + 2000;
+  const out = run(seenAt(s, now), { type: 'countdownExpired' }, now);
+  assert.equal(out.state.phase, 'choice');
+  assert.deepEqual(withoutSound(out.effects), reminderEffects(3, { minutes: 25 }));
+});
+
+test('completion without a warning keeps [hideAll(), checkActiveTab()]', () => {
+  const s = stateIn('running');
+  const E = T0 + 25 * MIN;
+  const out = run(seenAt(s, E), { type: 'tick' }, E);
+  assert.equal(out.state.phase, 'choice');
+  assert.deepEqual(withoutSound(out.effects), [{ type: 'hideAll' }, { type: 'checkActiveTab' }]);
+  s.settings.sound = false;
+  assert.deepEqual(run(seenAt(s, E), { type: 'tick' }, E).effects, [{ type: 'hideAll' }, { type: 'checkActiveTab' }]);
+});
+
+test('warned and plain completion reach the same state', () => {
+  const E = T0 + 25 * MIN;
+  const plain = run(seenAt(stateIn('running'), E), { type: 'tick' }, E).state;
+  const s = stateIn('running');
+  s.warning = { tabId: 3, deadline: E + 6000 };
+  const warnedOut = run(seenAt(s, E), { type: 'tick' }, E).state;
+  assert.deepEqual(warnedOut, plain);
+});
+
+test('serialized state after the reminder flow holds no hostname', () => {
+  const E = T0 + 25 * MIN;
+  let s = stateIn('running');
+  s = run(s, blocked(3, 'm.youtube.com', 'load'), E - 3000).state;
+  s = run(seenAt(s, E), { type: 'tick' }, E).state;
+  assert.equal(s.phase, 'choice');
+  s = run(s, blocked(5, 'www.tiktok.com', 'activate'), E + 1000).state;
+  assert.doesNotMatch(JSON.stringify(s), /m\.youtube\.com|www\.tiktok\.com/);
 });

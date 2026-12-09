@@ -170,6 +170,7 @@ export function hudModel(snapshot, now, seen) {
         unit: `/ ${req} min`,
         bar,
         gainNote: `+${gain} min til ${def}`,
+        lead: 'Blokkerte sider viser en påminnelse til du har valgt.',
         primary: start('Ny økt'),
         secondary: { label: `Ta pause · ${B} min`, intent: INTENTS.chooseBreak },
       };

@@ -1,4 +1,4 @@
-// Overlay (Stories 2.2–2.6), injected on demand into a tab's top frame by the shell.
+// Overlay (Stories 2.2–2.7), injected on demand into a tab's top frame by the shell.
 // Imports nothing: the message type strings are inlined below and tests/overlay.test.js checks
 // them against shared/messages.js. Renders only its command payload, never reads storage.
 // Story 2.3: the warning window — a modal alertdialog over a scrim with the countdown,
@@ -9,6 +9,10 @@
 // Story 2.6: the aborted prompt. showAborted changes an open window in place (same host, scrim,
 // dialog and live region) or builds a fresh one; «Start ny økt» sends startSession, «Nei takk»,
 // the close button and Esc close it locally. The prompt ignores hide until dismissed.
+// Story 2.7: the reminder after a completed session. showReminder changes an open window in place
+// or builds a fresh one; a showReminder with the payload already shown is a no-op. «Ny økt» sends
+// startSession, «Ta pause» sends chooseBreak; the close button and Esc close it locally. Unlike the
+// aborted prompt, hide removes it.
 
 (() => {
   // A second injection into the same page returns at once, so there is one onMessage listener.
@@ -22,6 +26,8 @@
   const COUNTDOWN_EXPIRED = 'countdownExpired';
   const ABORT_SESSION = 'abortSession';
   const START_SESSION = 'startSession';
+  const SHOW_REMINDER = 'showReminder';
+  const CHOOSE_BREAK = 'chooseBreak';
 
   const WARNING_SECONDS = 10;
   const UPDATE_MS = 250;
@@ -395,10 +401,11 @@
   let host = null;
   let frame = null; // { root, dialog, live }: kept when the window changes mode in place
   let ui = null; // the current mode's parts: { heading, close, cycle, figure?, drain? }
-  let mode = null; // 'warning' | 'aborted' | null
+  let mode = null; // 'warning' | 'aborted' | 'reminder' | null
   let timer = null;
   let renderSeq = 0; // bumped on every render and removal; a late reply checks it
   let shownDeadline = null;
+  let shownReminder = null; // the shown reminder's payload key; a repeat with the same key is a no-op
   let expiredDeadline = null;
   let shownFigure = null;
   let pulseB = false;
@@ -468,7 +475,7 @@
 
   // Capture phase on the window: sees every key before the page and keeps it from the page while shown.
   // Tab cycles the mode's buttons; Enter/Space act only on a focused button. Esc is ignored in the
-  // warning and closes the aborted prompt locally.
+  // warning and closes the aborted prompt and the reminder locally.
   function onKey(event) {
     if (ui === null) return;
     const active = frame.root.activeElement;
@@ -477,7 +484,7 @@
     if (event.key === 'Escape') {
       event.preventDefault();
       event.stopImmediatePropagation();
-      if (mode === 'aborted') remove();
+      if (mode === 'aborted' || mode === 'reminder') remove();
       return;
     }
     if (event.key === 'Tab') {
@@ -502,6 +509,7 @@
     frame = null;
     ui = null;
     mode = null;
+    shownReminder = null;
     renderSeq += 1;
     resetCountdown();
   }
@@ -642,17 +650,64 @@
   }
 
   const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+  const isName = (value) => typeof value === 'string' && value !== '';
+
+  // Stops the warning's countdown before an in-place mode change and empties the live region.
+  function leaveCountdown() {
+    stopTimer();
+    resetCountdown();
+    if (frame !== null) frame.live.textContent = '';
+  }
+
+  // A choice button (aborted prompt, reminder): sends `type` once while waiting. On { ok: true } the
+  // window stays until the reducer's next command replaces or hides it, and the button is clickable
+  // again; any other reply removes the window, unless a newer window has replaced it meanwhile.
+  function awaitReply(button, type, seq) {
+    let waiting = false;
+    button.addEventListener('click', () => {
+      if (waiting) return;
+      waiting = true;
+      request(type).then((reply) => {
+        if (reply !== null && typeof reply === 'object' && reply.ok === true) {
+          waiting = false;
+          return;
+        }
+        if (renderSeq === seq) remove();
+      });
+    });
+  }
+
+  // Focus to the heading; the live region announces `text` on the first tick, then the interval stops.
+  function announceOnce(heading, text, seq) {
+    heading.focus({ preventScroll: true });
+    timer = setInterval(() => {
+      stopTimer();
+      if (renderSeq === seq && frame !== null) frame.live.textContent = text;
+    }, UPDATE_MS);
+  }
+
+  function primaryButton(label, sub) {
+    const button = el('button', 'btn btn-primary');
+    button.setAttribute('type', 'button');
+    button.append(el('span', 'label', label));
+    if (sub !== null) button.append(el('span', 'sub', sub));
+    return button;
+  }
+
+  function secondaryButton(label) {
+    const button = el('button', 'btn btn-secondary', label);
+    button.setAttribute('type', 'button');
+    return button;
+  }
 
   // The aborted prompt (FR-11, UX-DR13): neutral, no countdown, no red, nothing about loss.
   function showAborted(message) {
     const { buildingName, buildingType, minutes, required, lengthMin } = message;
-    stopTimer();
-    resetCountdown();
-    if (frame !== null) frame.live.textContent = '';
+    leaveCountdown();
 
     const close = closeButton('Lukk');
     const { head, heading } = headBlock('Økta ble avbrutt', 'Vil du starte en ny?', { buildingType, minutes, required });
-    const named = typeof buildingName === 'string' && buildingName !== '';
+    const named = isName(buildingName);
 
     const nodes = [close, head];
     if (named && Number.isFinite(minutes) && Number.isFinite(required)) {
@@ -660,12 +715,9 @@
     }
 
     const actions = el('div', 'actions');
-    const start = el('button', 'btn btn-primary');
-    start.setAttribute('type', 'button');
-    start.append(el('span', 'label', 'Start ny økt'));
-    if (named && Number.isFinite(lengthMin)) start.append(el('span', 'sub', `+${lengthMin} min til ${buildingName}`));
-    const no = el('button', 'btn btn-secondary', 'Nei takk');
-    no.setAttribute('type', 'button');
+    const start = primaryButton('Start ny økt',
+      named && Number.isFinite(lengthMin) ? `+${lengthMin} min til ${buildingName}` : null);
+    const no = secondaryButton('Nei takk');
     actions.append(start, no);
     nodes.push(actions);
 
@@ -674,37 +726,62 @@
     renderSeq += 1;
     const seq = renderSeq;
 
-    // «Start ny økt» sends once. On { ok: true } the prompt stays until the reducer's recheck sends
-    // showWarning; any other reply closes it, unless a newer window has replaced it meanwhile.
-    let waiting = false;
-    start.addEventListener('click', () => {
-      if (waiting) return;
-      waiting = true;
-      request(START_SESSION).then((reply) => {
-        if (reply !== null && typeof reply === 'object' && reply.ok === true) {
-          // Clickable again in case no showWarning follows (the recheck found no blocked page).
-          waiting = false;
-          return;
-        }
-        if (renderSeq === seq) remove();
-      });
-    });
+    // «Start ny økt» sends once; the reducer's recheck then sends showWarning (or nothing).
+    awaitReply(start, START_SESSION, seq);
     no.addEventListener('click', () => remove());
     close.addEventListener('click', () => remove());
 
     ui = { heading, close, cycle: [start, no, close] };
-    heading.focus({ preventScroll: true });
-    // Announced on the first tick, like the warning's numbers; then the interval stops.
-    timer = setInterval(() => {
-      stopTimer();
-      if (renderSeq === seq && frame !== null) frame.live.textContent = 'Økta ble avbrutt.';
-    }, UPDATE_MS);
+    announceOnce(heading, 'Økta ble avbrutt.', seq);
+  }
+
+  const REMINDER_FIELDS = ['gainMin', 'buildingType', 'buildingName', 'minutes', 'required', 'breakMin',
+    'lengthMin', 'nextBuildingType', 'nextBuildingName'];
+
+  // The reminder after a completed session (FR-12, UX-DR14): calm, no countdown, no red, no loss.
+  function showReminder(message) {
+    const key = JSON.stringify(REMINDER_FIELDS.map((field) => message[field] ?? null));
+    // Route changes and rechecks on an open reminder neither rebuild it nor steal focus.
+    if (mode === 'reminder' && key === shownReminder) return;
+    const { gainMin, buildingType, buildingName, minutes, required, breakMin, lengthMin, nextBuildingName } = message;
+    leaveCountdown();
+
+    const choose = 'Velg ny økt eller pause.';
+    let lineText = choose;
+    if (isName(buildingName) && Number.isFinite(gainMin) && Number.isFinite(minutes) && Number.isFinite(required)) {
+      const stands = minutes === required ? 'står ferdig' : `står på ${minutes} av ${required} min`;
+      lineText = `${capitalize(buildingName)} fikk ${gainMin} min og ${stands}. ${choose}`;
+    }
+
+    const close = closeButton('Lukk');
+    const { head, heading } = headBlock('Økta er ferdig', lineText, { buildingType, minutes, required });
+    const note = el('p', 'note', 'Du mister ingenting ved å bli her. Påminnelsen kommer på blokkerte sider til du har valgt.');
+
+    const actions = el('div', 'actions');
+    const start = primaryButton('Ny økt',
+      isName(nextBuildingName) && Number.isFinite(lengthMin) ? `+${lengthMin} min til ${nextBuildingName}` : null);
+    const pause = secondaryButton(Number.isFinite(breakMin) ? `Ta pause · ${breakMin} min` : 'Ta pause');
+    actions.append(start, pause);
+
+    mount([close, head, note, actions]);
+    mode = 'reminder';
+    shownReminder = key;
+    renderSeq += 1;
+    const seq = renderSeq;
+
+    awaitReply(start, START_SESSION, seq);
+    awaitReply(pause, CHOOSE_BREAK, seq);
+    close.addEventListener('click', () => remove());
+
+    ui = { heading, close, cycle: [start, pause, close] };
+    announceOnce(heading, 'Økta er ferdig.', seq);
   }
 
   chrome.runtime.onMessage.addListener((message) => {
     if (message === null || typeof message !== 'object') return false;
     if (message.type === SHOW_WARNING) showWarning(message);
     else if (message.type === SHOW_ABORTED) showAborted(message);
+    else if (message.type === SHOW_REMINDER) showReminder(message);
     else if (message.type === HIDE && mode !== 'aborted') remove();
     return false;
   });

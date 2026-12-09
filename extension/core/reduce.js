@@ -89,6 +89,7 @@ function completeSession(state, now, effects) {
   const progress = state.progress[state.activeMode];
   const { lengthMin, endsAt } = state.session;
   const finishedTypes = [];
+  const warnedTab = state.warning === null ? null : state.warning.tabId;
 
   progress.minutes += lengthMin;
   let required = requiredMinutes(progress.pick);
@@ -111,8 +112,14 @@ function completeSession(state, now, effects) {
   state.phase = 'choice';
 
   if (state.settings.sound && now - endsAt <= SOUND_LATE_LIMIT_MS) effects.push(playSound('end'));
-  effects.push(hideAll());
-  effects.push(checkActiveTab());
+  if (warnedTab !== null) {
+    // Completion during a countdown (FR-13): the warned tab's window turns into the reminder in
+    // place; every other tab is hidden. No checkActiveTab: the warned tab already gets its command.
+    effects.push(hideAll(warnedTab), overlay(warnedTab, reminderCommand(state)));
+  } else {
+    effects.push(hideAll());
+    effects.push(checkActiveTab());
+  }
 }
 
 function endBreak(state, now, effects) {
@@ -120,6 +127,34 @@ function endBreak(state, now, effects) {
   state.phase = 'idle';
   state.breakEndsAt = null;
   if (state.settings.sound && now - breakEndsAt <= SOUND_LATE_LIMIT_MS) effects.push(playSound('end'));
+}
+
+// The showReminder command (FR-12) for the reminder window in `choice`, built from the state (not
+// mutated). With a building finished in the last session it describes the last finished type
+// (minutes === required); otherwise the current pick. nextBuildingType is the pick a new session
+// builds on. gainMin falls back to settings.lengthMin like the Byen HUD.
+function reminderCommand(state) {
+  const progress = state.progress[state.activeMode];
+  const finishedTypes = state.lastChoice?.finishedTypes ?? [];
+  const pick = progress.pick;
+  let buildingType = pick;
+  let minutes = progress.minutes;
+  let required = requiredMinutes(pick);
+  if (finishedTypes.length > 0) {
+    buildingType = finishedTypes[finishedTypes.length - 1];
+    required = requiredMinutes(buildingType);
+    minutes = required;
+  }
+  return {
+    type: COMMANDS.showReminder,
+    gainMin: state.lastChoice?.gainMin ?? state.settings.lengthMin,
+    buildingType,
+    minutes,
+    required,
+    breakMin: state.settings.breakMin,
+    lengthMin: state.settings.lengthMin,
+    nextBuildingType: pick,
+  };
 }
 
 // A warned abort (FR-11, FR-13): the deadline passed (tick step 3, countdownExpired) or Ida clicked
@@ -272,8 +307,9 @@ function showWarning(state, tabId, deadline, entry) {
   });
 }
 
-// pageShown (FR-9, FR-10, FR-11, AD-5): only while running; malformed payloads and every other case
-// are lenient accepted no-ops (same object).
+// pageShown (FR-9 to FR-12, AD-5): while running, and in choice for the reminder; malformed payloads
+// and every other case are lenient accepted no-ops (same object).
+// - Choice: a blocked host shows the reminder in that tab (a new state object, nothing changed).
 // - No warning: a blocked host in the active tab starts the 10 s countdown.
 // - Warning on tab A, page shown on A: a blocked host (route change, reload, recheck) resends
 //   showWarning with the same deadline (the overlay ignores it); a non-blocked host is leaving:
@@ -282,8 +318,15 @@ function showWarning(state, tabId, deadline, entry) {
 //   its own fresh countdown. Another tab via load/history/recheck changes nothing.
 // Leaving never touches session.endsAt, progress or anything but `warning`.
 function reducePageShown(input, event, now) {
-  if (input.phase !== 'running' || !input.session) return accept(input, []);
   const { tabId, hostname, via } = event;
+  if (input.phase === 'choice') {
+    // FR-12: every blocked page in choice shows the reminder (any via); no warning, nothing stored
+    // but a new state object.
+    if (!isNonNegativeInteger(tabId) || typeof hostname !== 'string') return accept(input, []);
+    if (matchingEntry(hostname, input.blocklist) === null) return accept(input, []);
+    return accept(structuredClone(input), [overlay(tabId, reminderCommand(input))]);
+  }
+  if (input.phase !== 'running' || !input.session) return accept(input, []);
   if (!isNonNegativeInteger(tabId) || typeof hostname !== 'string') return accept(input, []);
   const entry = matchingEntry(hostname, input.blocklist);
 

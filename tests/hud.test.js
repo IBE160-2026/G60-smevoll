@@ -180,16 +180,30 @@ test('running not resumed: no resumed line', () => {
   assert.doesNotMatch(hudHtml(model), /class="note"/);
 });
 
-test('choice: gain note, Ny økt and Ta pause', () => {
+test('choice: gain note, reminder note, Ny økt and Ta pause', () => {
   const s = state({ phase: 'choice', lastChoice: { gainMin: 25, finishedTypes: [] } }, { minutes: 25 });
   const html = render(s);
   assert.equal(
     text(html),
-    'Økta er ferdig 25 / 60 min +25 min til stabburet Ny økt +25 min til stabburet Ta pause · 5 min',
+    'Økta er ferdig 25 / 60 min +25 min til stabburet Blokkerte sider viser en påminnelse til du har valgt. '
+      + 'Ny økt +25 min til stabburet Ta pause · 5 min',
   );
   assert.deepEqual(intents(html), ['startSession', 'chooseBreak']);
   assert.match(html, /<p class="gain-note">\+25 min til stabburet<\/p>/);
+  // Story 2.7 (UX-DR9): the reminder note right under the gain note.
+  assert.match(html, /<p class="gain-note">[^<]*<\/p><p class="lead">Blokkerte sider viser en påminnelse til du har valgt\.<\/p>/);
+  assert.equal(hudModel(s, NOW).lead, 'Blokkerte sider viser en påminnelse til du har valgt.');
   assert.match(html, /progressbar/);
+});
+
+test('the reminder note is shown only in choice', () => {
+  for (const s of [
+    state({ phase: 'idle' }, { minutes: 25 }),
+    running(1500000),
+    state({ phase: 'break', breakEndsAt: NOW + 192000 }, { minutes: 25 }),
+  ]) {
+    assert.doesNotMatch(render(s), /påminnelse/, s.phase);
+  }
 });
 
 test('choice: lastChoice null falls back to lengthMin; breakMin follows settings', () => {

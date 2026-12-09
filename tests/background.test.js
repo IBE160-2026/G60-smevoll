@@ -430,3 +430,54 @@ test('the registered committed, activated and focus listeners each start a warni
   stores.session.warning = null;
   await send({ type: 'stopSession' });
 });
+
+test('a tick that completes the session during a warning turns tab 3 into the reminder (Story 2.7)', async () => {
+  const s = initialState();
+  const now = Date.now();
+  s.phase = 'running';
+  s.session = { startedAt: now - 25 * 60000, lengthMin: 25, endsAt: now - 1000, resumed: false };
+  s.lastSeen = now - 1000;
+  s.progress.real.pickLocked = true;
+  s.progress.real.pick = 2;
+  s.progress.real.minutes = 85;
+  s.warning = { tabId: 3, deadline: now + 5000 };
+  const { warning, ...local } = s;
+  stores.local = structuredClone(local);
+  stores.session = { warning };
+  alarms.set('warning', { when: warning.deadline });
+  reset([{ ...YT_TAB }, { id: 4, windowId: 10, active: false, url: 'https://www.wikipedia.org/' }]);
+
+  listeners.alarm[0]({ name: 'end' });
+  await waitFor(() => stores.local.phase === 'choice');
+  await waitFor(() => calls.tabApi.some(([name, id]) => name === 'tabs.sendMessage' && id === 3));
+  for (let i = 0; i < 20; i += 1) await settle();
+  assert.equal(stores.local.progress.real.minutes, 110);
+  assert.equal(stores.session.warning, null);
+  assert.ok(!alarms.has('warning'));
+  const messages = calls.tabApi.filter(([name]) => name === 'tabs.sendMessage');
+  assert.deepEqual(messages.filter(([, id]) => id === 4), [['tabs.sendMessage', 4, { type: 'hide' }]]);
+  assert.deepEqual(messages.filter(([, id]) => id === 3), [
+    ['tabs.sendMessage', 3, {
+      type: 'showReminder', gainMin: 25, buildingType: 2, buildingName: 'naustet', minutes: 110, required: 120,
+      breakMin: 5, lengthMin: 25, nextBuildingType: 2, nextBuildingName: 'naustet',
+    }],
+  ]);
+  // No checkActiveTab: the active tab is not queried again.
+  assert.ok(!calls.tabApi.some(([name, query]) => name === 'tabs.query' && query && query.active));
+
+  // In choice a blocked page load shows the reminder again; nothing about the page is stored.
+  calls.tabApi.length = 0;
+  listeners.committed[0]({ tabId: 3, frameId: 0, url: YT_TAB.url });
+  await waitFor(() => calls.tabApi.some(([name]) => name === 'tabs.sendMessage'));
+  const again = calls.tabApi.filter(([name]) => name === 'tabs.sendMessage');
+  assert.equal(again[0][1], 3);
+  assert.equal(again[0][2].type, 'showReminder');
+  assert.equal(stores.session.warning, null);
+  assert.doesNotMatch(JSON.stringify(stores), /www\.youtube|secret|youtube\.com\/watch/);
+  calls.tabApi.length = 0;
+  await send({ type: 'chooseBreak' });
+  // chooseBreak's hideAll clears the reminder on tab 3.
+  await waitFor(() => calls.tabApi.some(([name, id, msg]) => name === 'tabs.sendMessage' && id === 3
+    && msg.type === 'hide'));
+  assert.equal(stores.local.phase, 'break');
+});

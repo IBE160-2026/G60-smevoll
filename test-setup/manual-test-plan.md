@@ -163,7 +163,7 @@ HUD-en og øya kommer i Story 1.5 og 1.6. Til da er verden under topplinjen tomt
   2. Les panelet når økta er ferdig.
   3. Klikk «Ta pause · 5 min».
   4. La pausen gå ut uten å klikke noe.
-- **Forventet resultat:** I steg 2 viser panelet «Økta er ferdig», «25 / 60 min», fremdriftslinjen fylt omtrent 42 %, den gule linjen «+25 min til stabburet», knappen «Ny økt» med «+25 min til stabburet» og knappen «Ta pause · 5 min». Valget venter så lenge det trengs. Etter steg 3 viser panelet «Pause», nedtelling «5:00 igjen» eller litt under, «Ingenting er blokkert nå. Når pausen er over, starter du neste økt selv.» og «Start økt nå». I steg 4 skifter panelet av seg selv til «Stabbur under bygging», «25 / 60 min» og «Start økt» uten at du klikker. Ingen ny økt starter av seg selv.
+- **Forventet resultat:** I steg 2 viser panelet «Økta er ferdig», «25 / 60 min», fremdriftslinjen fylt omtrent 42 %, den gule linjen «+25 min til stabburet» (fra Story 2.7 med linjen «Blokkerte sider viser en påminnelse til du har valgt.» rett under), knappen «Ny økt» med «+25 min til stabburet» og knappen «Ta pause · 5 min». Valget venter så lenge det trengs. Etter steg 3 viser panelet «Pause», nedtelling «5:00 igjen» eller litt under, «Ingenting er blokkert nå. Når pausen er over, starter du neste økt selv.» og «Start økt nå». I steg 4 skifter panelet av seg selv til «Stabbur under bygging», «25 / 60 min» og «Start økt» uten at du klikker. Ingen ny økt starter av seg selv.
 
 ### MT-1.5-04 — «Start økt nå» i pausen
 
@@ -466,7 +466,7 @@ Merk: Testene ble skrevet før Story 2.5. Fra Story 2.5 fjernes varselet når de
   1. Uten aktiv økt (Idle): åpne `https://www.youtube.com/` og `https://www.tiktok.com/`, og bytt mellom fanene.
   2. Start en økt, la den gå ferdig (eller bruk demomodus), og velg pause.
   3. Under pausen: åpne `https://www.instagram.com/` og bytt til youtube-fanen.
-- **Forventet resultat:** Ingen boks vises i steg 1 eller 3. `warning` i service worker-konsollen er `null`, og service worker-konsollen viser ingen feilmeldinger fra disse fanene.
+- **Forventet resultat:** Ingen boks vises i steg 1 eller 3. (Fra Story 2.7 viser blokkerte sider en rolig påminnelse mens valget i steg 2 venter, se MT-2.7-01; den forsvinner når pausen velges.) `warning` i service worker-konsollen er `null`, og service worker-konsollen viser ingen feilmeldinger fra disse fanene.
 
 ### MT-2.2-05 — Å bli på siden i 10 sekunder avbryter økta
 
@@ -481,7 +481,7 @@ Merk: Testene ble skrevet før Story 2.5. Fra Story 2.5 fjernes varselet når de
 
 Her testes selve varselvinduet: tekstene, at siden bak ikke kan klikkes, fokus, tastatur og skjermleser. Ringen, bygningsbildet, smal visning og redusert bevegelse testes i Story 2.4 under. Testsidene står i `test-setup/test-blocklist.md`.
 
-Merk: Fra Story 2.6 avbryter «Avbryt økt» og lukkeknappen økta straks, og vinduet endres til «Økta ble avbrutt» (se MT-2.6-02 og MT-2.6-03). Når en test her sier at økta avbrytes ved 0, vises den samme meldingen. Fra Story 2.5 fjerner det varselet å forlate den varslede fanen.
+Merk: Fra Story 2.7 forsvinner ikke vinduet hvis økta blir ferdig mens tallet teller ned; det samme vinduet endres til påminnelsen «Økta er ferdig» (se MT-2.7-05). Fra Story 2.6 avbryter «Avbryt økt» og lukkeknappen økta straks, og vinduet endres til «Økta ble avbrutt» (se MT-2.6-02 og MT-2.6-03). Når en test her sier at økta avbrytes ved 0, vises den samme meldingen. Fra Story 2.5 fjerner det varselet å forlate den varslede fanen.
 
 ### MT-2.3-01 — Varselvinduet kommer innen ett sekund med alle tekstene
 
@@ -770,3 +770,81 @@ Her testes avbruddet og meldingen etterpå: at samme vindu endres på stedet til
   1. Gjør Chrome-vinduet smalere enn 480 px (eller bruk enhetsvisning i utviklerverktøyene med bredde 375 px).
   2. Start en økt, åpne `https://www.youtube.com/` og klikk «Avbryt økt».
 - **Forventet resultat:** «Økta ble avbrutt» vises med mindre innrykk og mindre bilde, som varselvinduet i smal visning. «Start ny økt» og «Nei takk» går over hele panelets bredde under hverandre, all tekst er lesbar og ingenting er kuttet av eller går utenfor panelet. X-en overlapper ikke overskriften.
+
+## Story 2.7: Påminnelsen etter en fullført økt
+
+Her testes påminnelsen som vises på blokkerte sider etter en fullført økt, til Ida har valgt ny økt eller pause: tekstene, knappene, at den kommer tilbake etter lukking, og at et varsel som pågår når økta blir ferdig, endres på stedet. Testsidene står i `test-setup/test-blocklist.md`. Forkort økta med snarveien fra Story 1.5. Tilstanden leses i service worker-konsollen med `await chrome.storage.local.get(['phase', 'progress'])` og `await chrome.storage.session.get('warning')`. Eksemplene under gjelder stabburet med 25 min økt og 5 min pause; bruk bygningen og tallene Byen viser.
+
+### MT-2.7-01 — Påminnelsen etter en fullført økt
+
+- **Krav:** FR-12, UX-DR9, UX-DR14
+- **Steg:**
+  1. Merk deg minuttene i Byen (for eksempel 0 av 60 min). Start en økt, forkort den, og vent til Byen viser «Økta er ferdig».
+  2. Les panelet i Byen.
+  3. Åpne `https://www.youtube.com/` i en ny fane.
+- **Forventet resultat:** I steg 2 står linjen «Blokkerte sider viser en påminnelse til du har valgt.» rett under «+25 min til stabburet». I steg 3 dekkes siden innen ett sekund av den mørke flaten med et vindu: «Økta er ferdig», «Stabburet fikk 25 min og står på 25 av 60 min. Velg ny økt eller pause.», bildet av stabburet til venstre, notatet «Du mister ingenting ved å bli her. Påminnelsen kommer på blokkerte sider til du har valgt.», en gull knapp «Ny økt» med «+25 min til stabburet» under, en stille knapp «Ta pause · 5 min» og en X øverst til høyre. Det er ingen nedtelling, ingen ring, ingen korallrød farge og ingen tekst om tap. `warning` er `null`, og ingen adresse er lagret. Ble et bygg ferdig i økta, står det «… og står ferdig. Velg ny økt eller pause.» og bildet viser det ferdige bygget. Med `https://www.wikipedia.org/` vises ingenting.
+
+### MT-2.7-02 — «Ny økt» gir et varsel med 10
+
+- **Krav:** FR-12, FR-9
+- **Steg:**
+  1. Fra MT-2.7-01: klikk «Ny økt» i påminnelsen på youtube-siden. Klikk gjerne flere ganger raskt.
+  2. Gå til Focus App-fanen og stopp økta.
+- **Forventet resultat:** Påminnelsen forsvinner og erstattes straks av et nytt varselvindu «Økta di pågår» med tallet 10 (et kort blink mellom dem er akseptert). Bare én økt startes. Byen viser en pågående økt, og påminnelseslinjen er borte.
+
+### MT-2.7-03 — «Ta pause» i alle faner
+
+- **Krav:** FR-12, FR-13
+- **Steg:**
+  1. Fullfør en økt (forkortet). Åpne `https://www.youtube.com/` i én fane og `https://www.reddit.com/` i en annen, og bytt mellom dem slik at begge har vist påminnelsen.
+  2. Klikk «Ta pause · 5 min» i påminnelsen på reddit-fanen.
+  3. Rull og klikk på siden, og bytt til youtube-fanen. Se så på Byen.
+  4. Stopp pausen med «Start økt nå», og stopp økta. Fullfør så en ny økt (forkortet), og åpne `https://www.youtube.com/` slik at påminnelsen vises. Legg Focus App-fanen og youtube-fanen i hvert sitt vindu side om side, og klikk «Ta pause · 5 min» i Byen (ikke i påminnelsen).
+- **Forventet resultat:** Etter steg 2 forsvinner påminnelsen i alle faner, og den mørke flaten er borte. Siden kan rulles og klikkes som vanlig, og tastene virker. Youtube-fanen viser ingen påminnelse. Byen viser «Pause» med nedtelling, og linjen «Blokkerte sider viser en påminnelse til du har valgt.» er borte. I steg 4 forsvinner påminnelsen på youtube-fanen straks etter klikket i Byen, uten at du rører den, og siden kan brukes som vanlig. Byen viser «Pause», og påminnelseslinjen er borte.
+
+### MT-2.7-04 — Påminnelsen kommer tilbake etter lukking
+
+- **Krav:** FR-12, UX-DR14
+- **Steg:**
+  1. Fullfør en økt (forkortet) og åpne `https://www.youtube.com/`.
+  2. Klikk X-en (verktøytips «Lukk»).
+  3. Bytt til en annen fane og tilbake til youtube-fanen.
+  4. Trykk Esc i påminnelsen. Klikk deretter en annen video på YouTube (sidebytte uten ny innlasting), og last siden på nytt.
+- **Forventet resultat:** I steg 2 og 4 forsvinner påminnelsen straks, uten at noe sendes eller startes; Byen viser fortsatt «Økta er ferdig». I steg 3 kommer påminnelsen tilbake. I steg 4 kommer den tilbake ved sidebyttet og ved ny innlasting. Mens påminnelsen står åpen, bygges den ikke på nytt ved sidebytter: fokus blir der det var.
+
+### MT-2.7-05 — Økta blir ferdig mens tallet teller ned
+
+- **Krav:** FR-13, AD-4
+- **Steg:**
+  1. Merk deg minuttene i Byen. Start en økt.
+  2. Ha denne kommandoen klar i service worker-konsollen: `const s = await chrome.storage.local.get('session'); s.session.endsAt = Date.now() + 2000; await chrome.storage.local.set(s)`.
+  3. Åpne `https://www.youtube.com/` i en ny fane. Kjør kommandoen mens tallet viser omtrent 8.
+  4. Se på vinduet til det endrer seg, og gå så til Focus App-fanen.
+- **Forventet resultat:** Senest når tallet når 0, endres det samme vinduet (det forsvinner ikke og blinker ikke) til påminnelsen «Økta er ferdig» med tekstene fra MT-2.7-01. Det står aldri «Økta ble avbrutt». Byen viser «Økta er ferdig», og minuttene er 25 høyere enn i steg 1. `warning` er `null`.
+
+### MT-2.7-06 — Ingenting i pause eller hvile
+
+- **Krav:** FR-13, NFR-1
+- **Steg:**
+  1. Uten aktiv økt (hvile): åpne `https://www.youtube.com/` og `https://www.tiktok.com/`, og bytt mellom fanene.
+  2. Fullfør en økt, velg «Ta pause · 5 min», og bytt mellom de samme fanene under pausen.
+- **Forventet resultat:** Ingen påminnelse eller varsel vises i steg 1 eller under pausen i steg 2. `warning` er `null`, og service worker-konsollen viser ingen feil.
+
+### MT-2.7-07 — Skjermleser og tastatur i påminnelsen
+
+- **Krav:** UX-DR22, UX-DR24
+- **Steg:**
+  1. Slå på en skjermleser (NVDA på Windows eller VoiceOver på macOS).
+  2. Fullfør en økt (forkortet) og åpne `https://www.youtube.com/` med tastaturet.
+  3. Trykk Enter med en gang, mens fokus står på overskriften.
+  4. Trykk Tab fire ganger, og deretter Shift+Tab to ganger.
+  5. Trykk Esc.
+- **Forventet resultat:** Når påminnelsen kommer, står fokus på overskriften «Økta er ferdig», og skjermleseren sier «Økta er ferdig.». Dialogen leses med navnet «Økta er ferdig» og linjen om bygget som beskrivelse. I steg 3 gjør Enter ingenting. I steg 4 går fokus «Ny økt» → «Ta pause · 5 min» → lukkeknappen → «Ny økt», og tilbake med Shift+Tab; fokus kommer aldri til siden bak. Alle tre knappene har synlig gull fokusring. Lukkeknappen leses som «Lukk», og «Ny økt» leses med «+25 min til stabburet». I steg 5 lukkes påminnelsen uten at noe startes.
+
+### MT-2.7-08 — Påminnelsen i et smalt vindu
+
+- **Krav:** UX-DR14, UX-DR15
+- **Steg:**
+  1. Gjør Chrome-vinduet smalere enn 480 px (eller bruk enhetsvisning i utviklerverktøyene med bredde 375 px).
+  2. Fullfør en økt (forkortet) og åpne `https://www.youtube.com/`.
+- **Forventet resultat:** «Økta er ferdig» vises med mindre innrykk og mindre bilde, som varselvinduet i smal visning. Den lange linjen og notatet brytes, «Ny økt» og «Ta pause · 5 min» går over hele panelets bredde under hverandre, og ingenting er kuttet av eller går utenfor panelet. X-en overlapper ikke overskriften.

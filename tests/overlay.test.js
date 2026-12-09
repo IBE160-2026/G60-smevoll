@@ -1,4 +1,4 @@
-// Stories 2.2–2.6: the overlay (overlay/overlay.js) and its warning window,
+// Stories 2.2–2.7: the overlay (overlay/overlay.js) and its warning window,
 // run against a tiny fake DOM, chrome and clock.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -173,6 +173,10 @@ test('overlay.js imports nothing, inlines the shared message strings and never r
   assert.match(SOURCE, new RegExp(`'${INTENTS.abortSession}'`));
   assert.match(SOURCE, new RegExp(`const SHOW_ABORTED = '${COMMANDS.showAborted}';`));
   assert.match(SOURCE, new RegExp(`const START_SESSION = '${INTENTS.startSession}';`));
+  assert.match(SOURCE, new RegExp(`const SHOW_REMINDER = '${COMMANDS.showReminder}';`));
+  assert.match(SOURCE, new RegExp(`const CHOOSE_BREAK = '${INTENTS.chooseBreak}';`));
+  assert.equal(COMMANDS.showReminder, 'showReminder');
+  assert.equal(INTENTS.chooseBreak, 'chooseBreak');
   assert.equal(COMMANDS.showWarning, 'showWarning');
   assert.equal(COMMANDS.showAborted, 'showAborted');
   assert.equal(INTENTS.startSession, 'startSession');
@@ -524,14 +528,14 @@ test('one capture-phase keydown listener while shown; hide removes host, interva
 
 test('hide removes the window; other types are ignored; shown again after a hide', () => {
   const page = load();
-  page.message({ type: 'showReminder', gainMin: 25 });
+  page.message({ type: 'showCornerTimer', gainMin: 25 });
   page.message({ type: 'somethingElse' });
   page.message(null);
   assert.equal(page.host(), null);
   assert.equal(page.keyListeners.length, 0);
   showFull(page);
   assert.ok(page.host());
-  page.message({ type: 'showReminder' });
+  page.message({ type: 'showCornerTimer' });
   page.message({ type: 'somethingElse' });
   assert.ok(page.host());
   assert.equal(page.heading().textContent, HEADING);
@@ -1220,10 +1224,14 @@ test('missing data omits the note and the gain line, never shows undefined', () 
   assert.ok(noSub.vignette());
 });
 
-test('the overlay sends only abortSession, countdownExpired and startSession', () => {
-  // Calls of send()/request(), not their definitions (function send(type) / function request(type)).
-  const sentTypes = [...SOURCE.matchAll(/(?<!function )\b(?:send|request)\((\w+)\)/g)].map((m) => m[1]);
-  assert.deepEqual([...new Set(sentTypes)].sort(), ['ABORT_SESSION', 'COUNTDOWN_EXPIRED', 'START_SESSION']);
+test('the overlay sends only abortSession, countdownExpired, startSession and chooseBreak', () => {
+  // Calls of send()/request() and awaitReply(button, TYPE, seq), not their definitions; awaitReply
+  // passes its own `type` parameter to request().
+  const direct = [...SOURCE.matchAll(/(?<!function )\b(?:send|request)\((\w+)\)/g)].map((m) => m[1]);
+  assert.deepEqual([...new Set(direct)].sort(), ['ABORT_SESSION', 'COUNTDOWN_EXPIRED', 'type']);
+  const viaReply = [...SOURCE.matchAll(/(?<!function )\bawaitReply\(\w+, (\w+), \w+\)/g)].map((m) => m[1]);
+  assert.deepEqual([...new Set(viaReply)].sort(), ['CHOOSE_BREAK', 'START_SESSION']);
+  assert.equal(SOURCE.match(/\brequest\(/g).length, 2, 'request is called only inside awaitReply');
   // chrome.runtime.sendMessage is called only inside send() and request().
   assert.equal(SOURCE.match(/chrome\.runtime\.sendMessage\(/g).length, 2);
   for (const name of ['send', 'request']) {
@@ -1255,4 +1263,291 @@ test('stylesheet: aborted note, actions and buttons per the mock; no red in the 
     .map((sel) => rule(style, sel)).join('\n');
   assert.doesNotMatch(aborted, /#f0a090|#b23a2c|#8e2d22|red/i);
   assert.match(mediaBlock(style, '(prefers-reduced-motion: reduce)'), /\.btn \{ transition: none; \}/);
+});
+
+// ---------- Story 2.7: the reminder after a completed session ----------
+
+const REMINDER_HEADING = 'Økta er ferdig';
+const REMINDER_LINE = 'Naustet fikk 25 min og står på 110 av 120 min. Velg ny økt eller pause.';
+const REMINDER_NOTE = 'Du mister ingenting ved å bli her. Påminnelsen kommer på blokkerte sider til du har valgt.';
+const NEW_SESSION = 'Ny økt';
+const NEW_SUB = '+25 min til naustet';
+const PAUSE = 'Ta pause · 5 min';
+const REMINDER_TEXTS = [REMINDER_HEADING, REMINDER_LINE, REMINDER_NOTE, NEW_SESSION, NEW_SUB, PAUSE];
+
+function reminderPayload(extra = {}) {
+  return { type: 'showReminder', gainMin: 25, buildingType: 2, buildingName: 'naustet', minutes: 110, required: 120,
+    breakMin: 5, lengthMin: 25, nextBuildingType: 2, nextBuildingName: 'naustet', ...extra };
+}
+const showReminderFull = (page, extra = {}) => page.message(reminderPayload(extra));
+const pauseButton = (page) => page.find((el) => el.tagName === 'BUTTON' && hasClass(el, 'btn-secondary'));
+
+test('showReminder with no window open builds a fresh reminder with the exact texts', () => {
+  const page = load();
+  showReminderFull(page);
+  const host = page.host();
+  assert.ok(host);
+  assert.equal(host.shadowMode, 'closed');
+  assert.equal(page.documentElement.children.length, 1);
+  assert.deepEqual(page.texts(), REMINDER_TEXTS);
+  const dialog = page.find((el) => el.attributes.role === 'alertdialog');
+  assert.equal(dialog.attributes['aria-modal'], 'true');
+  assert.equal(page.find((el) => el.attributes.id === dialog.attributes['aria-describedby']).textContent, REMINDER_LINE);
+  assert.ok(page.vignette());
+  assert.equal(page.byClass('dial'), null);
+  assert.equal(page.byClass('figure'), null);
+  assert.equal(page.abortButton(), null);
+  assert.equal(page.buttons().length, 3);
+  const close = lukkButton(page);
+  assert.ok(close);
+  assert.equal(close.attributes.title, 'Lukk');
+  assert.equal(dialog.children[0], close);
+  assert.equal(dialog.children.at(-1), page.live());
+  const start = startButton(page);
+  assert.deepEqual(start.children.map((c) => [c.className, c.textContent]), [['label', NEW_SESSION], ['sub', NEW_SUB]]);
+  assert.deepEqual(page.byClass('actions').children, [start, pauseButton(page)]);
+  assert.equal(pauseButton(page).textContent, PAUSE);
+  assert.equal(page.active(), page.heading());
+  assert.equal(page.heading().attributes.tabindex, '-1');
+  assert.equal(page.keyListeners.length, 1);
+  assert.ok(page.all().every((el) => !String(el.textContent).includes('undefined')));
+  assert.ok(page.texts().every((t) => !/tap|tapt|avbr/i.test(t)));
+});
+
+test('the reminder line says «står ferdig» when minutes equal required; other payload values follow', () => {
+  const page = load();
+  showReminderFull(page, { gainMin: 40, buildingType: 1, buildingName: 'stabburet', minutes: 60, required: 60,
+    breakMin: 10, lengthMin: 40, nextBuildingType: 6, nextBuildingName: 'brygga' });
+  assert.deepEqual(page.texts(), [REMINDER_HEADING, 'Stabburet fikk 40 min og står ferdig. Velg ny økt eller pause.',
+    REMINDER_NOTE, NEW_SESSION, '+40 min til brygga', 'Ta pause · 10 min']);
+  // Finished: full solid, no scaffold.
+  assert.equal(page.byClass('scaffold'), null);
+});
+
+test('reminder missing data: plain line, no sub, «Ta pause», never undefined', () => {
+  const cases = [
+    { type: 'showReminder' },
+    reminderPayload({ buildingName: '', nextBuildingName: '', breakMin: undefined }),
+    reminderPayload({ gainMin: 'x', nextBuildingName: undefined, breakMin: 'y' }),
+    reminderPayload({ minutes: null, lengthMin: null, breakMin: null }),
+  ];
+  for (const message of cases) {
+    const page = load();
+    page.message(message);
+    assert.deepEqual(page.texts(), [REMINDER_HEADING, 'Velg ny økt eller pause.', REMINDER_NOTE, NEW_SESSION, 'Ta pause'],
+      JSON.stringify(message));
+    assert.equal(page.buttons().length, 3);
+    assert.ok(page.all().every((el) => !String(el.textContent).includes('undefined')));
+  }
+  const noVignette = load();
+  noVignette.message({ type: 'showReminder' });
+  assert.equal(noVignette.vignette(), null);
+});
+
+test('showReminder over the warning changes it in place: same host, interval stopped, live region announces', () => {
+  const page = load();
+  showFull(page);
+  page.run250(5000);
+  const host = page.host();
+  const scrim = page.byClass('scrim');
+  const dialog = page.find((el) => el.attributes.role === 'alertdialog');
+  const live = page.live();
+  assert.equal(live.textContent, '5 sekunder igjen.');
+  showReminderFull(page);
+  assert.equal(page.host(), host);
+  assert.equal(page.byClass('scrim'), scrim);
+  assert.equal(page.find((el) => el.attributes.role === 'alertdialog'), dialog);
+  assert.equal(page.live(), live);
+  assert.equal(page.documentElement.children.length, 1);
+  assert.equal(page.keyListeners.length, 1);
+  assert.deepEqual(page.texts(), REMINDER_TEXTS);
+  assert.equal(page.drain(), null);
+  assert.equal(page.active(), page.heading());
+  assert.equal(live.textContent, '');
+  assert.equal(page.intervals.size, 1);
+  page.advance(250);
+  assert.equal(live.textContent, 'Økta er ferdig.');
+  assert.equal(page.intervals.size, 0);
+  page.run250(20000);
+  // The stopped countdown never sends countdownExpired.
+  assert.deepEqual(page.sent, []);
+});
+
+test('a fresh reminder announces «Økta er ferdig.» on the first tick only', () => {
+  const page = load();
+  showReminderFull(page);
+  assert.equal(page.live().textContent, '');
+  page.advance(250);
+  assert.equal(page.live().textContent, 'Økta er ferdig.');
+  assert.equal(page.intervals.size, 0);
+});
+
+test('hide removes the reminder', () => {
+  const page = load();
+  showReminderFull(page);
+  page.message({ type: 'hide' });
+  assert.equal(page.host(), null);
+  assert.equal(page.keyListeners.length, 0);
+  assert.equal(page.intervals.size, 0);
+  showReminderFull(page);
+  assert.ok(page.host());
+});
+
+test('a showReminder with the payload already shown is a no-op: no rebuild, focus kept', () => {
+  const page = load();
+  showReminderFull(page);
+  const heading = page.heading();
+  const host = page.host();
+  pauseButton(page).focus();
+  const calls = page.state.focusCalls;
+  page.advance(250);
+  showReminderFull(page);
+  assert.equal(page.host(), host);
+  assert.equal(page.heading(), heading);
+  assert.equal(page.active(), pauseButton(page));
+  assert.equal(page.state.focusCalls, calls);
+  assert.equal(page.intervals.size, 0);
+  assert.equal(page.live().textContent, 'Økta er ferdig.');
+  // A different payload replaces it in place.
+  showReminderFull(page, { minutes: 115 });
+  assert.equal(page.host(), host);
+  assert.notEqual(page.heading(), heading);
+  assert.equal(page.active(), page.heading());
+  assert.match(page.texts()[1], /115 av 120 min/);
+  assert.equal(page.allByClass('vignette').length, 1);
+  assert.equal(page.buttons().length, 3);
+});
+
+test('showWarning and showAborted replace the reminder; a reminder after another mode is rebuilt', () => {
+  const page = load();
+  showReminderFull(page);
+  showFull(page);
+  assert.equal(page.heading().textContent, HEADING);
+  assert.equal(page.figure(), '10');
+  assert.equal(page.documentElement.children.length, 1);
+  assert.equal(page.keyListeners.length, 1);
+
+  const aborted = load();
+  showReminderFull(aborted);
+  const host = aborted.host();
+  showAbortedFull(aborted);
+  assert.equal(aborted.host(), host);
+  assert.deepEqual(aborted.texts(), ABORTED_TEXTS);
+  // The same reminder payload after another mode is shown again.
+  showReminderFull(aborted);
+  assert.deepEqual(aborted.texts(), REMINDER_TEXTS);
+});
+
+test('reminder: the close button and Esc remove it locally and send nothing', () => {
+  for (const how of ['close', 'esc']) {
+    const page = load();
+    showReminderFull(page);
+    if (how === 'close') lukkButton(page).click();
+    else assert.equal(page.key('Escape').defaultPrevented, true);
+    assert.equal(page.host(), null, how);
+    assert.equal(page.intervals.size, 0);
+    assert.equal(page.keyListeners.length, 0);
+    assert.deepEqual(page.sent, [], how);
+    // Shown again on the next blocked page.
+    showReminderFull(page);
+    assert.ok(page.host());
+  }
+});
+
+test('reminder keys: Tab cycles «Ny økt» → «Ta pause» → close; Enter/Space act only on a button', () => {
+  const page = load();
+  showReminderFull(page);
+  const order = [];
+  for (let i = 0; i < 4; i += 1) {
+    const event = page.key('Tab');
+    assert.equal(event.defaultPrevented, true);
+    order.push(page.active());
+  }
+  assert.deepEqual(order, [startButton(page), pauseButton(page), lukkButton(page), startButton(page)]);
+  page.key('Tab', { shiftKey: true });
+  assert.equal(page.active(), lukkButton(page));
+  page.heading().focus();
+  for (const key of ['Enter', ' ']) assert.equal(page.key(key).defaultPrevented, true);
+  pauseButton(page).focus();
+  for (const key of ['Enter', ' ']) assert.equal(page.key(key).defaultPrevented, false);
+  assert.deepEqual(page.sent, []);
+});
+
+test('«Ny økt» and «Ta pause» each send once while waiting; on { ok: true } the reminder stays', async () => {
+  for (const [button, type] of [[startButton, 'startSession'], [pauseButton, 'chooseBreak']]) {
+    const page = load({ reply: () => Promise.resolve({ ok: true }) });
+    showReminderFull(page);
+    const host = page.host();
+    button(page).click();
+    button(page).click();
+    assert.deepEqual(page.sent, [{ type }]);
+    await settle();
+    assert.equal(page.host(), host);
+    // Clickable again if no command follows.
+    button(page).click();
+    assert.deepEqual(page.sent, [{ type }, { type }]);
+    await settle();
+    // The reducer's hideAll then removes it.
+    page.message({ type: 'hide' });
+    assert.equal(page.host(), null);
+  }
+});
+
+test('«Ny økt» / «Ta pause» not ok: rejected, undefined, a rejected or throwing send remove the reminder', async () => {
+  const replies = [
+    () => Promise.resolve({ ok: false, reason: 'wrongPhase' }),
+    () => Promise.resolve(undefined),
+    () => undefined,
+    () => Promise.reject(new Error('no receiver')),
+    () => { throw new Error('Extension context invalidated'); },
+  ];
+  for (const [button, type] of [[startButton, 'startSession'], [pauseButton, 'chooseBreak']]) {
+    for (const [i, reply] of replies.entries()) {
+      const page = load({ reply });
+      showReminderFull(page);
+      assert.doesNotThrow(() => button(page).click());
+      await settle();
+      assert.equal(page.host(), null, `${type} reply ${i}`);
+      assert.deepEqual(page.sent, [{ type }]);
+    }
+    const gone = load({ runtimeId: null });
+    showReminderFull(gone);
+    button(gone).click();
+    await settle();
+    assert.equal(gone.host(), null);
+    assert.deepEqual(gone.sent, []);
+  }
+});
+
+test('a late not-ok reply to the reminder does not remove a newer window', async () => {
+  let answer;
+  const page = load({ reply: () => new Promise((resolve) => { answer = resolve; }) });
+  showReminderFull(page);
+  pauseButton(page).click();
+  showFull(page);
+  answer({ ok: false, reason: 'wrongPhase' });
+  await settle();
+  assert.ok(page.host());
+  assert.equal(page.heading().textContent, HEADING);
+
+  const again = load({ reply: () => new Promise((resolve) => { answer = resolve; }) });
+  showReminderFull(again);
+  startButton(again).click();
+  showReminderFull(again, { minutes: 115 });
+  answer(undefined);
+  await settle();
+  assert.ok(again.host());
+  assert.equal(again.heading().textContent, REMINDER_HEADING);
+});
+
+test('no red in the reminder: no countdown, no Soft Coral, no loss wording', () => {
+  const page = load();
+  showReminderFull(page);
+  for (const el of page.all()) {
+    assert.doesNotMatch(String(el.className), /\b(drain|figure|dial|abort|stake|domain)\b/);
+  }
+  const style = page.style();
+  const used = ['.note', '.actions', '.btn', '.btn-primary', '.btn-secondary', '.line', '.heading', '.close']
+    .map((sel) => rule(style, sel)).join('\n');
+  assert.doesNotMatch(used, /#f0a090|#b23a2c|#8e2d22|red/i);
 });
