@@ -66,3 +66,8 @@
 - [ ] 2026-12-09 [story-3-1-alle-seks-byggene](985-2026-12-09-21-54-05-story-3-1-alle-seks-byggene.md) — oppdater UX-DR5 i `epics.md`: brygga dybdesorteres i stedet for å tegnes sist
 - [ ] 2026-12-09 [story-3-1-alle-seks-byggene](985-2026-12-09-21-54-05-story-3-1-alle-seks-byggene.md) — story 3.2: miniatyrbildet av brygga kan være speilvendt sammenlignet med øya
 - [ ] 2026-12-09 [git-push-tillatelse](984-2026-12-09-22-03-26-git-push-tillatelse.md) — informer gruppen om at `git push` nå er `ask` i stedet for `deny` i `.claude/settings.json`
+- [ ] 2026-12-09 [story-3-2-velg-neste-bygg](983-2026-12-09-22-17-27-story-3-2-velg-neste-bygg.md) — kjør manuelle Chrome-tester MT-3.2-01..06 (særlig piltaster/fokus i MT-3.2-03)
+- [ ] 2026-12-09 [story-3-2-velg-neste-bygg](983-2026-12-09-22-17-27-story-3-2-velg-neste-bygg.md) — sett story 3-2 til `done` i sprint-status etter menneskelig gjennomgang
+- [ ] 2026-12-09 [story-3-2-velg-neste-bygg](983-2026-12-09-22-17-27-story-3-2-velg-neste-bygg.md) — choice-leaden «… til du har valgt» kan misforstås ved siden av velgeren; vurder i story 3.3
+- [ ] 2026-12-09 [story-3-2-velg-neste-bygg](983-2026-12-09-22-17-27-story-3-2-velg-neste-bygg.md) — sjekk med skjermleser om aria-live-HUD-en leses opp på nytt ved hvert valg
+- [ ] 2026-12-09 [story-3-2-velg-neste-bygg](983-2026-12-09-22-17-27-story-3-2-velg-neste-bygg.md) — sjekk at det høye HUD-panelet med velgeren får plass på lave skjermer
