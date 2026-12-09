@@ -1,9 +1,11 @@
-// Overlay (Stories 2.2–2.3), injected on demand into a tab's top frame by the shell.
+// Overlay (Stories 2.2–2.4), injected on demand into a tab's top frame by the shell.
 // Imports nothing: the message type strings are inlined below and tests/overlay.test.js checks
 // them against shared/messages.js. Renders only its command payload, never reads storage.
 // Story 2.3: the warning window — a modal alertdialog over a scrim with the countdown,
 // «Avbryt økt» and a close button (both send abortSession), focus trap and a live region.
-// Story 2.4 adds the ring, vignette, narrow layout and reduced motion.
+// Story 2.4: the HUD-lift panel that rises on arrival, the Soft Coral countdown ring draining
+// clockwise around the pulsing figure, the vignette of the building under construction, the
+// narrow layout (< 480px) and the reduced-motion rules, all in the shadow-root stylesheet.
 
 (() => {
   // A second injection into the same page returns at once, so there is one onMessage listener.
@@ -21,39 +23,362 @@
   const ANNOUNCED_SECONDS = [10, 5, 0];
   const SVG_NS = 'http://www.w3.org/2000/svg';
 
+  const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+  const EASE_OUT = 'cubic-bezier(.16,1,.3,1)';
+
   const STYLE = [
     ':host { all: initial; }',
     '.scrim { position: fixed; inset: 0; z-index: 2147483647; display: flex; align-items: center;',
     '  justify-content: center; padding: 16px; box-sizing: border-box; background: rgba(22,50,74,.95);',
-    '  pointer-events: auto; font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }',
+    `  pointer-events: auto; font: 15px/1.5 ${FONT}; }`,
     '.dialog { position: relative; box-sizing: border-box; width: 100%; max-width: 440px; padding: 24px;',
     '  display: flex; flex-direction: column; gap: 20px; background: #122a3e; border: 1px solid #2c5470;',
-    '  border-radius: 12px; color: #eef3f6; text-align: left; }',
+    '  border-radius: 12px; box-shadow: 0 18px 40px -12px rgba(5,15,25,.6); color: #eef3f6; text-align: left;',
+    `  animation: fa-rise 0.5s ${EASE_OUT}; }`,
+    '@keyframes fa-rise { from { transform: translateY(10px); } to { transform: none; } }',
     '.close { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; padding: 0; margin: 0;',
     '  display: flex; align-items: center; justify-content: center; border: 0; border-radius: 8px;',
     '  background: transparent; color: #b4c8d6; cursor: pointer; }',
-    '.close:hover { color: #eef3f6; }',
-    '.heading { margin: 0; padding-right: 40px; font-size: 24px; line-height: 1.25; font-weight: 600; outline: none; }',
-    '.line { margin: 6px 0 0; font-size: 16px; color: #b4c8d6; }',
-    '.count { display: flex; align-items: center; gap: 20px; }',
-    '.figure { margin: 0; min-width: 64px; font-size: 52px; line-height: 1; font-weight: 600;',
-    '  color: #f0a090; text-align: center; font-variant-numeric: tabular-nums; }',
-    '.stake { margin: 0; font-size: 15px; font-weight: 600; color: #e3b04b; }',
-    '.domain { margin: 4px 0 0; font-size: 14px; color: #b4c8d6; }',
-    '.abort { align-self: flex-start; min-height: 36px; padding: 8px 16px; margin: 0; border: 1px solid #2c5470;',
-    '  border-radius: 8px; background: transparent; color: #eef3f6; font: inherit; font-size: 15px; cursor: pointer; }',
-    '.abort:hover { border-color: #b4c8d6; }',
-    '.close:focus-visible, .abort:focus-visible { outline: 2px solid #e3b04b; outline-offset: 2px; }',
+    '.close:hover { color: #eef3f6; background: #183650; }',
+    '.head { padding-right: 32px; }',
+    '.head.has-vignette { display: grid; grid-template-columns: 112px 1fr; gap: 16px; align-items: center; }',
+    '.vignette { display: block; width: 112px; height: 104px; }',
+    `.heading { margin: 0; font: 700 26px/1.15 ${FONT}; letter-spacing: -0.01em; outline: none; }`,
+    '.line { margin: 6px 0 0; font-size: 15px; color: #b4c8d6; }',
+    '.count { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center;',
+    '  padding-top: 20px; border-top: 1px solid #2c5470; }',
+    '.dial { position: relative; width: 104px; height: 104px; }',
+    '.dial svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }',
+    '.track { fill: none; stroke: #2c5470; stroke-width: 4px; }',
+    '.drain { fill: none; stroke: #f0a090; stroke-width: 4px; transition: stroke-dashoffset 1s linear; }',
+    '.figure { position: absolute; inset: 0; margin: 0; display: flex; align-items: center; justify-content: center;',
+    `  font: 700 52px/1 ${FONT}; letter-spacing: -0.02em; color: #f0a090; font-variant-numeric: tabular-nums; }`,
+    `.figure.pulse-a { animation: fa-pulse-a 1s ${EASE_OUT}; }`,
+    `.figure.pulse-b { animation: fa-pulse-b 1s ${EASE_OUT}; }`,
+    '@keyframes fa-pulse-a { from { opacity: 0.4; } to { opacity: 1; } }',
+    '@keyframes fa-pulse-b { from { opacity: 0.4; } to { opacity: 1; } }',
+    '.facts { min-width: 0; }',
+    '.stake { margin: 0; font-size: 15px; font-weight: 600; color: #e3b04b; overflow-wrap: anywhere; }',
+    '.domain { margin: 4px 0 0; font-size: 14px; color: #b4c8d6; overflow-wrap: anywhere; }',
+    '.abort { align-self: flex-start; margin: 0; padding: 10px 16px; border: 1px solid #2c5470; border-radius: 10px;',
+    `  background: transparent; color: #b4c8d6; font: 600 15px/1.2 ${FONT}; text-align: left; cursor: pointer; }`,
+    '.abort:hover { color: #eef3f6; border-color: #b4c8d6; }',
+    '.close:focus-visible, .abort:focus-visible { outline: 2px solid #e3b04b; outline-offset: 3px; }',
     '.sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;',
     '  clip: rect(0 0 0 0); white-space: nowrap; border: 0; }',
+    '@media (max-width: 479.98px) {',
+    '  .dialog { padding: 20px; gap: 16px; }',
+    '  .head { padding-right: 36px; }',
+    '  .head.has-vignette { grid-template-columns: 80px 1fr; gap: 12px; }',
+    '  .vignette { width: 80px; height: 74px; }',
+    '  .dial { width: 88px; height: 88px; }',
+    '  .figure { font-size: 44px; }',
+    '  .heading { font-size: 22px; }',
+    '}',
+    '@media (prefers-reduced-motion: reduce) {',
+    '  .dialog, .figure.pulse-a, .figure.pulse-b { animation: none; }',
+    '  .drain { stroke-dashoffset: 0 !important; transition: none; }',
+    '}',
   ].join('\n');
 
+  // ---------- Building forms ----------
+  // The six forms are drawn a second time here (the overlay imports nothing); the other copy is
+  // pages/shared/island.js (AD-20). Same slanted projection and plane helpers; Stabbur is copied
+  // plane for plane. Story 3.1 aligns the island with the other five forms below.
+
+  // World palette (DESIGN.md frontmatter): material on the island, not UI state.
+  const C = Object.freeze({
+    grass: '#7fb069',
+    grassSide: '#5a8a4c',
+    sand: '#e9e2cf',
+    sandSide: '#b9ae92',
+    rock: '#8c9a8f',
+    faluRed: '#b23a2c',
+    faluRedShade: '#8e2d22',
+    ochre: '#e3b04b',
+    ochreShade: '#b98a2f',
+    houseWhite: '#f4f1ea',
+    roof: '#3a3634',
+    roofShade: '#2b2827',
+    windowLit: '#f2d48a',
+    windowDark: '#2a3b4c',
+  });
+
+  const P = (x, y, z) => [(x - y) * 0.82, (x + y) * 0.47 - z];
+
+  function quad(face, u, v, w, h) {
+    return face.side === 'L'
+      ? [[u, face.k, v], [u + w, face.k, v], [u + w, face.k, v + h], [u, face.k, v + h]]
+      : [[face.k, u, v], [face.k, u + w, v], [face.k, u + w, v + h], [face.k, u, v + h]];
+  }
+
+  function gable({ w, d, h, rh, ov = 3, z = 0, wl, wr, roof, roofBack }) {
+    const eZ = z + h - ov * (rh / (d / 2));
+    const top = z + h + rh;
+    return [
+      { pts: [[-w / 2 - ov, 0, top], [w / 2 + ov, 0, top], [w / 2 + ov, -d / 2 - ov, eZ], [-w / 2 - ov, -d / 2 - ov, eZ]], fill: roofBack },
+      { pts: [[-w / 2, d / 2, z], [w / 2, d / 2, z], [w / 2, d / 2, z + h], [-w / 2, d / 2, z + h]], fill: wl },
+      { pts: [[w / 2, -d / 2, z], [w / 2, d / 2, z], [w / 2, d / 2, z + h], [w / 2, 0, top], [w / 2, -d / 2, z + h]], fill: wr },
+      { pts: [[-w / 2 - ov, 0, top], [w / 2 + ov, 0, top], [w / 2 + ov, d / 2 + ov, eZ], [-w / 2 - ov, d / 2 + ov, eZ]], fill: roof },
+    ];
+  }
+
+  function box({ w, d, h, z = 0, l, r, t }) {
+    return [
+      { pts: [[-w / 2, d / 2, z], [w / 2, d / 2, z], [w / 2, d / 2, z + h], [-w / 2, d / 2, z + h]], fill: l },
+      { pts: [[w / 2, -d / 2, z], [w / 2, d / 2, z], [w / 2, d / 2, z + h], [w / 2, -d / 2, z + h]], fill: r },
+      { pts: [[-w / 2, -d / 2, z + h], [w / 2, -d / 2, z + h], [w / 2, d / 2, z + h], [-w / 2, d / 2, z + h]], fill: t },
+    ];
+  }
+
+  const face = (f, u, v, w, h, fill) => ({ pts: quad(f, u, v, w, h), fill });
+
+  // 1 Stabbur: posts, floor box, gabled body, door (as island.js stabbur()).
+  function stabbur() {
+    const planes = [];
+    for (const [x, y] of [[-9, 9], [9, 9], [9, -9]]) {
+      planes.push({ pts: [[x - 1.5, y, 0], [x + 1.5, y, 0], [x + 1.5, y, 8], [x - 1.5, y, 8]], fill: C.roofShade });
+    }
+    planes.push(...box({ w: 26, d: 24, h: 3, z: 8, l: C.roofShade, r: C.roof, t: C.roof }));
+    planes.push(...gable({ w: 22, d: 20, h: 16, rh: 14, z: 11, wl: C.faluRedShade, wr: C.faluRed, roof: C.roof, roofBack: C.roofShade }));
+    planes.push({ pts: quad({ side: 'R', k: 11 }, -3, 16, 6, 9), fill: C.roofShade });
+    return planes;
+  }
+
+  // 2 Naust: long falu-red boathouse, white-framed gable door (as the mock's naust()).
+  function naust() {
+    const R = { side: 'R', k: 24 };
+    return [
+      ...gable({ w: 48, d: 26, h: 16, rh: 13, wl: C.faluRedShade, wr: C.faluRed, roof: C.roof, roofBack: C.roofShade }),
+      face(R, -8, 0, 16, 17, C.houseWhite),
+      face(R, -6.5, 0, 13, 15, '#5c241b'),
+    ];
+  }
+
+  // 3 Våningshus: two-storey ochre farmhouse, lit upper windows, dark roof.
+  function vaaningshus() {
+    const [back, wl, wr, roof] = gable({ w: 34, d: 20, h: 24, rh: 12, wl: C.ochreShade, wr: C.ochre, roof: C.roof, roofBack: C.roofShade });
+    const L = { side: 'L', k: 10 };
+    const R = { side: 'R', k: 17 };
+    return [
+      back,
+      wl,
+      face(L, -13, 13, 5, 6, C.windowLit), face(L, -2.5, 13, 5, 6, C.windowLit), face(L, 8, 13, 5, 6, C.windowLit),
+      face(L, -13, 3, 5, 6, C.windowDark), face(L, 8, 3, 5, 6, C.windowDark), face(L, -2.5, 0, 5, 9, C.roofShade),
+      wr,
+      face(R, -6, 13, 4, 6, C.windowLit), face(R, 2, 13, 4, 6, C.windowLit), face(R, -2, 3, 4, 6, C.windowDark),
+      roof,
+    ];
+  }
+
+  // 4 Låve: large falu-red barn with an earth ramp (låvebru) up to the barn door.
+  function laave() {
+    const [back, wl, wr, roof] = gable({ w: 44, d: 30, h: 20, rh: 16, wl: C.faluRedShade, wr: C.faluRed, roof: C.roof, roofBack: C.roofShade });
+    const L = { side: 'L', k: 15 };
+    return [
+      back,
+      wl,
+      face(L, -8, 6, 16, 9.5, C.houseWhite),
+      face(L, -6.5, 6, 13, 8, C.roofShade),
+      wr,
+      face({ side: 'R', k: 22 }, -3, 0, 6, 9, C.faluRedShade),
+      roof,
+      { pts: [[-7, 15, 6], [7, 15, 6], [7, 27, 0], [-7, 27, 0]], fill: C.grass },
+      { pts: [[7, 15, 0], [7, 27, 0], [7, 15, 6]], fill: C.grassSide },
+    ];
+  }
+
+  // 5 Fyr: white and red stacked lighthouse with a gallery and a lit lantern.
+  function fyr() {
+    const white = { l: C.sand, r: C.houseWhite, t: C.houseWhite };
+    const red = { l: C.faluRedShade, r: C.faluRed, t: C.faluRed };
+    return [
+      ...box({ w: 16, d: 16, h: 12, z: 0, ...white }),
+      ...box({ w: 14, d: 14, h: 10, z: 12, ...red }),
+      ...box({ w: 12, d: 12, h: 10, z: 22, ...white }),
+      ...box({ w: 14, d: 14, h: 2, z: 32, l: C.roofShade, r: C.roof, t: C.roof }),
+      ...box({ w: 8, d: 8, h: 7, z: 34, l: C.ochre, r: C.windowLit, t: C.windowLit }),
+      { pts: [[-4, 4, 41], [4, 4, 41], [0, 0, 47]], fill: C.roofShade },
+      { pts: [[4, -4, 41], [4, 4, 41], [0, 0, 47]], fill: C.roof },
+    ];
+  }
+
+  // 6 Brygge: plank pier on piles.
+  function brygge() {
+    const planes = [];
+    const pile = (x, y) => ({ pts: [[x - 1.2, y, 0], [x + 1.2, y, 0], [x + 1.2, y, 6], [x - 1.2, y, 6]], fill: C.roofShade });
+    for (const y of [-6, 6]) for (const x of [-18, -6, 6, 18]) planes.push(pile(x, y));
+    planes.push(...box({ w: 46, d: 14, h: 2, z: 6, l: C.roofShade, r: C.roof, t: C.sandSide }));
+    for (let i = 1; i < 8; i += 1) {
+      const x = -23 + (i * 46) / 8;
+      planes.push({ pts: [[x - 0.35, -7, 8], [x + 0.35, -7, 8], [x + 0.35, 7, 8], [x - 0.35, 7, 8]], fill: C.roof });
+    }
+    return planes;
+  }
+
+  const FORMS = Object.freeze({ 1: stabbur(), 2: naust(), 3: vaaningshus(), 4: laave(), 5: fyr(), 6: brygge() });
+  const SCAFFOLD = Object.freeze({
+    1: { w: 13, d: 12 }, 2: { w: 26, d: 15 }, 3: { w: 19, d: 12 }, 4: { w: 24, d: 17 }, 5: { w: 10, d: 10 }, 6: { w: 23, d: 8 },
+  });
+  // Naust and Brygge stand on the shore, Fyr on the rock point, the rest on grass.
+  const TILE_KIND = Object.freeze({ 1: 'land', 2: 'shore', 3: 'land', 4: 'land', 5: 'rock', 6: 'shore' });
+
+  function formBounds(planes) {
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    let zMax = 0;
+    for (const { pts } of planes) {
+      for (const p of pts) {
+        const [x, y] = P(...p);
+        minX = Math.min(minX, x);
+        maxX = Math.max(maxX, x);
+        minY = Math.min(minY, y);
+        maxY = Math.max(maxY, y);
+        zMax = Math.max(zMax, p[2]);
+      }
+    }
+    return { minX, maxX, minY, maxY, width: maxX - minX, height: maxY - minY, zMax };
+  }
+
+  // ---------- Vignette ----------
+
+  const VIEW = { x: -54, y: -70, w: 108, h: 100 };
+  const TILE_R = 46;
+  const TILE_SQ = 0.56;
+  const TILE_THICK = 10;
+  const TILE_Y = -4; // tile centre, where the form stands
+  let clipSeq = 0;
+
+  const fmt = (n, digits = 2) => String(Number(n.toFixed(digits)));
+  const pointList = (list) => list.map(([x, y]) => `${fmt(x)},${fmt(y)}`).join(' ');
+
+  function svgEl(tag, attrs = {}) {
+    const node = document.createElementNS(SVG_NS, tag);
+    for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, String(value));
+    return node;
+  }
+
+  function tileGroup(kind) {
+    const g = svgEl('g', { class: 'tile' });
+    g.append(svgEl('ellipse', { cx: 0, cy: TILE_Y + 18, rx: TILE_R, ry: fmt(TILE_R * 0.3), fill: '#0c2233', opacity: '.35' }));
+    const top = Array.from({ length: 6 }, (_, i) => {
+      const a = (Math.PI / 3) * i;
+      return [TILE_R * Math.cos(a), TILE_Y + TILE_R * Math.sin(a) * TILE_SQ];
+    });
+    const down = ([x, y]) => [x, y + TILE_THICK];
+    const side = [top[0], top[1], top[2], top[3], down(top[3]), down(top[2]), down(top[1]), down(top[0])];
+    const [fill, sideFill, line] = {
+      land: [C.grass, C.grassSide, '#5f8f50'],
+      shore: [C.sand, C.sandSide, '#cfc6ad'],
+      rock: [C.rock, '#66736a', '#748278'],
+    }[kind];
+    g.append(svgEl('polygon', { points: pointList(side), fill: sideFill }));
+    g.append(svgEl('polygon', { points: pointList(top), fill, stroke: line, 'stroke-width': '1.2' }));
+    if (kind === 'rock') {
+      const k = TILE_R / 58;
+      const speck = (pts) => svgEl('polygon', { points: pointList(pts.map(([x, y]) => [x * k, TILE_Y + y * k])), fill: '#a3ada4' });
+      g.append(speck([[-30, 6], [-18, -10], [-6, 4]]), speck([[18, 10], [30, -4], [40, 8]]));
+    }
+    return g;
+  }
+
+  function planesGroup(planes, attrs, withFill) {
+    const g = svgEl('g', attrs);
+    for (const pl of planes) {
+      const poly = svgEl('polygon', { points: pointList(pl.pts.map((p) => P(...p))) });
+      if (withFill) poly.setAttribute('fill', pl.fill);
+      g.append(poly);
+    }
+    return g;
+  }
+
+  function scaffoldGroup(type, b, frac) {
+    const { w: W, d: D } = SCAFFOLD[type];
+    const top = b.zMax * Math.min(1, frac + 0.15);
+    const g = svgEl('g', { class: 'scaffold', stroke: '#d8cfb8', 'stroke-width': '1.4', 'stroke-linecap': 'round' });
+    const line = (a, c) => g.append(svgEl('line', { x1: fmt(a[0]), y1: fmt(a[1]), x2: fmt(c[0]), y2: fmt(c[1]) }));
+    for (const [x, y] of [[-W, D], [W, D], [W, -D]]) line(P(x, y, 0), P(x, y, top));
+    for (let z = 10; z < top; z += 10) {
+      line(P(-W, D, z), P(W, D, z));
+      line(P(W, D, z), P(W, -D, z));
+    }
+    return g;
+  }
+
+  // The building under construction on its lifted tile: dashed ghost, the solid clipped to exactly
+  // frac of the form's projected height from its bottom, scaffolding while unfinished.
+  function vignette(type, minutes, required) {
+    const planes = FORMS[type];
+    const b = formBounds(planes);
+    const frac = Math.min(1, Math.max(0, minutes / required));
+    const scale = Math.min(1.3, 50 / Math.max(-b.minX, b.maxX), 58 / Math.max(1, -b.minY));
+
+    const svg = svgEl('svg', {
+      class: 'vignette',
+      viewBox: `${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}`,
+      'aria-hidden': 'true',
+      focusable: 'false',
+    });
+    svg.append(tileGroup(TILE_KIND[type]));
+    const site = svgEl('g', { class: 'site', transform: `translate(0 ${TILE_Y}) scale(${fmt(scale, 4)})` });
+    site.append(planesGroup(planes, {
+      class: 'ghost', fill: 'none', stroke: C.sand, 'stroke-width': '1.5', 'stroke-dasharray': '5 5', opacity: '.7',
+    }, false));
+    if (frac > 0) {
+      clipSeq += 1;
+      const id = `fa-built-${clipSeq}`;
+      const h = b.height * frac;
+      const defs = svgEl('defs');
+      const clip = svgEl('clipPath', { id });
+      clip.append(svgEl('rect', {
+        class: 'build-clip', x: fmt(b.minX, 3), y: fmt(b.maxY - h, 3), width: fmt(b.width, 3), height: fmt(h, 3),
+      }));
+      defs.append(clip);
+      site.append(defs, planesGroup(planes, { class: 'solid', 'clip-path': `url(#${id})` }, true));
+    }
+    if (frac < 1) site.append(scaffoldGroup(type, b, frac));
+    svg.append(site);
+    return svg;
+  }
+
+  function hasVignette({ buildingType, minutes, required }) {
+    return Number.isInteger(buildingType) && buildingType >= 1 && buildingType <= 6
+      && Number.isFinite(minutes) && Number.isFinite(required) && required > 0;
+  }
+
+  // ---------- Countdown ring ----------
+
+  // Visible arc is figure × 10 percent; the empty part grows clockwise from 12 o'clock.
+  const drainOffset = (figure) => String(-(WARNING_SECONDS - figure) * 10 || 0);
+
+  function dial(figureNow) {
+    const wrap = el('div', 'dial');
+    const svg = svgEl('svg', { viewBox: '0 0 104 104', 'aria-hidden': 'true', focusable: 'false' });
+    svg.append(svgEl('circle', { class: 'track', cx: 52, cy: 52, r: 46, fill: 'none', 'stroke-width': 4 }));
+    const drain = svgEl('circle', {
+      class: 'drain', cx: 52, cy: 52, r: 46, fill: 'none', 'stroke-width': 4, 'stroke-linecap': 'butt',
+      pathLength: 100, 'stroke-dasharray': '100 100', transform: 'rotate(-90 52 52)',
+    });
+    // Set before the element is inserted, so a late window starts part-drained without animating.
+    drain.style.strokeDashoffset = drainOffset(figureNow);
+    svg.append(drain);
+    const figure = el('p', 'figure pulse-a', String(figureNow));
+    figure.setAttribute('aria-hidden', 'true');
+    wrap.append(svg, figure);
+    return { wrap, drain, figure };
+  }
+
+  // ---------- Window ----------
+
   let host = null;
-  let ui = null; // { root, heading, figure, live, abort, close }
+  let ui = null; // { root, heading, figure, drain, live, abort, close }
   let timer = null;
   let shownDeadline = null;
   let expiredDeadline = null;
   let shownFigure = null;
+  let pulseB = false;
   let announced = new Set();
 
   function secondsLeft(deadline) {
@@ -80,6 +405,10 @@
     if (left !== shownFigure) {
       shownFigure = left;
       ui.figure.textContent = String(left);
+      ui.drain.style.strokeDashoffset = drainOffset(left);
+      // Switching between two identical keyframes restarts the pulse without a forced reflow.
+      pulseB = !pulseB;
+      ui.figure.className = pulseB ? 'figure pulse-b' : 'figure pulse-a';
     }
     if (announce && ANNOUNCED_SECONDS.includes(left) && !announced.has(left)) {
       announced.add(left);
@@ -120,6 +449,7 @@
     ui = null;
     shownDeadline = null;
     shownFigure = null;
+    pulseB = false;
     announced = new Set();
   }
 
@@ -148,12 +478,14 @@
   }
 
   function showWarning(message) {
-    const { deadline, hostname, gainMin, buildingName } = message;
+    const { deadline, hostname, gainMin, buildingName, buildingType, minutes, required } = message;
     if (!Number.isFinite(deadline)) return;
     if (host !== null && deadline === shownDeadline) return;
     remove();
 
     host = document.createElement('div');
+    // The page's own rules on div must not restyle or hide the host.
+    host.setAttribute('style', 'all: initial !important;');
     const root = host.attachShadow({ mode: 'closed' });
     const style = el('style', '', STYLE);
 
@@ -170,17 +502,21 @@
     close.setAttribute('title', 'Lukk og avbryt økta');
     close.append(closeIcon());
 
-    const head = el('div', 'head');
+    const withVignette = hasVignette({ buildingType, minutes, required });
+    const head = el('div', withVignette ? 'head has-vignette' : 'head');
+    const titles = el('div', 'titles');
     const heading = el('h2', 'heading', 'Økta di pågår');
     heading.setAttribute('id', 'fa-title');
     heading.setAttribute('tabindex', '-1');
     const line = el('p', 'line', 'Forlat siden innen 10 sekunder, ellers avbrytes økta.');
     line.setAttribute('id', 'fa-line');
-    head.append(heading, line);
+    titles.append(heading, line);
+    if (withVignette) head.append(vignette(buildingType, minutes, required));
+    head.append(titles);
 
+    const first = secondsLeft(deadline);
     const count = el('div', 'count');
-    const figure = el('p', 'figure');
-    figure.setAttribute('aria-hidden', 'true');
+    const { wrap, drain, figure } = dial(first);
     const facts = el('div', 'facts');
     if (Number.isFinite(gainMin) && typeof buildingName === 'string' && buildingName !== '') {
       facts.append(el('p', 'stake', `+${gainMin} min til ${buildingName} hvis du går tilbake`));
@@ -188,7 +524,7 @@
     if (typeof hostname === 'string' && hostname !== '') {
       facts.append(el('p', 'domain', `${hostname} er på blokkeringslista.`));
     }
-    count.append(figure, facts);
+    count.append(wrap, facts);
 
     const abort = el('button', 'abort', 'Avbryt økt');
     abort.setAttribute('type', 'button');
@@ -210,8 +546,10 @@
     root.append(style, scrim);
     document.documentElement.append(host);
 
-    ui = { root, heading, figure, live, abort, close };
+    ui = { root, heading, figure, drain, live, abort, close };
     shownDeadline = deadline;
+    shownFigure = first;
+    pulseB = false;
     globalThis.addEventListener('keydown', onKey, true);
     heading.focus({ preventScroll: true });
     update();

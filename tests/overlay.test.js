@@ -1,4 +1,4 @@
-// Stories 2.2–2.3: the overlay (overlay/overlay.js) and its warning window,
+// Stories 2.2–2.4: the overlay (overlay/overlay.js) and its warning window,
 // run against a tiny fake DOM, chrome and clock.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { COMMANDS, INTENTS } from '../extension/shared/messages.js';
+import { formBounds } from '../extension/pages/shared/island.js';
 
 const FILE = join(dirname(fileURLToPath(import.meta.url)), '..', 'extension', 'overlay', 'overlay.js');
 const SOURCE = readFileSync(FILE, 'utf8');
@@ -23,6 +24,7 @@ function element(tag, state) {
     listeners: {},
     textContent: '',
     className: '',
+    style: {},
     parent: null,
     shadow: null,
     activeElement: null,
@@ -116,7 +118,12 @@ function load({ runtimeId = 'abc', global = {} } = {}) {
     root: () => page.host()?.shadow ?? null,
     all,
     find: (pred) => all().find(pred) ?? null,
-    byClass: (name) => page.find((el) => el.className === name),
+    // Matches a class token on HTML (className) or SVG (class attribute) elements.
+    byClass: (name) => page.find((el) => hasClass(el, name)),
+    allByClass: (name) => all().filter((el) => hasClass(el, name)),
+    style: () => page.find((el) => el.tagName === 'STYLE')?.textContent ?? '',
+    drain: () => page.byClass('drain'),
+    vignette: () => page.byClass('vignette'),
     buttons: () => all().filter((el) => el.tagName === 'BUTTON'),
     abortButton: () => page.find((el) => el.tagName === 'BUTTON' && el.textContent === 'Avbryt økt'),
     closeButton: () => page.find((el) => el.tagName === 'BUTTON' && el.attributes['aria-label'] === 'Lukk og avbryt økta'),
@@ -141,9 +148,11 @@ function load({ runtimeId = 'abc', global = {} } = {}) {
   return page;
 }
 
-function showFull(page, deadline = page.now + 10000) {
+const hasClass = (el, name) => `${el.className} ${el.attributes.class ?? ''}`.split(/\s+/).includes(name);
+
+function showFull(page, deadline = page.now + 10000, extra = {}) {
   page.message({ type: 'showWarning', deadline, hostname: 'youtube.com', gainMin: 25, buildingName: 'naustet',
-    buildingType: 'naust', minutes: 85, required: 120 });
+    buildingType: 2, minutes: 85, required: 120, ...extra });
 }
 
 test('overlay.js imports nothing, inlines the shared message strings and never reads storage', () => {
@@ -520,4 +529,375 @@ test('hide removes the window; other types are ignored; shown again after a hide
   showFull(page);
   assert.ok(page.host());
   assert.equal(page.figure(), '10');
+});
+
+// ---------- Story 2.4: ring, vignette, narrow layout, reduced motion ----------
+
+// Bounds of the projected points of a group's polygons.
+function polygonBounds(group) {
+  const ys = [];
+  const xs = [];
+  for (const poly of group.children.filter((c) => c.tagName === 'POLYGON')) {
+    for (const pair of poly.attributes.points.split(' ')) {
+      const [x, y] = pair.split(',').map(Number);
+      xs.push(x);
+      ys.push(y);
+    }
+  }
+  return { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) };
+}
+
+const rule = (style, selector) => {
+  const at = style.indexOf(`${selector} {`);
+  assert.ok(at >= 0, `missing rule ${selector}`);
+  return style.slice(at, style.indexOf('}', at) + 1);
+};
+
+const mediaBlock = (style, query) => {
+  const at = style.indexOf(`@media ${query} {`);
+  assert.ok(at >= 0, `missing @media ${query}`);
+  const end = style.indexOf('\n}', at);
+  return style.slice(at, end + 2);
+};
+
+test('the ring: 104px SVG with track and drain, full at 10, drain offset set before insertion', () => {
+  const page = load();
+  const realAppend = page.documentElement.append;
+  let offsetAtInsert = null;
+  page.documentElement.append = (...nodes) => {
+    const walk = (el) => [el, ...(el.shadow ? walk(el.shadow) : []), ...el.children.flatMap(walk)];
+    const drain = nodes.flatMap(walk).find((el) => hasClass(el, 'drain'));
+    offsetAtInsert = drain?.style.strokeDashoffset ?? null;
+    realAppend(...nodes);
+  };
+  showFull(page);
+  assert.equal(offsetAtInsert, '0');
+  const dial = page.byClass('dial');
+  const svg = dial.children[0];
+  assert.equal(svg.tagName, 'SVG');
+  assert.equal(svg.attributes.viewBox, '0 0 104 104');
+  assert.equal(svg.attributes['aria-hidden'], 'true');
+  const track = page.byClass('track');
+  const drain = page.drain();
+  for (const circle of [track, drain]) {
+    assert.equal(circle.tagName, 'CIRCLE');
+    assert.equal(circle.attributes.r, '46');
+    assert.equal(circle.attributes['stroke-width'], '4');
+  }
+  assert.equal(drain.attributes.pathLength, '100');
+  assert.equal(drain.attributes['stroke-dasharray'], '100 100');
+  assert.equal(drain.attributes.transform, 'rotate(-90 52 52)');
+  assert.equal(drain.style.strokeDashoffset, '0');
+  // The figure sits in the dial, after the ring.
+  assert.equal(dial.children[1], page.byClass('figure'));
+  assert.equal(page.figure(), '10');
+});
+
+test('a late window starts at 7 with the ring 70% full; each tick drains 10% and restarts the pulse', () => {
+  const page = load();
+  showFull(page, page.now + 6500);
+  assert.equal(page.figure(), '7');
+  assert.equal(page.drain().style.strokeDashoffset, '-30');
+  const figure = page.byClass('figure');
+  const before = figure.className;
+  assert.match(before, /^figure pulse-[ab]$/);
+  page.advance(250);
+  assert.equal(figure.className, before);
+  page.run250(750);
+  assert.equal(page.figure(), '6');
+  assert.equal(page.drain().style.strokeDashoffset, '-40');
+  assert.match(figure.className, /^figure pulse-[ab]$/);
+  assert.notEqual(figure.className, before);
+  page.run250(1000);
+  assert.equal(page.figure(), '5');
+  assert.equal(figure.className, before);
+});
+
+test('at 0 the ring is empty and countdownExpired is still sent once', () => {
+  const page = load();
+  showFull(page);
+  const offsets = [];
+  for (let i = 0; i < 44; i += 1) {
+    page.advance(250);
+    const o = page.drain().style.strokeDashoffset;
+    if (offsets[offsets.length - 1] !== o) offsets.push(o);
+  }
+  assert.deepEqual(offsets, ['0', '-10', '-20', '-30', '-40', '-50', '-60', '-70', '-80', '-90', '-100']);
+  assert.deepEqual(page.sent, [{ type: 'countdownExpired' }]);
+});
+
+test('a repeated showWarning with the same deadline keeps the pulse and ring as they are', () => {
+  const page = load();
+  const deadline = page.now + 10000;
+  showFull(page, deadline);
+  page.run250(1000);
+  const figure = page.byClass('figure');
+  const cls = figure.className;
+  const offset = page.drain().style.strokeDashoffset;
+  showFull(page, deadline);
+  assert.equal(page.byClass('figure'), figure);
+  assert.equal(figure.className, cls);
+  assert.equal(page.drain().style.strokeDashoffset, offset);
+});
+
+test('the vignette sits before the heading block: tile, ghost, solid clipped to 85/120, scaffold', () => {
+  const page = load();
+  showFull(page);
+  const head = page.byClass('head');
+  assert.ok(hasClass(head, 'has-vignette'));
+  const vignette = page.vignette();
+  assert.equal(head.children[0], vignette);
+  assert.ok(head.children[1].children.includes(page.heading()));
+  assert.equal(vignette.tagName, 'SVG');
+  assert.equal(vignette.namespace, 'http://www.w3.org/2000/svg');
+  assert.equal(vignette.attributes['aria-hidden'], 'true');
+  // Naust stands on a shore tile under a dark lift ellipse.
+  const tile = page.byClass('tile');
+  assert.equal(tile.children[0].tagName, 'ELLIPSE');
+  assert.equal(tile.children[0].attributes.fill, '#0c2233');
+  assert.equal(tile.children[0].attributes.opacity, '.35');
+  assert.equal(tile.children.at(-1).attributes.fill, '#e9e2cf');
+
+  const ghost = page.byClass('ghost');
+  assert.equal(ghost.attributes.fill, 'none');
+  assert.equal(ghost.attributes.stroke, '#e9e2cf');
+  assert.equal(ghost.attributes['stroke-width'], '1.5');
+  assert.equal(ghost.attributes['stroke-dasharray'], '5 5');
+  assert.equal(ghost.attributes.opacity, '.7');
+  assert.ok(ghost.children.every((c) => c.attributes.fill === undefined));
+
+  const solid = page.byClass('solid');
+  assert.ok(solid.children.length > 0);
+  assert.ok(solid.children.every((c) => typeof c.attributes.fill === 'string'));
+  const clipPath = page.find((el) => el.tagName === 'CLIPPATH');
+  assert.equal(solid.attributes['clip-path'], `url(#${clipPath.attributes.id})`);
+  const b = polygonBounds(ghost);
+  const rect = page.byClass('build-clip');
+  const h = Number(rect.attributes.height);
+  assert.ok(Math.abs(h - ((b.maxY - b.minY) * 85) / 120) < 0.05);
+  assert.ok(Math.abs(Number(rect.attributes.y) + h - b.maxY) < 0.05);
+  assert.ok(Math.abs(Number(rect.attributes.x) - b.minX) < 0.05);
+
+  const scaffold = page.byClass('scaffold');
+  assert.equal(scaffold.attributes.stroke, '#d8cfb8');
+  assert.equal(scaffold.attributes['stroke-width'], '1.4');
+  assert.ok(scaffold.children.length >= 3);
+  // Texts are unchanged: the SVG adds none.
+  assert.deepEqual(page.texts(), [HEADING, LINE, '10', STAKE, DOMAIN, 'Avbryt økt']);
+});
+
+test('every building type 1..6 draws a tile, a ghost and a non-empty solid group', () => {
+  const tiles = {};
+  for (let type = 1; type <= 6; type += 1) {
+    const page = load();
+    showFull(page, page.now + 10000, { buildingType: type, minutes: 30, required: 60 });
+    const vignette = page.vignette();
+    assert.ok(vignette, `type ${type}`);
+    assert.ok(page.byClass('ghost').children.length > 0, `ghost ${type}`);
+    assert.ok(page.byClass('solid').children.length > 0, `solid ${type}`);
+    assert.ok(page.byClass('scaffold'), `scaffold ${type}`);
+    // The tile's top face is the polygon with a hairline.
+    tiles[type] = page.byClass('tile').children.find((c) => c.attributes.stroke).attributes.fill;
+    assert.equal(page.allByClass('vignette').length, 1);
+  }
+  assert.deepEqual(tiles, { 1: '#7fb069', 2: '#e9e2cf', 3: '#7fb069', 4: '#7fb069', 5: '#8c9a8f', 6: '#e9e2cf' });
+});
+
+test('the Stabbur vignette copies island.js: three posts, floor box, gable, door', () => {
+  const page = load();
+  showFull(page, page.now + 10000, { buildingType: 1, minutes: 15, required: 60 });
+  const solid = page.byClass('solid');
+  assert.equal(solid.children.length, 3 + 3 + 4 + 1);
+  const fills = new Set(solid.children.map((c) => c.attributes.fill));
+  assert.deepEqual([...fills].sort(), ['#2b2827', '#3a3634', '#8e2d22', '#b23a2c']);
+  const b = polygonBounds(page.byClass('ghost'));
+  const h = Number(page.byClass('build-clip').attributes.height);
+  assert.ok(Math.abs(h - (b.maxY - b.minY) / 4) < 0.05);
+});
+
+test('clip-path ids are unique across windows', () => {
+  const page = load();
+  showFull(page);
+  const first = page.find((el) => el.tagName === 'CLIPPATH').attributes.id;
+  page.advance(1000);
+  showFull(page, page.now + 10000);
+  const second = page.find((el) => el.tagName === 'CLIPPATH').attributes.id;
+  assert.notEqual(first, second);
+});
+
+test('frac 0 draws ghost and scaffold but no solid; frac over 1 is full with no scaffold', () => {
+  const empty = load();
+  showFull(empty, empty.now + 10000, { minutes: 0 });
+  assert.ok(empty.byClass('ghost'));
+  assert.ok(empty.byClass('scaffold'));
+  assert.equal(empty.byClass('solid'), null);
+  assert.equal(empty.find((el) => el.tagName === 'CLIPPATH'), null);
+
+  const over = load();
+  showFull(over, over.now + 10000, { minutes: 200, required: 120 });
+  assert.ok(over.byClass('ghost'));
+  assert.equal(over.byClass('scaffold'), null);
+  const b = polygonBounds(over.byClass('ghost'));
+  assert.ok(Math.abs(Number(over.byClass('build-clip').attributes.height) - (b.maxY - b.minY)) < 0.05);
+});
+
+test('no vignette data: no vignette element, the rest of the window is shown', () => {
+  const cases = [
+    { buildingType: undefined }, { buildingType: 0 }, { buildingType: 7 }, { buildingType: 'naust' },
+    { buildingType: 2.5 }, { required: 0 }, { required: undefined }, { minutes: undefined },
+    { minutes: Number.NaN }, { minutes: Infinity }, { required: -60 },
+  ];
+  for (const extra of cases) {
+    const page = load();
+    assert.doesNotThrow(() => showFull(page, page.now + 10000, extra));
+    assert.equal(page.vignette(), null, JSON.stringify(extra));
+    assert.equal(page.find((el) => el.tagName === 'SVG' && el.attributes.class === 'vignette'), null);
+    assert.ok(!hasClass(page.byClass('head'), 'has-vignette'));
+    assert.deepEqual(page.texts(), [HEADING, LINE, '10', STAKE, DOMAIN, 'Avbryt økt']);
+    assert.ok(page.drain());
+    assert.equal(page.buttons().length, 2);
+  }
+});
+
+test('stylesheet: dialog, rise, close, heading and figure follow DESIGN.md', () => {
+  const page = load();
+  showFull(page);
+  const style = page.style();
+  const dialog = rule(style, '.dialog');
+  assert.match(dialog, /max-width: 440px/);
+  assert.match(dialog, /background: #122a3e/);
+  assert.match(dialog, /border: 1px solid #2c5470/);
+  assert.match(dialog, /border-radius: 12px/);
+  assert.match(dialog, /box-shadow: 0 18px 40px -12px rgba\(5,15,25,\.6\)/);
+  assert.match(dialog, /padding: 24px/);
+  assert.match(dialog, /gap: 20px/);
+  assert.match(dialog, /animation: fa-rise 0\.5s cubic-bezier\(\.16,1,\.3,1\)/);
+  assert.match(style, /@keyframes fa-rise \{ from \{ transform: translateY\(10px\); \} to \{ transform: none; \} \}/);
+  const close = rule(style, '.close');
+  assert.match(close, /width: 36px; height: 36px/);
+  assert.match(close, /top: 12px; right: 12px/);
+  assert.match(close, /border-radius: 8px/);
+  assert.match(close, /color: #b4c8d6/);
+  assert.match(rule(style, '.close:hover'), /color: #eef3f6; background: #183650/);
+  const heading = rule(style, '.heading');
+  assert.match(heading, /font: 700 26px\/1\.15 /);
+  assert.match(heading, /letter-spacing: -0\.01em/);
+  assert.match(rule(style, '.head.has-vignette'), /grid-template-columns: 112px 1fr; gap: 16px/);
+  assert.match(rule(style, '.vignette'), /width: 112px; height: 104px/);
+  const figure = rule(style, '.figure');
+  assert.match(figure, /font: 700 52px\/1 /);
+  assert.match(figure, /letter-spacing: -0\.02em/);
+  assert.match(figure, /color: #f0a090/);
+  assert.match(figure, /font-variant-numeric: tabular-nums/);
+});
+
+test('stylesheet: ring, pulse, count row, stake, domain and the quiet abort button', () => {
+  const page = load();
+  showFull(page);
+  const style = page.style();
+  assert.match(rule(style, '.dial'), /width: 104px; height: 104px/);
+  assert.match(rule(style, '.track'), /stroke: #2c5470; stroke-width: 4px/);
+  const drain = rule(style, '.drain');
+  assert.match(drain, /stroke: #f0a090; stroke-width: 4px/);
+  assert.match(drain, /transition: stroke-dashoffset 1s linear/);
+  assert.match(rule(style, '.figure.pulse-a'), /animation: fa-pulse-a 1s /);
+  assert.match(rule(style, '.figure.pulse-b'), /animation: fa-pulse-b 1s /);
+  for (const name of ['fa-pulse-a', 'fa-pulse-b']) {
+    assert.match(style, new RegExp(`@keyframes ${name} \\{ from \\{ opacity: 0\\.4; \\} to \\{ opacity: 1; \\} \\}`));
+  }
+  const count = rule(style, '.count');
+  assert.match(count, /gap: 18px/);
+  assert.match(count, /padding-top: 20px; border-top: 1px solid #2c5470/);
+  const stake = rule(style, '.stake');
+  assert.match(stake, /font-size: 15px; font-weight: 600; color: #e3b04b/);
+  assert.match(stake, /overflow-wrap: anywhere/);
+  assert.match(rule(style, '.domain'), /font-size: 14px; color: #b4c8d6/);
+  assert.match(rule(style, '.domain'), /overflow-wrap: anywhere/);
+  assert.match(rule(style, '.facts'), /min-width: 0/);
+  // The heading clears the 36px close button (12px inset) by 8px at 24px dialog padding.
+  assert.match(rule(style, '.head'), /padding-right: 32px/);
+  const abort = rule(style, '.abort');
+  assert.match(abort, /padding: 10px 16px; border: 1px solid #2c5470; border-radius: 10px/);
+  assert.match(abort, /background: transparent; color: #b4c8d6; font: 600 15px/);
+  assert.match(abort, /align-self: flex-start/);
+  assert.match(rule(style, '.abort:hover'), /color: #eef3f6; border-color: #b4c8d6/);
+  assert.match(style, /\.close:focus-visible, \.abort:focus-visible \{ outline: 2px solid #e3b04b; outline-offset: 3px; \}/);
+});
+
+test('stylesheet: narrow layout below 480px', () => {
+  const page = load();
+  showFull(page);
+  const narrow = mediaBlock(page.style(), '(max-width: 479.98px)');
+  assert.match(narrow, /\.dialog \{ padding: 20px; gap: 16px; \}/);
+  assert.match(narrow, /\.head\.has-vignette \{ grid-template-columns: 80px 1fr; gap: 12px; \}/);
+  assert.match(narrow, /\.vignette \{ width: 80px; height: 74px; \}/);
+  assert.match(narrow, /\.head \{ padding-right: 36px; \}/);
+  assert.match(narrow, /\.dial \{ width: 88px; height: 88px; \}/);
+  assert.match(narrow, /\.figure \{ font-size: 44px; \}/);
+  assert.match(narrow, /\.heading \{ font-size: 22px; \}/);
+});
+
+test('stylesheet: reduced motion removes rise and pulse and keeps the ring full and static', () => {
+  const page = load();
+  showFull(page);
+  const reduced = mediaBlock(page.style(), '(prefers-reduced-motion: reduce)');
+  assert.match(reduced, /\.dialog, \.figure\.pulse-a, \.figure\.pulse-b \{ animation: none; \}/);
+  assert.match(reduced, /\.drain \{ stroke-dashoffset: 0 !important; transition: none; \}/);
+  // No JS media branching: CSS only.
+  assert.doesNotMatch(SOURCE, /matchMedia/);
+});
+
+test('Soft Coral #f0a090 is the only red UI colour in the stylesheet', () => {
+  const page = load();
+  showFull(page);
+  const hexes = new Set(page.style().match(/#[0-9a-f]{6}\b/gi).map((h) => h.toLowerCase()));
+  const reddish = [...hexes].filter((hex) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    if (max === min || max !== r) return false;
+    const hue = (60 * ((g - b) / (max - min)) + 360) % 360;
+    const sat = (max - min) / max;
+    return sat > 0.2 && (hue < 25 || hue > 335);
+  });
+  assert.deepEqual(reddish, ['#f0a090']);
+  // No web fonts or external assets.
+  assert.doesNotMatch(page.style(), /@font-face|url\(/);
+});
+
+test('the host element carries an inline all: initial reset as well as :host', () => {
+  const page = load();
+  showFull(page);
+  assert.equal(page.host().attributes.style, 'all: initial !important;');
+  assert.match(page.style(), /:host \{ all: initial; \}/);
+});
+
+test('the Stabbur ghost has the same bounds as island.js formBounds(1)', () => {
+  const page = load();
+  showFull(page, page.now + 10000, { buildingType: 1, minutes: 15, required: 60 });
+  const b = polygonBounds(page.byClass('ghost'));
+  const island = formBounds(1);
+  for (const key of ['minX', 'maxX', 'minY', 'maxY']) {
+    assert.ok(Math.abs(b[key] - island[key]) < 0.05, `${key}: ${b[key]} vs ${island[key]}`);
+  }
+});
+
+test('Stabbur scaffolding: posts at the island footprint, top just above the built height', () => {
+  const P = (x, y, z) => [(x - y) * 0.82, (x + y) * 0.47 - z];
+  const zMax = formBounds(1).zMax;
+  for (const minutes of [15, 30]) {
+    const frac = minutes / 60;
+    const page = load();
+    showFull(page, page.now + 10000, { buildingType: 1, minutes, required: 60 });
+    const lines = page.byClass('scaffold').children;
+    const ys = lines.flatMap((l) => [Number(l.attributes.y1), Number(l.attributes.y2)]);
+    const top = Math.min(...ys);
+    const highestPost = Math.min(...[[-13, 12], [13, 12], [13, -12]].map(([x, y]) => P(x, y, zMax * (frac + 0.15))[1]));
+    assert.ok(Math.abs(top - highestPost) < 0.05, `top ${top} vs ${highestPost}`);
+    assert.ok(top < Number(page.byClass('build-clip').attributes.y));
+    const postXs = lines.slice(0, 3).map((l) => Number(l.attributes.x1));
+    const expected = [P(-13, 12, 0), P(13, 12, 0), P(13, -12, 0)].map(([x]) => x);
+    postXs.forEach((x, i) => assert.ok(Math.abs(x - expected[i]) < 0.05, `post ${i}`));
+    lines.slice(0, 3).forEach((l) => assert.equal(l.attributes.x1, l.attributes.x2));
+  }
 });

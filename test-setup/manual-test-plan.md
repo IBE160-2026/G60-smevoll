@@ -479,7 +479,7 @@ Merk, kjente begrensninger som ikke er feil i denne storyen: Fram til Story 2.5 
 
 ## Story 2.3: Varselvinduet over en blokkert side
 
-Her testes selve varselvinduet: tekstene, at siden bak ikke kan klikkes, fokus, tastatur og skjermleser. Ringen, bygningsbildet, smal visning og redusert bevegelse kommer i Story 2.4. Testsidene står i `test-setup/test-blocklist.md`.
+Her testes selve varselvinduet: tekstene, at siden bak ikke kan klikkes, fokus, tastatur og skjermleser. Ringen, bygningsbildet, smal visning og redusert bevegelse testes i Story 2.4 under. Testsidene står i `test-setup/test-blocklist.md`.
 
 Merk, kjente begrensninger som ikke er feil i denne storyen: Fram til Story 2.6 skjer det ingenting synlig når du klikker «Avbryt økt» eller lukkeknappen. Meldingen `abortSession` sendes, men svaret er `unknownEvent`, og nedtellingen fortsetter til 0, der økta avbrytes som i Story 2.2. Fram til Story 2.5 fjerner det ikke varselet å forlate den varslede fanen.
 
@@ -541,3 +541,60 @@ Merk, kjente begrensninger som ikke er feil i denne storyen: Fram til Story 2.6 
   3. Lytt til hele nedtellingen uten å trykke noe.
   4. Gjenta med en ny økt, men bytt til tiktok-fanen fra en annen fane, og stopp økta i Byen etter 7 sekunder.
 - **Forventet resultat:** Skjermleseren leser vinduet som en dialog med navnet «Økta di pågår» og beskrivelsen «Forlat siden innen 10 sekunder, ellers avbrytes økta.». Under nedtellingen leses bare «10 sekunder igjen.», «5 sekunder igjen.» og «0 sekunder igjen.», ikke hvert tall. Lukkeknappen leses som «Lukk og avbryt økta». Når tallet når 0, avbrytes økta som i Story 2.2. I steg 4 står fokus på overskriften når vinduet vises. Tallet starter på 10 hvis vinduet kommer straks; da leses «10 sekunder igjen.» og, når tallet passerer 5, «5 sekunder igjen.». Har tallet allerede startet under 10, leses aldri «10 sekunder igjen.», og «5 sekunder igjen.» leses bare hvis tallet passerer 5 før du stopper. Etter «Stopp» forsvinner vinduet.
+
+## Story 2.4: Nedtellingsringen, bygningsbildet og smal visning
+
+Her testes utseendet på varselvinduet: panelet som løfter seg inn, ringen rundt tallet, bildet av bygningen under bygging, smal visning og redusert bevegelse. Oppførselen (tekster, tastatur, skjermleser) er testet i Story 2.3 og skal være uendret. Testsidene står i `test-setup/test-blocklist.md`. Stopp økta i Byen etter hver test, før tallet når 0, med mindre testen sier noe annet.
+
+### MT-2.4-01 — Vinduet ser likt ut på alle blokkerte sider
+
+- **Krav:** FR-9, UX-DR12, UX-DR15
+- **Steg:**
+  1. Start en økt i Byen.
+  2. Åpne `https://www.youtube.com/` i en ny fane og se på vinduet mens det kommer.
+  3. Stopp økta. Gjenta steg 1–2 med `https://www.reddit.com/` og `https://www.instagram.com/`.
+  4. Hold musepekeren over lukkeknappen og over «Avbryt økt».
+- **Forventet resultat:** På alle tre sidene ser vinduet likt ut, uansett sidens egne farger og skrifter: hele siden dekkes av en mørk blå flate, og midt på står et mørkt blått panel (høyst 440 px bredt) med tynn kantlinje, runde hjørner og en myk skygge under. Panelet glir et lite stykke opp på plass når det kommer. Øverst til høyre står en lys grå X. Til venstre for «Økta di pågår» står et lite bilde av bygningen du bygger, på en løftet flis. Under en tynn skillelinje står tallet i korallrødt midt i en korallrød ring, og ved siden av står innsatsen i gull og «youtube.com er på blokkeringslista.» (eller reddit.com/instagram.com) i lys grå under. «Avbryt økt» er en stille knapp med grå tekst og tynn kant, venstrestilt. Ved hover får X-en en lysere bakgrunn og hvit farge, og «Avbryt økt» får hvit tekst og lysere kant. Korallrødt brukes bare på tallet og ringen.
+
+### MT-2.4-02 — Ringen tømmes med klokka, og tallet pulserer
+
+- **Krav:** FR-9, UX-DR15
+- **Steg:**
+  1. Start en økt og åpne `https://www.youtube.com/`.
+  2. Følg ringen og tallet fra 10 til 0 uten å gjøre noe.
+- **Forventet resultat:** Ved 10 er ringen helt full. Hvert sekund forsvinner en tidel av ringen, jevnt over ett sekund, og det tomme stykket vokser med klokka fra klokka 12. Ved 5 er halve ringen igjen (venstre halvdel), og ved 0 er ringen borte og bare det grå sporet står igjen. Tallet blinker mykt opp (fra svakt til fullt) hver gang det skifter. Ved 0 avbrytes økta som i MT-2.2-05.
+
+### MT-2.4-03 — Et vindu som kommer sent, starter med riktig ring
+
+- **Krav:** FR-9, UX-DR15
+- **Steg:**
+  1. Start en økt og åpne `https://www.reddit.com/`.
+  2. Når tallet viser 8, last siden på nytt (F5).
+- **Forventet resultat:** Etter omlasting kommer vinduet tilbake med samme frist: tallet viser omtrent 7, og ringen er omtrent 70 % full med det tomme stykket fra klokka 12 og med klokka. Ringen starter ikke full og løper ned, den står riktig med en gang og fortsetter å tømmes ett steg i sekundet.
+
+### MT-2.4-04 — Smal visning under 480 px
+
+- **Krav:** UX-DR12, UX-DR15
+- **Steg:**
+  1. Start en økt og åpne `https://www.instagram.com/`.
+  2. Åpne DevTools (F12) på siden, slå på enhetsverktøylinjen (Ctrl+Shift+M) og sett bredden til 400 px (Responsive).
+  3. Se på vinduet. Sett deretter bredden til 320 px.
+- **Forventet resultat:** Ved 400 px er panelet strammere: mindre luft rundt innholdet og mellom delene, bygningsbildet er mindre (80 px), ringen er mindre (88 px), tallet og overskriften er mindre. Ingenting går utenfor panelet eller skjermen, og det er ingen vannrett rulling; lange linjer brytes. Lukkeknappen dekker ikke overskriften. Også ved 320 px får alt plass.
+
+### MT-2.4-05 — Redusert bevegelse: ringen står full og stille
+
+- **Krav:** UX-DR22
+- **Steg:**
+  1. Åpne DevTools på en vanlig side, gå til Rendering (Ctrl+Shift+P, skriv «Rendering») og sett «Emulate CSS media feature prefers-reduced-motion» til `reduce`.
+  2. Start en økt og åpne `https://www.youtube.com/` i samme fane. Sett emuleringen i den fanens DevTools hvis den ikke følger med.
+  3. Følg vinduet fra 10 til 0.
+- **Forventet resultat:** Panelet står rett på plass uten å gli opp. Ringen er helt full og står stille hele tiden. Tallet skifter fra 10 ned til 0 uten å blinke. Bare tallet endrer seg. Ved 0 avbrytes økta som vanlig.
+
+### MT-2.4-06 — Bygningsbildet for stabburet
+
+- **Krav:** FR-9, UX-DR12
+- **Steg:**
+  1. Sørg for at stabburet er bygningen som bygges i Byen (en ny installasjon starter med det), og at det har noen minutter, for eksempel etter én fullført økt. Merk deg minuttene (for eksempel 15 av 60 min) og hvordan stabburet ser ut på øya i Byen.
+  2. Start en økt og åpne `https://www.tiktok.com/`.
+  3. Se nøye på bildet til venstre for «Økta di pågår», og sammenlign med stabburet på øya i Byen.
+- **Forventet resultat:** Bildet viser et lite mørkerødt stabbur på stolper på en løftet gressflis med en mørk skygge under. Bygningen er tegnet i tre flate toner (lys side, mørk side, mørkt tak). Den nedre delen er tegnet ferdig, like høyt som fremdriften (ved 15 av 60 min den nederste fjerdedelen), resten er en stiplet sandfarget omriss, og lyse stillasstolper står litt høyere enn det ferdige. Formen og fargene er de samme som på øya i Byen. De andre fem bygningene (naust, våningshus, låve, fyr og brygge) sjekkes mot øya i Story 3.1.
