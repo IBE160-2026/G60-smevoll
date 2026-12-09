@@ -1,4 +1,4 @@
-// The offscreen document (Story 1.7): the only audio player, one short calm tone.
+// The offscreen document (Story 1.7, Story 4.2): the only audio player; a short calm end tone and a neutral warning tone.
 import { test, before, after, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -57,6 +57,9 @@ class FakeAudioContext {
 
 let listener;
 let playEndTone;
+let playWarningTone;
+let END_TONE;
+let WARNING_TONE;
 let logged;
 let originalError;
 
@@ -67,7 +70,7 @@ before(async () => {
   globalThis.chrome = {
     runtime: { onMessage: { addListener: (fn) => { listener = fn; } } },
   };
-  ({ playEndTone } = await import('../extension/pages/offscreen/offscreen.js'));
+  ({ playEndTone, playWarningTone, END_TONE, WARNING_TONE } = await import('../extension/pages/offscreen/offscreen.js'));
 });
 
 after(() => {
@@ -127,6 +130,32 @@ test('playEndTone: one sine oscillator, soft envelope, stopped within 0.8 s', ()
   assertCalmTone(ctx, 3.5);
 });
 
+// Story 4.2 (FR-6, SM-C1): the warning tone is one plain sine pitch, under 1 s, and lower, quieter and shorter
+// than the end tone, so the two are told apart and the warning never sounds like a reward.
+test('playWarningTone: one sine oscillator, no pitch change, quieter, lower and shorter than the end tone', () => {
+  contexts = [];
+  const ctx = new FakeAudioContext();
+  ctx.currentTime = 2;
+  playWarningTone(ctx);
+  assert.equal(ctx.oscillators.length, 1);
+  const [o] = ctx.oscillators;
+  assert.equal(o.type, 'sine');
+  assert.equal(o.frequency.value, WARNING_TONE.frequencyHz);
+  assert.deepEqual(o.frequency.events, [], 'no pitch changes');
+  assert.deepEqual(o.started, [2]);
+  assert.ok(o.stopped[0] - 2 < 1, 'under 1 s');
+  const events = ctx.gains[0].gain.events;
+  assert.deepEqual(events[0], ['set', 0.0001, 2]);
+  const peak = Math.max(...events.map((e) => e[1]));
+  assert.ok(peak <= 0.15, 'soft');
+  assert.ok(events.at(-1)[1] <= 0.001 && events.at(-1)[2] <= o.stopped[0], 'decays before stop');
+  assert.deepEqual(o.connected, [ctx.gains[0]]);
+  assert.deepEqual(ctx.gains[0].connected, [ctx.destination]);
+  assert.ok(WARNING_TONE.frequencyHz < END_TONE.frequencyHz);
+  assert.ok(WARNING_TONE.peakGain < END_TONE.peakGain);
+  assert.ok(WARNING_TONE.stopS < END_TONE.stopS);
+});
+
 test('foreign messages are ignored: false, no reply, no tone', () => {
   contexts = [];
   for (const message of [
@@ -160,7 +189,9 @@ test('play: one oscillator, reply { ok: true }; the AudioContext is created once
 
 test('other target messages reply { ok: false } without a tone', () => {
   for (const message of [
-    { target: 'offscreen', type: 'playSound', sound: 'warning' },
+    { target: 'offscreen', type: 'playSound', sound: 'fanfare' },
+    { target: 'offscreen', type: 'playSound', sound: 'toString' },
+    { target: 'offscreen', type: 'playSound', sound: 5 },
     { target: 'offscreen', type: 'playSound' },
     { target: 'offscreen', type: 'bogus', sound: 'end' },
   ]) {
@@ -169,6 +200,23 @@ test('other target messages reply { ok: false } without a tone', () => {
     assert.deepEqual(replies, [{ ok: false }], JSON.stringify(message));
     assert.equal(contexts.reduce((n, c) => n + c.oscillators.length, 0), before, 'no tone');
   }
+});
+
+test('play warning: one warning tone, reply { ok: true }, the same AudioContext as the end tone', () => {
+  const before = contexts.length;
+  const end = send({ target: 'offscreen', type: 'playSound', sound: 'end' });
+  assert.deepEqual(end.replies, [{ ok: true }]);
+  const ctx = contexts.at(-1);
+  const count = ctx.oscillators.length;
+  const warning = send({ target: 'offscreen', type: 'playSound', sound: 'warning' });
+  assert.deepEqual(warning.replies, [{ ok: true }]);
+  assert.equal(warning.returned, false);
+  assert.equal(before, 1, 'the module AudioContext from the earlier play test');
+  assert.equal(contexts.length, before, 'no second AudioContext');
+  assert.equal(ctx, contexts[0]);
+  assert.equal(ctx.oscillators.length, count + 1);
+  assert.equal(ctx.oscillators.at(-1).frequency.value, WARNING_TONE.frequencyHz);
+  assert.deepEqual(logged, []);
 });
 
 test('Web Audio throwing replies { ok: false } and logs', () => {

@@ -1240,3 +1240,51 @@ Toppfeltet har en tredje fane, «Innstillinger», som bytter visning i samme fan
   2. Gjør vinduet smalere enn 620 px.
   3. Zoom til 200 % i et bredt vindu.
 - **Forventet resultat:** Steg 1: ordmerket, de tre fanene og «N dager på rad» står på én rad når de får plass; hvis de ikke får plass, står «N dager på rad» på en egen rad under, uten at noe overlapper eller kuttes. Steg 2: som i MT-3.4-05, rekka på egen rad. Steg 3: alt er lesbart og fanene kan nås med Tab. Zoom tilbake til 100 % etterpå.
+
+## Story 4.2: Lydbrytere
+
+Innstillinger har en gruppe «Lyd» under lengdefeltene med to brytere: «Lyd når økta eller pausen er ferdig» (på fra start) og «Lyd når varselvinduet vises» (av fra start). Hver bryter er en avkrysningsboks med `role="switch"`; den lagres med en gang, og «Lagret» vises ved den i omtrent 2 sekunder. Lagrede verdier leses i service worker-konsollen med `(await chrome.storage.local.get('settings')).settings`. Bruk snarveien fra Story 1.5 for å forkorte økter og pauser, sidene i `test-setup/test-blocklist.md` for varselet, og sjekk at høyttalerne er på.
+
+### MT-4.2-01 — Bryterne, standardverdier og tastatur
+
+- **Krav:** FR-5, FR-6, UX-DR19, UX-DR24
+- **Steg:**
+  1. På en ny installasjon (eller etter at begge er satt tilbake): åpne Innstillinger.
+  2. Trykk Tab til «Lyd når økta eller pausen er ferdig» og trykk mellomrom. Trykk mellomrom igjen.
+  3. Klikk på teksten «Lyd når varselvinduet vises». Klikk igjen.
+- **Forventet resultat:** Steg 1: rekkefølgen er «Øktlengde», «Pauselengde», så «Lyd» med de to bryterne. Sluttlyd er på, varsellyd er av. Steg 2: bryteren har gull fokusring, skifter for hvert mellomrom, og «Lagret» vises ved den hver gang; `sound` i konsollen følger. Steg 3: klikk på teksten skifter bryteren og viser «Lagret»; `warningSound` følger. Ingen dialog, ingen Lagre-knapp. En skjermleser leser bryterne som «bryter, på/av».
+
+### MT-4.2-02 — Sluttlyd av, så på igjen
+
+- **Krav:** FR-5, AD-12, AD-15
+- **Steg:**
+  1. Slå av «Lyd når økta eller pausen er ferdig». Start en økt, forkort den til om lag 15 sekunder og vent til den er ferdig.
+  2. Velg pause, forkort den, og vent til den er ferdig.
+  3. Start en ny økt og forkort den. Mens den går: slå lyden på igjen i Innstillinger. Vent til økta er ferdig.
+- **Forventet resultat:** Steg 1 og 2: ingen lyd, men fanetittelen og Byen endres som før (valget etter økta, så hvile). Steg 3: den korte sluttonen høres én gang når økta er ferdig.
+
+### MT-4.2-03 — Lyd av og tidtakeren skjult: bare fanetittelen signaliserer slutten
+
+- **Krav:** FR-3, FR-5, NFR-6
+- **Steg:**
+  1. Slå av sluttlyden. Sett tidtakeren til skjult i service worker-konsollen: `const s = await chrome.storage.local.get('settings'); s.settings.timerDisplay = 'hidden'; await chrome.storage.local.set(s)` (bryteren for tidtakeren kommer i Story 4.3).
+  2. Start en økt i Focus App-fanen, forkort den, og bytt til en annen fane. Vent til økta er ferdig.
+- **Forventet resultat:** Ingen lyd og ingen tidtaker på siden. Fanetittelen til Focus App-fanen viser at økta er ferdig. Sett `timerDisplay` tilbake til `'corner'` og slå lyden på igjen etterpå.
+
+### MT-4.2-04 — Varsellyd: av som standard, på spiller én gang
+
+- **Krav:** FR-6, AD-12, SM-C1
+- **Steg:**
+  1. Med «Lyd når varselvinduet vises» av: start en økt og åpne `https://www.youtube.com/`. Gå tilbake til en ikke-blokkert fane før tallet når 0.
+  2. Slå på varsellyden. Åpne YouTube-fanen igjen og la tallet telle i noen sekunder. Last siden på nytt mens tallet teller.
+  3. Bytt til en ikke-blokkert fane og tilbake til YouTube.
+  4. La tallet nå 0, og klikk «Start ny økt» i varselvinduet mens du står på YouTube.
+  5. Stopp økta. Mens ingen økt går, og under en pause, åpne YouTube.
+- **Forventet resultat:** Steg 1: varselet vises uten lyd. Steg 2: én kort, myk tone innen ett sekund etter at varselet vises; ingen ny tone per sekund eller når siden lastes på nytt (samme nedtelling). Steg 3: tonen høres én gang igjen (ny nedtelling). Steg 4: ingen tone når økta avbrytes; én tone når den nye økta viser et nytt varsel. Steg 5: ingen tone. Etter en ferdig økt viser en blokkert side påminnelsen uten varsellyd.
+
+### MT-4.2-05 — Varsellyden er nøytral (SM-C1)
+
+- **Krav:** FR-6, SM-C1
+- **Steg:**
+  1. Med begge lydene på: utløs varselet (MT-4.2-04 steg 2), og la en forkortet økt bli ferdig.
+- **Forventet resultat:** Varseltonen er én lav, dempet tone under ett sekund, tydelig forskjellig fra (lavere og kortere enn) sluttonen. Ingen melodi, stigende toner, akkord eller fanfare; den oppleves som en nøytral beskjed, ikke en belønning.

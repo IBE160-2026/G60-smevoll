@@ -1,4 +1,4 @@
-// Story 4.1 (FR-2, UX-DR19/22/24): the Innstillinger view in pages/app/settings.js.
+// Story 4.1 (FR-2) and Story 4.2 (FR-5, FR-6), UX-DR19/22/24: the Innstillinger view in pages/app/settings.js.
 import { test, mock, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -10,10 +10,12 @@ import {
   errorText,
   parseMinutes,
   LENGTH_FIELDS,
+  SOUND_SWITCHES,
   SAVED_MS,
 } from '../extension/pages/app/settings.js';
 import { initialState } from '../extension/core/state.js';
 import { createDoc, fakeElement, textOf } from './fakeDom.js';
+import { cssRules, findRule } from './cssHelpers.js';
 
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 
@@ -94,7 +96,7 @@ test('viewHtml: heading, «Øktlengde» and «Pauselengde» as whole-minute numb
   assert.match(html, /data-saved="lengthMin" role="status"/);
   assert.match(textOf(html), /Endringer gjelder fra neste økt eller pause\./);
   // No Save button, no confirmation, nothing from later stories yet.
-  assert.doesNotMatch(html, /<button|<form|Lagre\b|role="switch"|type="radio"/);
+  assert.doesNotMatch(html, /<button|<form|Lagre\b|type="radio"|Tidtaker|presentasjon/);
   assert.doesNotMatch(html, /!/);
 });
 
@@ -268,4 +270,125 @@ test('an accepted value stays on blur while its snapshot is on the way, then a n
   t.view(snapshot({ lengthMin: 30 }));
   t.leave('lengthMin');
   assert.equal(input.value, '30');
+});
+
+// --- Sound switches (Story 4.2, FR-5, FR-6, UX-DR19, UX-DR24) ------------------
+
+const sw = (t, key) => ({
+  input: t.root.querySelector(`[data-switch="${key}"]`),
+  saved: t.root.querySelector(`[data-saved="${key}"]`),
+});
+
+// Toggles a switch like a click or Space: the checkbox flips, then `change` fires.
+async function toggle(t, key) {
+  const { input } = sw(t, key);
+  input.checked = !input.checked;
+  input.dispatch('change');
+  await flush();
+}
+
+test('viewHtml: the two sound switches come after the length fields, in order, as labelled role="switch" checkboxes', () => {
+  const html = viewHtml();
+  assert.deepEqual(SOUND_SWITCHES.map((s) => [s.key, s.label]), [
+    ['sound', 'Lyd når økta eller pausen er ferdig'],
+    ['warningSound', 'Lyd når varselvinduet vises'],
+  ]);
+  const order = ['Øktlengde', 'Pauselengde', 'Lyd når økta eller pausen er ferdig', 'Lyd når varselvinduet vises']
+    .map((label) => html.indexOf(`>${label}</label>`));
+  assert.ok(order.every((i) => i > 0), 'all labels present');
+  assert.deepEqual([...order].sort((a, b) => a - b), order, 'fixed order');
+  for (const { key, label } of SOUND_SWITCHES) {
+    assert.match(html, new RegExp(`<input id="settings-${key}" class="settings-switch" data-switch="${key}" type="checkbox" role="switch" aria-describedby="settings-${key}-saved" disabled>`));
+    assert.match(html, new RegExp(`<span id="settings-${key}-saved" class="settings-saved" data-saved="${key}" role="status">`));
+    assert.match(html, new RegExp(`<label class="settings-switch-label" for="settings-${key}">${label}</label>`));
+    assert.match(html, new RegExp(`data-saved="${key}" role="status"`));
+  }
+  assert.match(html, /role="group" aria-labelledby="settings-sounds-title"/);
+  assert.match(html, /<h2 id="settings-sounds-title" class="t-title settings-group-title">Lyd<\/h2>/);
+});
+
+test('switches: checked follows the snapshot (defaults: end sound on, warning sound off)', () => {
+  const t = setup();
+  assert.equal(sw(t, 'sound').input.checked, true);
+  assert.equal(sw(t, 'warningSound').input.checked, false);
+  t.view(snapshot({ sound: false, warningSound: true }));
+  assert.equal(sw(t, 'sound').input.checked, false);
+  assert.equal(sw(t, 'warningSound').input.checked, true);
+});
+
+test('switches: a toggle sends updateSettings with the boolean and shows «Lagret» next to that switch for about 2 s', async () => {
+  const t = setup();
+  await toggle(t, 'sound');
+  assert.deepEqual(t.sent, [{ type: 'updateSettings', sound: false }]);
+  assert.equal(sw(t, 'sound').saved.textContent, 'Lagret');
+  assert.equal(sw(t, 'warningSound').saved.textContent, '');
+  assert.equal(t.part('lengthMin').saved.textContent, '');
+  mock.timers.tick(SAVED_MS);
+  assert.equal(sw(t, 'sound').saved.textContent, '');
+  await toggle(t, 'warningSound');
+  assert.deepEqual(t.sent[1], { type: 'updateSettings', warningSound: true });
+  assert.equal(sw(t, 'warningSound').saved.textContent, 'Lagret');
+  assert.equal(sw(t, 'warningSound').input.checked, true, 'stays on before its snapshot arrives');
+  t.view(snapshot({ sound: false, warningSound: true }));
+  assert.equal(sw(t, 'warningSound').input.checked, true);
+  assert.equal(t.log.mock.callCount(), 0);
+});
+
+test('switches: a failed send, a rejection or a thrown error shows the stored value again, no «Lagret», and logs', async () => {
+  for (const reply of [() => undefined, () => ({ ok: false, reason: 'invalidPayload' }), () => { throw new Error('gone'); }]) {
+    const u = setup({ reply, settings: { warningSound: false } });
+    await toggle(u, 'warningSound');
+    assert.deepEqual(u.sent, [{ type: 'updateSettings', warningSound: true }]);
+    assert.equal(sw(u, 'warningSound').input.checked, false);
+    assert.equal(sw(u, 'warningSound').saved.textContent, '');
+    assert.equal(u.log.mock.callCount(), 1, 'logged once');
+  }
+});
+
+test('switches: a snapshot does not move a switch while its change is pending; the latest reply decides', async () => {
+  const releases = [];
+  const t = setup({ reply: () => new Promise((resolve) => releases.push(resolve)) });
+  const { input } = sw(t, 'sound');
+  input.checked = false;
+  input.dispatch('change');
+  t.view(snapshot({ sound: true }));
+  assert.equal(input.checked, false, 'an older snapshot does not flip it back');
+  input.checked = true;
+  input.dispatch('change');
+  assert.deepEqual(t.sent, [{ type: 'updateSettings', sound: false }, { type: 'updateSettings', sound: true }]);
+  releases[0]({ ok: true });
+  await flush();
+  assert.equal(sw(t, 'sound').saved.textContent, '', 'the first reply is superseded');
+  releases[1]({ ok: true });
+  await flush();
+  assert.equal(input.checked, true);
+  assert.equal(sw(t, 'sound').saved.textContent, 'Lagret');
+  // Not pending any more: a change from another tab moves the switch.
+  t.view(snapshot({ sound: false }));
+  assert.equal(input.checked, false);
+});
+
+test('switch styles: gold accent, 24px box, rows at least 48px; no outline override (global gold focus ring)', () => {
+  const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'extension', 'pages', 'app', 'app.css'), 'utf8');
+  const rules = cssRules(css);
+  const box = findRule(rules, '.settings-switch').decls;
+  assert.equal(box.get('accent-color'), 'var(--color-gold)');
+  assert.equal(box.get('width'), '24px');
+  assert.equal(box.get('height'), '24px');
+  assert.equal(findRule(rules, '.settings-switch-row').decls.get('min-height'), '48px');
+  assert.doesNotMatch(css, /settings-switch[^{]*\{[^}]*outline:\s*none/);
+});
+
+test('switches: disabled until the first snapshot; a snapshot without the key leaves the switch as it is', () => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  const doc = createDoc();
+  const root = fakeElement(doc, 'main', { id: 'settings' });
+  const view = createSettingsView({ root, doc, send: async () => ({ ok: true }), log: () => {} });
+  const input = root.querySelector('[data-switch="sound"]');
+  assert.equal(input.hasAttribute('disabled'), true);
+  view(snapshot());
+  assert.equal(input.hasAttribute('disabled'), false);
+  assert.equal(input.checked, true);
+  view({ ...snapshot(), settings: {} });
+  assert.equal(input.checked, true, 'not forced off by a missing value');
 });

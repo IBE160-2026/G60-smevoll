@@ -6,7 +6,7 @@ import { OFFSCREEN_TARGET, OFFSCREEN_PLAY_SOUND } from '../shared/messages.js';
 
 export const OFFSCREEN_PATH = 'pages/offscreen/offscreen.html';
 
-const JUSTIFICATION = 'Plays the short end-of-session tone';
+const JUSTIFICATION = 'Plays the short end-of-session tone and the optional warning tone';
 
 // Shared by overlapping calls, so at most one document is created.
 let ensureInFlight = null;

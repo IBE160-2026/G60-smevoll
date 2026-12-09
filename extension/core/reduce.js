@@ -361,6 +361,12 @@ function showWarning(state, tabId, deadline, entry) {
   });
 }
 
+// The warning sound (FR-6, AD-12, Story 4.2): only when a new countdown starts and the setting is on,
+// right after its showWarning (AD-19 order). Never for a resent showWarning, the reminder or an abort.
+function warningSound(state) {
+  return state.settings.warningSound ? [playSound('warning')] : [];
+}
+
 // pageShown (FR-9 to FR-12, AD-5): while running, and in choice for the reminder; malformed payloads
 // and every other case are lenient accepted no-ops (same object).
 // - Choice: a blocked host shows the reminder in that tab (a new state object, nothing changed).
@@ -389,7 +395,7 @@ function reducePageShown(input, event, now) {
     const state = structuredClone(input);
     const deadline = now + WARNING_MS;
     state.warning = { tabId, deadline };
-    return accept(state, [showWarning(state, tabId, deadline, entry)]);
+    return accept(state, [showWarning(state, tabId, deadline, entry), ...warningSound(state)]);
   }
 
   const warnedTab = input.warning.tabId;
@@ -407,7 +413,7 @@ function reducePageShown(input, event, now) {
   if (entry !== null) {
     const deadline = now + WARNING_MS;
     state.warning = { tabId, deadline };
-    effects.push(showWarning(state, tabId, deadline, entry));
+    effects.push(showWarning(state, tabId, deadline, entry), ...warningSound(state));
   }
   return accept(state, effects);
 }

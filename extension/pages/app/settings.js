@@ -1,7 +1,9 @@
-// Innstillinger view (Story 4.1, FR-2, UX-DR19/22/24): pure markup helpers plus a DOM binder.
+// Innstillinger view (Story 4.1, FR-2; Story 4.2, FR-5/FR-6; UX-DR19/22/24): pure markup helpers plus a DOM binder.
 // The view keeps no copy of the settings beyond the latest snapshot and never writes storage (AD-1): each
-// committed field sends updateSettings, «Lagret» shows on { ok: true }, an inline message on a rejection.
-// Stories 4.2 and 4.3 add their controls after the length fields, in the order fixed in Story 4.2.
+// committed field or toggled switch sends updateSettings and «Lagret» shows on { ok: true }. A rejected length
+// shows an inline message; a switch that was not saved shows the stored value again.
+// Fixed order (Story 4.2): length fields, the timer display (Story 4.3, goes between), the two sound switches,
+// and last «For presentasjon» (Story 5.2).
 import { INTENTS, REASONS } from '../../shared/messages.js';
 
 export const SAVED_MS = 2000;
@@ -9,6 +11,12 @@ export const SAVED_MS = 2000;
 export const LENGTH_FIELDS = Object.freeze([
   Object.freeze({ key: 'lengthMin', label: 'Øktlengde', min: 10, max: 240 }),
   Object.freeze({ key: 'breakMin', label: 'Pauselengde', min: 1, max: 60 }),
+]);
+
+// The sound switches (Story 4.2): native checkboxes with role="switch", each sending its boolean.
+export const SOUND_SWITCHES = Object.freeze([
+  Object.freeze({ key: 'sound', label: 'Lyd når økta eller pausen er ferdig' }),
+  Object.freeze({ key: 'warningSound', label: 'Lyd når varselvinduet vises' }),
 ]);
 
 // The inline message for a rejected value of this field.
@@ -48,6 +56,17 @@ function fieldHtml(field) {
   ].join('');
 }
 
+function switchHtml(item) {
+  const id = `settings-${item.key}`;
+  return [
+    '<div class="settings-switch-row">',
+    `<input id="${id}" class="settings-switch" data-switch="${item.key}" type="checkbox" role="switch" aria-describedby="${id}-saved" disabled>`,
+    `<label class="settings-switch-label" for="${id}">${item.label}</label>`,
+    `<span id="${id}-saved" class="settings-saved" data-saved="${item.key}" role="status"></span>`,
+    '</div>',
+  ].join('');
+}
+
 export function viewHtml() {
   return [
     '<section class="panel settings-panel" aria-labelledby="settings-title">',
@@ -56,6 +75,10 @@ export function viewHtml() {
     '<h2 id="settings-lengths-title" class="t-title settings-group-title">Lengde</h2>',
     '<p id="settings-lengths-note" class="settings-note">Endringer gjelder fra neste økt eller pause.</p>',
     ...LENGTH_FIELDS.map(fieldHtml),
+    '</div>',
+    '<div class="settings-group" role="group" aria-labelledby="settings-sounds-title">',
+    '<h2 id="settings-sounds-title" class="t-title settings-group-title">Lyd</h2>',
+    ...SOUND_SWITCHES.map(switchHtml),
     '</div>',
     '</section>',
   ].join('');
@@ -73,11 +96,33 @@ export function createSettingsView({
   root.innerHTML = viewHtml();
   let latest = null;
 
+  // «Lagret» next to one control for SAVED_MS. A second «Lagret» within the 2 s keeps the text (and is not
+  // announced again).
+  function savedIndicator(saved) {
+    let timer = null;
+    return {
+      show() {
+        if (timer !== null) clearTimer(timer);
+        saved.textContent = 'Lagret';
+        timer = setTimer(() => {
+          timer = null;
+          saved.textContent = '';
+        }, SAVED_MS);
+      },
+      hide() {
+        if (timer !== null) clearTimer(timer);
+        timer = null;
+        saved.textContent = '';
+      },
+    };
+  }
+
   const bindings = LENGTH_FIELDS.map((field) => {
     const input = root.querySelector(`[data-field="${field.key}"]`);
     const saved = root.querySelector(`[data-saved="${field.key}"]`);
     const message = root.querySelector(`[data-message="${field.key}"]`);
-    const b = { field, input, saved, message, savedTimer: null, seq: 0, committed: null, accepted: null, pending: false };
+    const b = { field, input, message, seq: 0, committed: null, accepted: null, pending: false };
+    const { show: showSaved, hide: hideSaved } = savedIndicator(saved);
 
     const stored = () => {
       const value = latest?.settings?.[field.key];
@@ -91,22 +136,6 @@ export function createSettingsView({
       b.committed = input.value;
       b.accepted = null;
     };
-
-    function showSaved() {
-      if (b.savedTimer !== null) clearTimer(b.savedTimer);
-      // A second «Lagret» within the 2 s keeps the text (and is not announced again).
-      saved.textContent = 'Lagret';
-      b.savedTimer = setTimer(() => {
-        b.savedTimer = null;
-        saved.textContent = '';
-      }, SAVED_MS);
-    }
-
-    function hideSaved() {
-      if (b.savedTimer !== null) clearTimer(b.savedTimer);
-      b.savedTimer = null;
-      saved.textContent = '';
-    }
 
     function showError(text) {
       message.textContent = text;
@@ -169,8 +198,54 @@ export function createSettingsView({
     return b;
   });
 
+  // Sound switches (Story 4.2): each change sends the boolean at once. While a change is on its way the
+  // snapshot does not move the switch; a failed or rejected change shows the stored value again. A switch
+  // cannot hold an invalid value, so there is no inline message. The switches stay disabled until the first
+  // snapshot, so they never show or send a value that is not the stored one.
+  const switches = SOUND_SWITCHES.map((item) => {
+    const input = root.querySelector(`[data-switch="${item.key}"]`);
+    const { show: showSaved, hide: hideSaved } = savedIndicator(root.querySelector(`[data-saved="${item.key}"]`));
+    let seq = 0;
+    let pending = false;
+    const restore = () => {
+      const value = latest?.settings?.[item.key];
+      if (typeof value === 'boolean') input.checked = value;
+    };
+
+    input.addEventListener('change', async () => {
+      const mine = ++seq;
+      pending = true;
+      let reply;
+      let failed = false;
+      try {
+        reply = await send({ type: INTENTS.updateSettings, [item.key]: input.checked === true });
+      } catch (error) {
+        failed = true;
+        log('Focus App: updateSettings failed', error);
+      }
+      // A later change is on its way: its reply decides what shows.
+      if (mine !== seq) return;
+      pending = false;
+      if (reply?.ok === true) {
+        showSaved();
+        return;
+      }
+      hideSaved();
+      if (!failed) log('Focus App: updateSettings was not accepted', reply);
+      restore();
+    });
+
+    return {
+      render() {
+        if (latest !== null) input.removeAttribute('disabled');
+        if (!pending) restore();
+      },
+    };
+  });
+
   return function settingsView(snapshot) {
     latest = snapshot;
     for (const b of bindings) b.render();
+    for (const s of switches) s.render();
   };
 }

@@ -445,7 +445,7 @@ test('pageShown: malformed payloads are lenient no-ops returning the same object
   assert.deepEqual(out.state.warning, { tabId: 3, deadline: T0 + 10000 });
 });
 
-test('pageShown: never plays a sound', () => {
+test('pageShown: never plays a sound with the default warningSound off', () => {
   const out = run(stateIn('running'), blocked(), T0);
   assert.ok(!out.effects.some((e) => e.type === 'playSound'));
 });
@@ -2080,4 +2080,143 @@ test('updateSettings during a break: breakEndsAt stays; the next chooseBreak use
     const out = run(choice, { type: 'chooseBreak' }, T0 + MIN);
     assert.equal(out.state.breakEndsAt, T0 + MIN + 10 * unit, mode);
   }
+});
+
+// --- sound switches (Story 4.2, FR-5, FR-6, AD-12, AD-15) ----------------------
+
+const WARNING_SOUND = { type: 'playSound', sound: 'warning' };
+const END_SOUND = { type: 'playSound', sound: 'end' };
+const soundsOf = (effects) => effects.filter((e) => e.type === 'playSound');
+
+function withSettings(s, settings) {
+  const copy = structuredClone(s);
+  copy.settings = { ...copy.settings, ...settings };
+  return copy;
+}
+
+test('Story 4.2: a fresh install has the end sound on and the warning sound off', () => {
+  const s = initialState();
+  assert.equal(s.settings.sound, true);
+  assert.equal(s.settings.warningSound, false);
+});
+
+test('Story 4.2: warningSound on, a new warning plays the warning sound once, right after showWarning', () => {
+  for (const mode of ['real', 'demo']) {
+    for (const via of ['load', 'history', 'activate', 'recheck']) {
+      const s = withSettings(stateIn('running', { mode }), { warningSound: true });
+      const out = run(s, blocked(3, 'www.youtube.com', via), T0 + MIN);
+      assert.equal(out.effects.length, 2);
+      assert.equal(out.effects[0].type, 'overlay');
+      assert.equal(out.effects[0].command.type, 'showWarning');
+      assert.deepEqual(out.effects[1], WARNING_SOUND);
+      // Same state as with the sound off: only the effect differs.
+      const off = run(withSettings(s, { warningSound: false }), blocked(3, 'www.youtube.com', via), T0 + MIN);
+      assert.deepEqual(off.effects, [out.effects[0]]);
+      assert.deepEqual(out.state, { ...off.state, settings: { ...off.state.settings, warningSound: true } });
+    }
+  }
+});
+
+test('Story 4.2: warningSound on, a resent showWarning on the warned tab plays nothing', () => {
+  const s = withSettings(warned(3), { warningSound: true });
+  for (const via of ['load', 'history', 'recheck', 'activate']) {
+    const out = run(s, blocked(3, 'youtube.com', via), T0 + 3000);
+    assert.equal(out.effects.length, 1);
+    assert.equal(out.effects[0].command.type, 'showWarning');
+    assert.deepEqual(soundsOf(out.effects), []);
+  }
+});
+
+test('Story 4.2: warningSound on, another blocked tab via load/history/recheck while warned plays nothing', () => {
+  const s = withSettings(warned(3), { warningSound: true });
+  for (const via of ['load', 'history', 'recheck']) {
+    assert.deepEqual(run(s, blocked(4, 'tiktok.com', via), T0 + 1000).effects, []);
+  }
+});
+
+test('Story 4.2: warningSound on, activating another blocked tab moves the countdown and plays once', () => {
+  const s = withSettings(warned(3), { warningSound: true });
+  const out = run(s, blocked(4, 'm.reddit.com', 'activate'), T0 + 4000);
+  assert.deepEqual(out.effects.map((e) => e.type), ['hide', 'overlay', 'playSound']);
+  assert.deepEqual(out.effects[2], WARNING_SOUND);
+});
+
+test('Story 4.2: warningSound on, leaving plays nothing; returning to the blocked tab plays again', () => {
+  const s = withSettings(warned(3), { warningSound: true });
+  const left = run(s, blocked(4, 'wikipedia.org', 'activate'), T0 + 4000);
+  assert.deepEqual(soundsOf(left.effects), []);
+  const back = run(left.state, blocked(3, 'youtube.com', 'activate'), T0 + 7000);
+  assert.deepEqual(soundsOf(back.effects), [WARNING_SOUND]);
+});
+
+test('Story 4.2: warningSound on, a fresh countdown after a resume (gap) plays again', () => {
+  const s = withSettings(warned(3), { warningSound: true });
+  const resumed = run(s, { type: 'tick' }, T0 + 5 * MIN);
+  assert.equal(resumed.state.warning, null);
+  assert.deepEqual(soundsOf(resumed.effects), []);
+  const again = run(resumed.state, blocked(3, 'youtube.com', 'recheck'), T0 + 5 * MIN + 100);
+  assert.deepEqual(soundsOf(again.effects), [WARNING_SOUND]);
+});
+
+test('Story 4.2: warningSound on, «Start ny økt» after an abort on the blocked page plays again', () => {
+  const s = withSettings(warned(3), { warningSound: true });
+  const aborted = run(s, { type: 'abortSession' }, T0 + 5000);
+  assert.deepEqual(soundsOf(aborted.effects), []);
+  const started = run(aborted.state, { type: 'startSession' }, T0 + 6000);
+  assert.deepEqual(soundsOf(started.effects), []);
+  const again = run(started.state, blocked(3, 'youtube.com', 'recheck'), T0 + 6100);
+  assert.deepEqual(soundsOf(again.effects), [WARNING_SOUND]);
+});
+
+test('Story 4.2: warningSound on, no warning sound for the reminder, the deadline abort, idle or break pages', () => {
+  // Reminder in choice.
+  const choice = withSettings(stateIn('choice'), { warningSound: true });
+  const reminder = run(choice, blocked(3), T0);
+  assert.equal(reminder.effects[0].command.type, 'showReminder');
+  assert.deepEqual(soundsOf(reminder.effects), []);
+  // Deadline abort (tick and countdownExpired) and completion during a countdown.
+  const s = withSettings(warned(3), { warningSound: true });
+  assert.deepEqual(soundsOf(run(seenAt(s, T0 + 10000), { type: 'tick' }, T0 + 10000).effects), []);
+  assert.deepEqual(soundsOf(run(seenAt(s, T0 + 10000), { type: 'countdownExpired' }, T0 + 10000).effects), []);
+  const late = withSettings(warned(3, T0 + 25 * MIN + 5000), { warningSound: true, sound: false });
+  assert.deepEqual(soundsOf(run(seenAt(late, T0 + 25 * MIN), { type: 'tick' }, T0 + 25 * MIN).effects), []);
+  // Idle and break pages.
+  for (const phase of ['idle', 'break']) {
+    assert.deepEqual(run(withSettings(stateIn(phase), { warningSound: true }), blocked(3), T0).effects, []);
+  }
+});
+
+test('Story 4.2: sound off suppresses the end sound at a session end and a break end; the phase still changes', () => {
+  const running = seenAt(stateIn('running'), T0 + 25 * MIN);
+  const sessionOff = run(withSettings(running, { sound: false }), { type: 'tick' }, T0 + 25 * MIN);
+  assert.equal(sessionOff.state.phase, 'choice');
+  assert.deepEqual(soundsOf(sessionOff.effects), []);
+  assert.deepEqual(soundsOf(run(running, { type: 'tick' }, T0 + 25 * MIN).effects), [END_SOUND]);
+
+  const onBreak = seenAt(stateIn('break'), T0 + 5 * MIN);
+  const breakOff = run(withSettings(onBreak, { sound: false }), { type: 'tick' }, T0 + 5 * MIN);
+  assert.equal(breakOff.state.phase, 'idle');
+  assert.deepEqual(breakOff.effects, []);
+  assert.deepEqual(run(onBreak, { type: 'tick' }, T0 + 5 * MIN).effects, [END_SOUND]);
+});
+
+test('Story 4.2: toggling takes effect for the next event (sound and warningSound, via updateSettings)', () => {
+  // End sound turned off, then on again, while the session runs.
+  const s = stateIn('running');
+  const off = run(s, { type: 'updateSettings', sound: false }, T0 + MIN);
+  assert.deepEqual(off.effects, []);
+  const endOff = run(seenAt(off.state, T0 + 25 * MIN), { type: 'tick' }, T0 + 25 * MIN);
+  assert.deepEqual(soundsOf(endOff.effects), []);
+  const on = run(off.state, { type: 'updateSettings', sound: true }, T0 + 2 * MIN);
+  const endOn = run(seenAt(on.state, T0 + 25 * MIN), { type: 'tick' }, T0 + 25 * MIN);
+  assert.deepEqual(soundsOf(endOn.effects), [END_SOUND]);
+  // Same during a break.
+  const brk = run(stateIn('break'), { type: 'updateSettings', sound: false }, T0 + MIN);
+  assert.deepEqual(run(seenAt(brk.state, T0 + 5 * MIN), { type: 'tick' }, T0 + 5 * MIN).effects, []);
+  // Warning sound turned on while running applies to the next warning.
+  const warnOn = run(s, { type: 'updateSettings', warningSound: true }, T0 + MIN);
+  assert.deepEqual(warnOn.effects, []);
+  assert.deepEqual(soundsOf(run(warnOn.state, blocked(3), T0 + 2 * MIN).effects), [WARNING_SOUND]);
+  const warnOff = run(warnOn.state, { type: 'updateSettings', warningSound: false }, T0 + MIN);
+  assert.deepEqual(soundsOf(run(warnOff.state, blocked(3), T0 + 2 * MIN).effects), []);
 });

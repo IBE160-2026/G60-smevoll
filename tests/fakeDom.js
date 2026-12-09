@@ -37,6 +37,7 @@ export function fakeElement(doc, tag, attributes = {}, parent = null) {
     tagName: tag.toUpperCase(),
     parent,
     value: '',
+    checked: false,
     textContent: '',
     innerHTMLSets: 0,
     get hidden() {

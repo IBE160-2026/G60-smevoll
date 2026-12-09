@@ -504,6 +504,31 @@ body {
   display: none;
 }
 
+/* Sound switches (Story 4.2, UX-DR19, UX-DR24): native checkboxes with role="switch", label on the right,
+   «Lagret» after it. The whole row is at least 48px high; the global :focus-visible gives the gold ring. */
+.settings-switch-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs) var(--space-sm);
+  min-height: 48px;
+}
+
+.settings-switch {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--color-gold);
+  cursor: pointer;
+}
+
+.settings-switch-label {
+  flex: 0 1 auto;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
 @media (max-width: 1000px) {
   /* Three tabs and the streak may not fit on one 64px row just above 620px: the streak then wraps to its
      own row instead of overflowing (Story 4.1). When it all fits the bar stays one 64px row. */
