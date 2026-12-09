@@ -68,6 +68,10 @@
 - [ ] 2026-12-09 [git-push-tillatelse](984-2026-12-09-22-03-26-git-push-tillatelse.md) — informer gruppen om at `git push` nå er `ask` i stedet for `deny` i `.claude/settings.json`
 - [ ] 2026-12-09 [story-3-2-velg-neste-bygg](983-2026-12-09-22-17-27-story-3-2-velg-neste-bygg.md) — kjør manuelle Chrome-tester MT-3.2-01..06 (særlig piltaster/fokus i MT-3.2-03)
 - [ ] 2026-12-09 [story-3-2-velg-neste-bygg](983-2026-12-09-22-17-27-story-3-2-velg-neste-bygg.md) — sett story 3-2 til `done` i sprint-status etter menneskelig gjennomgang
-- [ ] 2026-12-09 [story-3-2-velg-neste-bygg](983-2026-12-09-22-17-27-story-3-2-velg-neste-bygg.md) — choice-leaden «… til du har valgt» kan misforstås ved siden av velgeren; vurder i story 3.3
+- [x] 2026-12-09 [story-3-2-velg-neste-bygg](983-2026-12-09-22-17-27-story-3-2-velg-neste-bygg.md) — choice-leaden «… til du har valgt» kan misforstås ved siden av velgeren; vurder i story 3.3 (løst 2026-12-09 i story 3.3, D2: linja står sist under knappene)
 - [ ] 2026-12-09 [story-3-2-velg-neste-bygg](983-2026-12-09-22-17-27-story-3-2-velg-neste-bygg.md) — sjekk med skjermleser om aria-live-HUD-en leses opp på nytt ved hvert valg
 - [ ] 2026-12-09 [story-3-2-velg-neste-bygg](983-2026-12-09-22-17-27-story-3-2-velg-neste-bygg.md) — sjekk at det høye HUD-panelet med velgeren får plass på lave skjermer
+- [ ] 2026-12-09 [story-3-3-ferdig-bygg-paa-oya](982-2026-12-09-22-26-39-story-3-3-ferdig-bygg-paa-oya.md) — kjør manuelle Chrome-tester MT-3.3-01..06, og sjekk størrelsen på gullomrisset mot mockupen
+- [ ] 2026-12-09 [story-3-3-ferdig-bygg-paa-oya](982-2026-12-09-22-26-39-story-3-3-ferdig-bygg-paa-oya.md) — sett story 3-3 til `done` i sprint-status etter menneskelig gjennomgang
+- [ ] 2026-12-09 [story-3-3-ferdig-bygg-paa-oya](982-2026-12-09-22-26-39-story-3-3-ferdig-bygg-paa-oya.md) — «Det har fått plass på øya.» står i entall også når flere bygg er ferdige; endring krever endret epic-AC
+- [ ] 2026-12-09 [story-3-3-ferdig-bygg-paa-oya](982-2026-12-09-22-26-39-story-3-3-ferdig-bygg-paa-oya.md) — fanetittelen er «Økta er ferdig · Focus App» også i «Bygg ferdig»-tilstanden; vurder å følge overskriften
