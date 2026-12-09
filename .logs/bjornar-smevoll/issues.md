@@ -65,3 +65,4 @@
 - [ ] 2026-12-09 [story-3-1-alle-seks-byggene](985-2026-12-09-21-54-05-story-3-1-alle-seks-byggene.md) — flisa i varselvinduet stemmer ikke med øya for naust nr. 2, fyr nr. 2 og reservebrygger
 - [ ] 2026-12-09 [story-3-1-alle-seks-byggene](985-2026-12-09-21-54-05-story-3-1-alle-seks-byggene.md) — oppdater UX-DR5 i `epics.md`: brygga dybdesorteres i stedet for å tegnes sist
 - [ ] 2026-12-09 [story-3-1-alle-seks-byggene](985-2026-12-09-21-54-05-story-3-1-alle-seks-byggene.md) — story 3.2: miniatyrbildet av brygga kan være speilvendt sammenlignet med øya
+- [ ] 2026-12-09 [git-push-tillatelse](984-2026-12-09-22-03-26-git-push-tillatelse.md) — informer gruppen om at `git push` nå er `ask` i stedet for `deny` i `.claude/settings.json`
