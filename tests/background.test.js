@@ -481,3 +481,38 @@ test('a tick that completes the session during a warning turns tab 3 into the re
     && msg.type === 'hide'));
   assert.equal(stores.local.phase, 'break');
 });
+
+test('Chrome restart during a countdown: startup with an empty session area gives the blocked active tab a fresh 10 s (Story 2.8)', async () => {
+  const s = initialState();
+  const now = Date.now();
+  s.phase = 'running';
+  s.session = { startedAt: now - 5 * 60000, lengthMin: 25, endsAt: now + 20 * 60000, resumed: false };
+  // Chrome was closed for 2 minutes: a gap.
+  s.lastSeen = now - 2 * 60000;
+  s.progress.real.pickLocked = true;
+  const { warning, ...local } = s;
+  assert.equal(warning, null);
+  stores.local = structuredClone(local);
+  // The restart emptied storage.session, warning included.
+  stores.session = {};
+  reset([{ id: 4, windowId: 10, active: false, url: 'https://www.wikipedia.org/' }, { ...YT_TAB }]);
+
+  listeners.startup[0]();
+  await waitFor(() => calls.tabApi.some(([name, , msg]) => name === 'tabs.sendMessage' && msg.type === 'showWarning'));
+  const after = Date.now();
+  const sent = calls.tabApi.find(([name, , msg]) => name === 'tabs.sendMessage' && msg.type === 'showWarning');
+  assert.equal(sent[1], 3);
+  assert.equal(sent[2].hostname, 'youtube.com');
+  assert.ok(sent[2].deadline >= now + 10000 && sent[2].deadline <= after + 10000, 'a fresh 10 s deadline');
+  assert.ok(calls.tabApi.some(([name, options]) => name === 'scripting.executeScript' && options.target.tabId === 3));
+  await waitFor(() => stores.session.warning && stores.session.warning.tabId === 3);
+  assert.equal(stores.session.warning.deadline, sent[2].deadline);
+  assert.equal(stores.local.phase, 'running');
+  assert.equal(stores.local.session.resumed, true);
+  assert.ok(stores.local.session.endsAt >= s.session.endsAt + 2 * 60000);
+  assert.doesNotMatch(JSON.stringify(stores), /www\.youtube|secret|wikipedia/);
+
+  stores.session.warning = null;
+  await send({ type: 'stopSession' });
+  assert.equal(stores.local.phase, 'idle');
+});

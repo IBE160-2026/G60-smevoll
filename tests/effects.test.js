@@ -239,3 +239,27 @@ test('runEffects waits for an async handler before the next', async () => {
   await runEffects([{ type: 'slow' }, { type: 'fast' }], handlers);
   assert.deepEqual(ran, ['slow', 'fast']);
 });
+
+test('runEffects logs carry only the effect type and error name: no hostname, URL or payload (Story 2.8)', async () => {
+  const effect = {
+    type: 'overlay',
+    tabId: 7,
+    command: { type: 'showWarning', deadline: 10_000, hostname: 'youtube.com', gainMin: 25, buildingType: 2,
+      minutes: 85, required: 120 },
+  };
+  const failing = new Error('cannot show youtube.com at https://www.youtube.com/watch');
+  await runEffects([effect], { overlay: () => { throw failing; } });
+  await runEffects([{ ...effect, type: 'unknownOverlay' }], {});
+  await runEffects([{ ...effect, type: 'overlay' }], { overlay: async () => { throw new TypeError('youtube.com'); } });
+  assert.deepEqual(logged, [
+    ['runEffects: effect failed', 'overlay', 'Error'],
+    ['runEffects: unknown effect', 'unknownOverlay'],
+    ['runEffects: effect failed', 'overlay', 'TypeError'],
+  ]);
+  for (const args of logged) {
+    for (const arg of args) {
+      assert.equal(typeof arg, 'string');
+      assert.doesNotMatch(arg, /youtube|https?:|showWarning|deadline/);
+    }
+  }
+});

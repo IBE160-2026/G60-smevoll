@@ -1171,6 +1171,73 @@ test('reduce(startup) alone after a gap with a warning: one checkActiveTab', () 
   assert.deepEqual(out.effects, [{ type: 'hideAll' }, { type: 'checkActiveTab' }]);
 });
 
+// Story 2.8: after a gap the shell's checkActiveTab recheck finds the blocked active tab and gives it
+// a fresh 10 s warning (not the old deadline).
+const RECHECK_WARNING = (tabId, deadline) => ({
+  type: 'overlay',
+  tabId,
+  command: {
+    type: 'showWarning', deadline, hostname: 'youtube.com', gainMin: 25, buildingType: 1, minutes: 0, required: 60,
+  },
+});
+
+test('gap with a warning, then the recheck: tick clears it, pageShown(recheck) gives a fresh 10 s (Story 2.8)', () => {
+  const T = T0 + 2 * MIN;
+  const s = stateIn('running');
+  s.lastSeen = T;
+  s.warning = { tabId: 3, deadline: T + 10000 };
+  const now = T + 60000;
+  const ticked = run(s, { type: 'tick' }, now);
+  assert.equal(ticked.state.phase, 'running');
+  assert.equal(ticked.state.session.endsAt, s.session.endsAt + 60000);
+  assert.equal(ticked.state.session.resumed, true);
+  assert.equal(ticked.state.warning, null);
+  assert.deepEqual(ticked.effects, [{ type: 'hideAll' }, { type: 'checkActiveTab' }]);
+
+  const rechecked = run(ticked.state, blocked(3, 'www.youtube.com', 'recheck'), now);
+  assert.deepEqual(rechecked.state.warning, { tabId: 3, deadline: now + 10000 });
+  assert.equal(rechecked.state.phase, 'running');
+  assert.equal(rechecked.state.session.endsAt, s.session.endsAt + 60000);
+  assert.deepEqual(rechecked.effects, [RECHECK_WARNING(3, now + 10000)]);
+});
+
+test('after sleep the stale overlay\'s countdownExpired comes before the tick: gap clears, recheck gives a fresh 10 s (Story 2.8)', () => {
+  const T = T0 + 2 * MIN;
+  const s = stateIn('running');
+  s.lastSeen = T;
+  s.warning = { tabId: 3, deadline: T + 10000 };
+  const now = T + 60000;
+  const expired = run(s, { type: 'countdownExpired' }, now);
+  assert.equal(expired.state.phase, 'running');
+  assert.equal(expired.state.warning, null);
+  assert.equal(expired.state.session.endsAt, s.session.endsAt + 60000);
+  assert.equal(expired.state.session.resumed, true);
+  assert.deepEqual(expired.effects, [{ type: 'hideAll' }, { type: 'checkActiveTab' }]);
+
+  const rechecked = run(expired.state, blocked(3, 'www.youtube.com', 'recheck'), now);
+  assert.deepEqual(rechecked.state.warning, { tabId: 3, deadline: now + 10000 });
+  assert.deepEqual(rechecked.effects, [RECHECK_WARNING(3, now + 10000)]);
+});
+
+test('Chrome restart during a countdown: startup (warning dropped with the session area), then a fresh 10 s (Story 2.8)', () => {
+  const T = T0 + 2 * MIN;
+  const s = stateIn('running');
+  s.lastSeen = T;
+  // storage.session was emptied by the restart, so the warning comes back as its initial null.
+  s.warning = null;
+  const now = T + 60000;
+  const started = run(s, { type: 'startup' }, now);
+  assert.equal(started.state.phase, 'running');
+  assert.equal(started.state.session.endsAt, s.session.endsAt + 60000);
+  assert.equal(started.state.session.resumed, true);
+  assert.equal(started.state.warning, null);
+  assert.deepEqual(started.effects, [{ type: 'checkActiveTab' }]);
+
+  const rechecked = run(started.state, blocked(3, 'www.youtube.com', 'recheck'), now);
+  assert.deepEqual(rechecked.state.warning, { tabId: 3, deadline: now + 10000 });
+  assert.deepEqual(rechecked.effects, [RECHECK_WARNING(3, now + 10000)]);
+});
+
 test('gap: a gap on startup without a warning gives only the startup checkActiveTab', () => {
   const s = stateIn('running');
   const out = run(s, { type: 'startup' }, T0 + 2 * MIN);
@@ -1619,4 +1686,80 @@ test('serialized state after the reminder flow holds no hostname', () => {
   assert.equal(s.phase, 'choice');
   s = run(s, blocked(5, 'www.tiktok.com', 'activate'), E + 1000).state;
   assert.doesNotMatch(JSON.stringify(s), /m\.youtube\.com|www\.tiktok\.com/);
+});
+
+// Story 2.8 (NFR-6): one run through every flow that sees hostnames. Neither storage area's
+// serialized split ever holds one of them, blocked or not.
+test('privacy: warning, leave, new warning, abort, new session, completion and reminder store no hostname', () => {
+  const HOSTS = ['www.youtube.com', 'm.reddit.com', 'no.wikipedia.org'];
+  // The blocklist entries (youtube.com, reddit.com) are settings and stored by design; the visited
+  // hostnames and the never-blocked site must not be.
+  const assertClean = (state, step) => {
+    const { warning, ...local } = state;
+    for (const [area, value] of [['local', local], ['session', { warning }]]) {
+      const json = JSON.stringify(value);
+      for (const host of HOSTS) assert.ok(!json.includes(host), `${step}: ${area} holds ${host}`);
+      assert.doesNotMatch(json, /wikipedia/, `${step}: ${area}`);
+    }
+  };
+
+  let s = stateIn('running');
+  let out = run(s, blocked(3, HOSTS[0], 'load'), T0 + 1000);
+  assert.deepEqual(out.state.warning, { tabId: 3, deadline: T0 + 11000 });
+  assertClean(out.state, 'warning');
+
+  out = run(out.state, blocked(3, HOSTS[2], 'load'), T0 + 3000);
+  assert.equal(out.state.warning, null);
+  assert.deepEqual(out.effects, [{ type: 'hide', tabId: 3 }]);
+  assertClean(out.state, 'leave');
+
+  out = run(out.state, blocked(4, HOSTS[1], 'activate'), T0 + 5000);
+  assert.deepEqual(out.state.warning, { tabId: 4, deadline: T0 + 15000 });
+  assertClean(out.state, 'new warning');
+
+  out = run(out.state, { type: 'abortSession' }, T0 + 6000);
+  assert.equal(out.state.phase, 'idle');
+  assert.equal(out.state.warning, null);
+  assertClean(out.state, 'abort');
+
+  // Idle: nothing is inspected; a pageShown changes nothing.
+  const idle = run(out.state, blocked(4, HOSTS[1], 'load'), T0 + 6500);
+  assert.equal(idle.state, out.state);
+  assert.deepEqual(idle.effects, []);
+
+  const started = T0 + 7000;
+  out = run(out.state, { type: 'startSession' }, started);
+  assert.equal(out.state.phase, 'running');
+  assertClean(out.state, 'new session');
+
+  out = run(out.state, blocked(4, HOSTS[2], 'recheck'), started);
+  assert.equal(out.state.warning, null);
+  assert.deepEqual(out.effects, []);
+  assertClean(out.state, 'not blocked');
+
+  const E = out.state.session.endsAt;
+  out = run(seenAt(out.state, E - 3000), blocked(5, HOSTS[0], 'load'), E - 3000);
+  assert.deepEqual(out.state.warning, { tabId: 5, deadline: E + 7000 });
+  assertClean(out.state, 'warning before the end');
+
+  out = run(seenAt(out.state, E), { type: 'tick' }, E);
+  assert.equal(out.state.phase, 'choice');
+  assert.equal(out.state.warning, null);
+  assert.ok(out.effects.some((e) => e.type === 'overlay' && e.command.type === 'showReminder'));
+  assertClean(out.state, 'completion');
+
+  for (const [i, host] of HOSTS.entries()) {
+    const tabId = 6 + i;
+    out = run(out.state, blocked(tabId, host, 'activate'), E + 1000);
+    assert.equal(out.state.phase, 'choice');
+    if (host === HOSTS[2]) {
+      assert.deepEqual(out.effects, [], 'the never-blocked host gets no reminder');
+    } else {
+      assert.equal(out.effects.length, 1, host);
+      assert.equal(out.effects[0].type, 'overlay', host);
+      assert.equal(out.effects[0].tabId, tabId, host);
+      assert.equal(out.effects[0].command.type, 'showReminder', host);
+    }
+    assertClean(out.state, `choice ${host}`);
+  }
 });

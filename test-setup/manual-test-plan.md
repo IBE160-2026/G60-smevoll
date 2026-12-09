@@ -848,3 +848,90 @@ Her testes påminnelsen som vises på blokkerte sider etter en fullført økt, t
   1. Gjør Chrome-vinduet smalere enn 480 px (eller bruk enhetsvisning i utviklerverktøyene med bredde 375 px).
   2. Fullfør en økt (forkortet) og åpne `https://www.youtube.com/`.
 - **Forventet resultat:** «Økta er ferdig» vises med mindre innrykk og mindre bilde, som varselvinduet i smal visning. Den lange linjen og notatet brytes, «Ny økt» og «Ta pause · 5 min» går over hele panelets bredde under hverandre, og ingenting er kuttet av eller går utenfor panelet. X-en overlapper ikke overskriften.
+
+## Story 2.8: Blokkering som holder i kantene
+
+Her testes blokkeringen i kanttilfellene: dvale og omstart midt i en nedtelling, sider der vinduet ikke kan vises, at utvidelsen lastes inn på nytt mens et vindu står åpent, sider som hentes fra tilbake/fram-bufferen, og til slutt en hel gjennomkjøring av FR-8 til FR-13. Testsidene står i `test-setup/test-blocklist.md`. Forkort økta med snarveien fra Story 1.5. Tilstanden leses i service worker-konsollen med `await chrome.storage.local.get(['phase', 'session'])` og `await chrome.storage.session.get('warning')`. MT-1.8-01 til -04 dekker dvale og omstart uten blokkert fane; de gjelder fortsatt.
+
+### MT-2.8-01 — PC-en sover midt i en nedtelling
+
+- **Krav:** FR-7, FR-9, AD-4 (steg 1), NFR-4
+- **Forutsetning:** Som i MT-1.8-02: testen krever ekte hvile der Chromes tidtakere stopper. Med Modern Standby (S0ix) bruker du Dvalemodus (hibernate), eller noterer resultatet som ikke aktuelt.
+- **Steg:**
+  1. Start en økt i Byen. Åpne `https://www.youtube.com/` i en ny fane og la den fanen være aktiv.
+  2. Mens tallet i varselvinduet viser omtrent 8, sett PC-en i dvale (Start → Av/på → Hvilemodus eller Dvalemodus) med Chrome åpent.
+  3. Vent minst 1 minutt, og vekk PC-en. Lås opp og se på youtube-fanen.
+  4. Kjør kommandoene over i service worker-konsollen.
+- **Forventet resultat:** Økta er ikke avbrutt. Senest 1 sekund etter at Chrome våkner, starter et nytt varselvindu på youtube-fanen fra 10 (tok opplåsingen noen sekunder, viser tallet tilsvarende mindre, men aldri det gamle tallet fra før dvalen). Det står bare ett vindu på siden. I steg 4 er `phase` `'running'`, `session.resumed` er `true`, og `warning.deadline` er om lag 10 sekunder etter at PC-en våknet. Byen viser «Økt pågår» og «Fortsatte etter pause i Chrome».
+
+### MT-2.8-02 — Chrome lukkes midt i en nedtelling
+
+- **Krav:** FR-7, FR-9, AD-4 (steg 1), AD-17, NFR-4
+- **Forutsetning:** I `chrome://settings/onStartup` er «Fortsett der du slapp» valgt, slik at fanene åpnes igjen. Focus App-fanen er åpen før Chrome lukkes.
+- **Steg:**
+  1. Start en økt i Byen (Focus App-fanen blir stående åpen). Åpne `https://www.youtube.com/` i en ny fane og la den fanen være aktiv.
+  2. Mens tallet viser omtrent 8, lukk Chrome helt (alle vinduer, og sjekk at ingen Chrome-prosess kjører i bakgrunnen).
+  3. Vent minst 1 minutt, og start Chrome igjen. Youtube-fanen er den aktive fanen når vinduet åpnes.
+  4. Kjør kommandoene over i service worker-konsollen.
+- **Forventet resultat:** Som i MT-2.8-01: økta er ikke avbrutt, og senest 1 sekund etter at youtube-siden er lastet, viser den et nytt varselvindu som starter fra 10. Det står bare ett vindu på siden. I steg 4 er `phase` `'running'`, `session.resumed` er `true`, og `warning.deadline` er om lag 10 sekunder etter at youtube-siden er lastet. Byen viser «Økt pågår» og «Fortsatte etter pause i Chrome».
+
+### MT-2.8-03 — En side der vinduet ikke kan vises (Chrome Nettmarked)
+
+- **Krav:** FR-9, FR-11, AD-9, NFR-6 (kjent begrensning)
+- **Steg:**
+  1. Åpne «Blokkeringsliste» i Focus App-fanen, legg til `chromewebstore.google.com` og kontroller at den står på lista. Oppføringen er midlertidig og står ikke i `test-setup/test-blocklist.md`; den må fjernes etter testen (steg 5).
+  2. Åpne service worker-konsollen (`chrome://extensions` → Focus App → «service worker»). Start en økt i Byen.
+  3. Åpne `https://chromewebstore.google.com/` i en ny fane, og vent minst 12 sekunder uten å forlate siden.
+  4. Se på tittelen til Focus App-fanen underveis, og les service worker-konsollen.
+  5. Fjern den midlertidige oppføringen `chromewebstore.google.com` med «Fjern». Etter testen står den ikke på lista.
+- **Forventet resultat:** Ingen vindu vises over Nettmarkedet, og siden virker som vanlig. Konsollen viser «overlay: injection failed in tab N» (N er et tall) uten adresse eller vertsnavn, én gang per forsøk. Økta avbrytes etter 10 sekunder fordi Ida ble på siden: Byen viser hvile, og minuttene er uendret. Dette er en kjent begrensning; forlater Ida siden innen 10 sekunder, fortsetter økta. Tittelen til Focus App-fanen fortsetter å oppdateres hele tiden mens økta pågår.
+
+### MT-2.8-04 — En PDF på en blokkert side
+
+- **Krav:** FR-9, FR-11, AD-9 (kjent begrensning)
+- **Steg:**
+  1. Legg til `w3.org` i «Blokkeringsliste», og kontroller at den står på lista. Oppføringen er midlertidig og står ikke i `test-setup/test-blocklist.md`; den må fjernes etter testen (steg 3).
+  2. Start en økt i Byen, og åpne `https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf` i en ny fane. Vent minst 12 sekunder uten å forlate fanen.
+  3. Fjern den midlertidige oppføringen `w3.org` med «Fjern». Etter testen står den ikke på lista.
+- **Forventet resultat:** Forventet er det samme som i MT-2.8-03: PDF-visningen tar ikke imot vinduet, PDF-en vises uten vindu, service worker-konsollen viser «overlay: injection failed in tab N» uten adresse, og økta avbrytes etter 10 sekunder med uendrede minutter. Tittelen til Focus App-fanen fortsetter å oppdateres mens økta pågår. Vises likevel et varselvindu over PDF-en (Chrome-versjonen tillater det), noter det som et funn med Chrome-versjonen, og sjekk i stedet at vinduet oppfører seg som på en vanlig blokkert side (nedtelling fra 10, «Avbryt økt» virker, å forlate fanen lukker det).
+
+### MT-2.8-05 — Utvidelsen lastes inn på nytt mens et vindu står åpent
+
+- **Krav:** AD-8, AD-20, NFR-1
+- **Steg:**
+  1. Legg to Chrome-vinduer side om side: vindu A med Focus App-fanen og en fane med `https://www.youtube.com/`, vindu B med `chrome://extensions`. Åpne utviklerverktøyene (F12) på youtube-fanen og velg «Console».
+  2. Varsel: start en økt i Byen, og gå til youtube-fanen så varselvinduet vises. Klikk i vindu B, og klikk oppdateringsknappen (sirkelpilen) på Focus App-kortet mens tallet teller ned.
+  3. Se på youtube-fanen i ett sekund uten å klikke i vindu A. Klikk deretter i youtube-fanen.
+  4. Avbrutt: start en økt, klikk «Avbryt økt» i varselvinduet så «Økta ble avbrutt» vises, og gjenta steg 2 (oppdateringsknappen) og 3. Trykk deretter Mellomrom og piltastene på siden, og skriv i søkefeltet til YouTube.
+  5. Påminnelse: fullfør en økt (forkortet), gå til youtube-fanen så «Økta er ferdig» vises, og gjenta steg 2 og 3. Velg «Ta pause · 5 min» i Byen etterpå.
+- **Forventet resultat:** I steg 2, 4 og 5 forsvinner vinduet fra youtube-fanen innen om lag 1 sekund etter oppdateringen, uten at noe sendes (økta avbrytes ikke av dette, og ingen ny økt startes). Siden er brukbar: i steg 4 scroller Mellomrom og piltastene siden, og teksten havner i søkefeltet. Konsollen på youtube-fanen viser ingen feil fra Focus App (for eksempel ingen «Extension context invalidated»). Når youtube-fanen får fokus igjen i steg 3, vises nøyaktig ett vindu: et nytt varsel som starter fra 10 når økta pågår, ingenting etter avbrudd (hvile), og én påminnelse når økta er ferdig. Det står aldri to vinduer oppå hverandre.
+
+### MT-2.8-06 — Tilbake-knappen henter ikke fram et gammelt vindu
+
+- **Krav:** FR-10, FR-12, FR-13, AD-8
+- **Forutsetning:** Siden må kunne lagres i tilbake/fram-bufferen. Sjekk det i utviklerverktøyene → «Application» → «Back/forward cache» → «Test back/forward cache» på youtube-siden. Er siden ikke egnet, bruk `https://www.reddit.com/` i stedet; er ingen av dem egnet, noter testen som ikke aktuell (siden lastes da på nytt, og testen sier ingenting om bufferen).
+- **Steg:**
+  1. Påminnelse: fullfør en økt (forkortet). Åpne `https://www.youtube.com/` i en ny fane, og vent til «Økta er ferdig» vises.
+  2. Skriv `https://www.wikipedia.org/` i adressefeltet på den samme fanen og trykk Enter.
+  3. Gå til Focus App-fanen og klikk «Ta pause · 5 min» i Byen.
+  4. Gå tilbake til fanen med Wikipedia og klikk Tilbake-knappen (eller Alt+Venstre).
+  5. Varsel: stopp pausen med «Start økt nå», og åpne `https://www.youtube.com/` på den samme fanen så varselvinduet vises. Gå innen 10 sekunder til `https://www.wikipedia.org/` på samme fane.
+  6. Gå til Focus App-fanen og klikk «Stopp økt». Gå tilbake til fanen og klikk Tilbake-knappen.
+  7. Tilbake under en økt: start en økt i Byen. Åpne `https://www.youtube.com/` i en ny fane, og gå innen 10 sekunder til `https://www.wikipedia.org/` i samme fane. Klikk Tilbake-knappen.
+  8. Tilbake i valget: stopp økta, start en ny og fullfør den (forkortet). Åpne `https://www.youtube.com/` i en ny fane så påminnelsen vises, og gå til `https://www.wikipedia.org/` i samme fane. Klikk Tilbake-knappen. Velg «Ta pause · 5 min» i Byen etterpå.
+- **Forventet resultat:** I steg 4 vises youtube-siden uten påminnelse, og ingenting sendes (Byen viser fortsatt pausen). I steg 5 forsvinner varselet når Wikipedia lastes, og økta fortsetter. I steg 6 vises youtube-siden uten varsel og uten nedtelling, og Byen viser hvile. Ingen fane viser noe vindu etter steg 4 eller 6. I steg 7 vises innen 1 sekund ett nytt varselvindu som starter fra 10. I steg 8 kommer påminnelsen «Økta er ferdig» tilbake innen 1 sekund. Vises ikke noe vindu i steg 7 eller 8, noter det som et funn (med hvilken side og om den kom fra bufferen). Konsollen viser ingen feil.
+
+### MT-2.8-07 — Hele gjennomkjøringen av FR-8 til FR-13
+
+- **Krav:** FR-8, FR-9, FR-10, FR-11, FR-12, FR-13, NFR-4, NFR-6
+- **Forutsetning:** `youtu.be` står ikke på lista. Har du lastet testlista fra `test-setup/test-blocklist.md`, fjern `youtu.be` med «Fjern» først (eller nullstill lista som beskrevet i «Slik nullstilles lista» der).
+- **Steg:**
+  1. Blokkeringsliste: legg til `https://youtu.be/dQw4w9WgXcQ`. Kontroller at `youtu.be` står på lista etterpå (den blir stående; den er en del av testlista). Gå tilbake til Byen.
+  2. Varsel: start en økt, og åpne `https://www.youtube.com/` i en ny fane.
+  3. Forlat: innen 10 sekunder, gå til `https://www.wikipedia.org/` i samme fane.
+  4. Avbryt: åpne `https://www.reddit.com/` i samme fane, og vent til tallet når 0.
+  5. «Start ny økt»: klikk «Start ny økt» i vinduet. Gå så innen 10 sekunder til `https://www.wikipedia.org/` i samme fane.
+  6. Fullfør: forkort økta, vent til Byen viser «Økta er ferdig», og åpne `https://www.youtube.com/` i en ny fane.
+  7. «Ta pause»: klikk «Ta pause · 5 min» i påminnelsen. Åpne `https://www.reddit.com/` i en ny fane.
+  8. Les begge storage-områdene i service worker-konsollen med `await chrome.storage.local.get(null)` og `await chrome.storage.session.get(null)`.
+- **Forventet resultat:** Steg 1: forhåndsvisningen viser «Lagres som youtu.be», og youtu.be står i lista i alfabetisk rekkefølge. Steg 2: varselvinduet «Økta di pågår» med 10 vises innen 1 sekund. Steg 3: vinduet forsvinner, økta fortsetter, og gjenstående tid i Byen er uendret. Steg 4: et nytt varsel starter fra 10 på reddit; ved 0 endres vinduet på stedet til «Økta ble avbrutt», og minuttene i Byen er uendret. Steg 5: et nytt varsel med 10 vises straks på reddit (ny økt), og det forsvinner når Wikipedia lastes; Byen viser «Økt pågår». Steg 6: påminnelsen «Økta er ferdig» vises innen 1 sekund, og minuttene har økt med øktlengden. Steg 7: påminnelsen forsvinner, Byen viser pausen, og reddit vises uten vindu. Steg 8: ingen adresse eller vertsnavn som ble besøkt (`www.youtube.com`, `www.reddit.com`, `wikipedia.org`) finnes noe sted; bare oppføringene i `blocklist` er lagret. Service worker-konsollen viser ingen adresser.

@@ -13,12 +13,42 @@
 // or builds a fresh one; a showReminder with the payload already shown is a no-op. «Ny økt» sends
 // startSession, «Ta pause» sends chooseBreak; the close button and Esc close it locally. Unlike the
 // aborted prompt, hide removes it.
+// Story 2.8: the edges. While a window is shown, a 1 s heartbeat checks the extension context:
+// once chrome.runtime.id is gone (extension reloaded or updated) the overlay tears itself down
+// (host, intervals, key listener, onMessage and pageshow listeners), and a host the page removed is
+// dropped so keys reach the page again. A send finding no runtime id tears down the same way. The
+// double-injection guard is orphan-aware: a live instance makes a second run return at once, a dead
+// one is torn down and replaced. A page restored from the back/forward cache drops any shown window
+// without sending anything; the shell's next pageShown shows it again if it still applies.
 
 (() => {
-  // A second injection into the same page returns at once, so there is one onMessage listener.
+  // A second injection into a page with a live instance returns at once, so there is one root and
+  // one onMessage listener. An instance left by a reloaded extension (other runtime, or no id) is
+  // torn down and replaced.
   const GUARD = '__focusAppOverlay';
-  if (globalThis[GUARD]) return;
-  globalThis[GUARD] = true;
+  const previous = globalThis[GUARD];
+  if (previous !== null && typeof previous === 'object' && previous.runtime === chrome.runtime && alive(chrome.runtime)) {
+    return;
+  }
+  if (previous !== null && typeof previous === 'object' && typeof previous.teardown === 'function') {
+    try {
+      previous.teardown(true);
+    } catch {
+      // The old instance is gone either way; take over.
+    }
+  }
+  const runtime = chrome.runtime;
+  const record = { runtime, teardown: (orphan) => teardown(orphan) };
+  globalThis[GUARD] = record;
+
+  // True while the extension context behind `rt` is alive. Never throws.
+  function alive(rt) {
+    try {
+      return Boolean(rt?.id);
+    } catch {
+      return false;
+    }
+  }
 
   const SHOW_WARNING = 'showWarning';
   const SHOW_ABORTED = 'showAborted';
@@ -31,6 +61,7 @@
 
   const WARNING_SECONDS = 10;
   const UPDATE_MS = 250;
+  const HEARTBEAT_MS = 1000;
   const ANNOUNCED_SECONDS = [10, 5, 0];
   const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -403,6 +434,7 @@
   let ui = null; // the current mode's parts: { heading, close, cycle, figure?, drain? }
   let mode = null; // 'warning' | 'aborted' | 'reminder' | null
   let timer = null;
+  let heartbeat = null; // the 1 s context check; runs only while a window is shown
   let renderSeq = 0; // bumped on every render and removal; a late reply checks it
   let shownDeadline = null;
   let shownReminder = null; // the shown reminder's payload key; a repeat with the same key is a no-op
@@ -416,23 +448,30 @@
     return Math.min(WARNING_SECONDS, Math.max(0, left));
   }
 
-  // Sends one intent to the service worker; quiet if the extension context is gone or nobody answers.
+  // Sends one intent to the service worker; quiet if nobody answers. If the extension context is
+  // gone, sends nothing and tears down.
   function send(type) {
+    if (!alive(runtime)) {
+      teardown(true);
+      return;
+    }
     try {
-      if (!chrome.runtime?.id) return;
-      const sent = chrome.runtime.sendMessage({ type });
+      const sent = runtime.sendMessage({ type });
       if (sent && typeof sent.catch === 'function') sent.catch(() => {});
     } catch {
       // The extension was reloaded or removed; nothing to tell.
     }
   }
 
-  // Sends one intent and resolves to the reply, or undefined if the context is gone, the send
-  // throws or rejects, or nobody answers. Never rejects.
+  // Sends one intent and resolves to the reply, or undefined if the context is gone (then it tears
+  // down), the send throws or rejects, or nobody answers. Never rejects.
   function request(type) {
+    if (!alive(runtime)) {
+      teardown(true);
+      return Promise.resolve(undefined);
+    }
     try {
-      if (!chrome.runtime?.id) return Promise.resolve(undefined);
-      return Promise.resolve(chrome.runtime.sendMessage({ type })).catch(() => undefined);
+      return Promise.resolve(runtime.sendMessage({ type })).catch(() => undefined);
     } catch {
       return Promise.resolve(undefined);
     }
@@ -499,8 +538,52 @@
     event.stopImmediatePropagation();
   }
 
+  // The page removed the host: nothing is visible even though a mode is still set.
+  function detached() {
+    return host !== null && host.isConnected === false;
+  }
+
+  function stopHeartbeat() {
+    if (heartbeat !== null) clearInterval(heartbeat);
+    heartbeat = null;
+  }
+
+  // Each second while shown: an orphaned overlay (extension reloaded or updated) tears down fully;
+  // a host the page removed is dropped so the capture key listener no longer traps keys.
+  function beat() {
+    if (!alive(runtime)) teardown(true);
+    else if (detached()) teardown(false);
+  }
+
+  // Removes the window; when orphaned also the onMessage and pageshow listeners and this instance's
+  // guard record. Never throws and sends nothing.
+  function teardown(orphan = false) {
+    try {
+      remove();
+    } catch {
+      // Keep going: the listeners below must still go.
+    }
+    if (orphan !== true) return;
+    try {
+      runtime.onMessage.removeListener(onMessage);
+    } catch {
+      // The context is gone; the listener goes with it.
+    }
+    try {
+      globalThis.removeEventListener('pageshow', onPageShow);
+    } catch {
+      // Nothing more to do.
+    }
+    try {
+      if (globalThis[GUARD] === record) delete globalThis[GUARD];
+    } catch {
+      // Nothing more to do.
+    }
+  }
+
   function remove() {
     stopTimer();
+    stopHeartbeat();
     if (host !== null) {
       globalThis.removeEventListener('keydown', onKey, true);
       host.remove();
@@ -596,6 +679,8 @@
   // Puts a mode's contents into the dialog before the live region. An open window keeps its host,
   // scrim, dialog and live region and only swaps the contents; otherwise a fresh frame is built.
   function mount(nodes) {
+    // A host the page detached is no window: drop it and build a fresh one.
+    if (detached()) remove();
     const fresh = host === null;
     if (fresh) buildFrame();
     const { dialog, live } = frame;
@@ -604,13 +689,15 @@
     if (fresh) {
       document.documentElement.append(host);
       globalThis.addEventListener('keydown', onKey, true);
+      stopHeartbeat();
+      heartbeat = setInterval(beat, HEARTBEAT_MS);
     }
   }
 
   function showWarning(message) {
     const { deadline, hostname, gainMin, buildingName, buildingType, minutes, required } = message;
     if (!Number.isFinite(deadline)) return;
-    if (mode === 'warning' && deadline === shownDeadline) return;
+    if (mode === 'warning' && deadline === shownDeadline && !detached()) return;
     remove();
 
     const close = closeButton('Lukk og avbryt økta');
@@ -742,7 +829,7 @@
   function showReminder(message) {
     const key = JSON.stringify(REMINDER_FIELDS.map((field) => message[field] ?? null));
     // Route changes and rechecks on an open reminder neither rebuild it nor steal focus.
-    if (mode === 'reminder' && key === shownReminder) return;
+    if (mode === 'reminder' && key === shownReminder && !detached()) return;
     const { gainMin, buildingType, buildingName, minutes, required, breakMin, lengthMin, nextBuildingName } = message;
     leaveCountdown();
 
@@ -777,12 +864,22 @@
     announceOnce(heading, 'Økta er ferdig.', seq);
   }
 
-  chrome.runtime.onMessage.addListener((message) => {
+  function onMessage(message) {
     if (message === null || typeof message !== 'object') return false;
     if (message.type === SHOW_WARNING) showWarning(message);
     else if (message.type === SHOW_ABORTED) showAborted(message);
     else if (message.type === SHOW_REMINDER) showReminder(message);
     else if (message.type === HIDE && mode !== 'aborted') remove();
     return false;
-  });
+  }
+
+  // A page restored from the back/forward cache drops any shown window (warning, aborted prompt,
+  // reminder) without sending anything: it is stale. If a window still applies, the shell's next
+  // pageShown shows it again (a still-current warning keeps its deadline; a new one gets 10 s).
+  function onPageShow(event) {
+    if (event !== null && typeof event === 'object' && event.persisted === true) remove();
+  }
+
+  runtime.onMessage.addListener(onMessage);
+  globalThis.addEventListener('pageshow', onPageShow);
 })();

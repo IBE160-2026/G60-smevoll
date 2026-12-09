@@ -146,18 +146,20 @@ export function createHandlers({ enqueueSignal }) {
 export const HANDLERS = createHandlers({ enqueueSignal: () => {} });
 
 // Runs every effect in order. A throwing or rejecting handler, or an unknown
-// effect type, is logged and the remaining effects still run.
+// effect type, is logged and the remaining effects still run. Logs carry only the effect type
+// and the error's name, never the effect object or the error message: no URL, hostname or
+// command payload reaches the console (Story 2.8, NFR-6).
 export async function runEffects(effects, handlers = HANDLERS) {
   for (const effect of effects) {
     const type = effect !== null && typeof effect === 'object' ? effect.type : undefined;
     if (typeof type !== 'string' || !Object.hasOwn(handlers, type)) {
-      console.error('runEffects: unknown effect', effect);
+      console.error('runEffects: unknown effect', typeof type === 'string' ? type : String(type));
       continue;
     }
     try {
       await handlers[type](effect);
     } catch (error) {
-      console.error('runEffects: effect failed', type, error);
+      console.error('runEffects: effect failed', type, String(error?.name ?? 'Error'));
     }
   }
 }

@@ -63,6 +63,14 @@ function element(tag, state) {
       return el.shadow;
     },
   };
+  // In the page while the top of its parent chain is the document element.
+  Object.defineProperty(el, 'isConnected', {
+    get: () => {
+      let node = el;
+      while (node.parent) node = node.parent;
+      return node.tagName === 'HTML';
+    },
+  });
   return el;
 }
 
@@ -77,27 +85,44 @@ function load({ runtimeId = 'abc', global = {}, reply = () => Promise.reject(new
     createElement: (tag) => element(tag, state),
     createElementNS: (ns, tag) => { const el = element(tag, state); el.namespace = ns; return el; },
   };
+  // keydown listeners and the others (pageshow) are kept apart.
   const keyListeners = [];
-  global.addEventListener = (type, fn, capture) => keyListeners.push({ type, fn, capture });
+  const pageListeners = [];
+  const listFor = (type) => (type === 'keydown' ? keyListeners : pageListeners);
+  global.addEventListener = (type, fn, capture) => listFor(type).push({ type, fn, capture });
   global.removeEventListener = (type, fn, capture) => {
-    const i = keyListeners.findIndex((l) => l.type === type && l.fn === fn && l.capture === capture);
-    if (i >= 0) keyListeners.splice(i, 1);
+    const list = listFor(type);
+    const i = list.findIndex((l) => l.type === type && l.fn === fn && l.capture === capture);
+    if (i >= 0) list.splice(i, 1);
   };
   const listeners = [];
   const sent = [];
+  // The 1000 ms heartbeat is kept apart from the countdown/announce intervals and fires once per
+  // full second of advanced time; the others fire once per advance.
   const intervals = new Map();
+  const heartbeats = new Map();
   let nextId = 1;
   let now = 1_000_000;
-  const chrome = {
-    runtime: {
-      id: runtimeId,
-      onMessage: { addListener: (fn) => listeners.push(fn) },
-      sendMessage: (message) => { sent.push(message); return page.reply(message); },
+  const makeRuntime = (id) => ({
+    id,
+    onMessage: {
+      addListener: (fn) => listeners.push(fn),
+      removeListener: (fn) => {
+        const i = listeners.indexOf(fn);
+        if (i >= 0) listeners.splice(i, 1);
+      },
     },
-  };
+    sendMessage: (message) => { sent.push(message); return page.reply(message); },
+  });
+  const chrome = { runtime: makeRuntime(runtimeId) };
   const FakeDate = { now: () => now };
-  const setInterval = (fn, ms) => { const id = nextId++; intervals.set(id, { fn, ms }); return id; };
-  const clearInterval = (id) => { intervals.delete(id); };
+  const setInterval = (fn, ms) => {
+    const id = nextId++;
+    if (ms === 1000) heartbeats.set(id, { fn, ms, acc: 0 });
+    else intervals.set(id, { fn, ms });
+    return id;
+  };
+  const clearInterval = (id) => { intervals.delete(id); heartbeats.delete(id); };
   const run = () => new Function(
     'globalThis', 'document', 'chrome', 'setInterval', 'clearInterval', 'Date', SOURCE,
   )(global, document, chrome, setInterval, clearInterval, FakeDate);
@@ -114,13 +139,26 @@ function load({ runtimeId = 'abc', global = {}, reply = () => Promise.reject(new
 
   const page = {
     reply,
-    chrome, sent, listeners, intervals, global, documentElement, run, keyListeners, state,
+    chrome, sent, listeners, intervals, heartbeats, global, documentElement, run, keyListeners, pageListeners,
+    state, makeRuntime,
     get now() { return now; },
-    message: (message) => listeners.forEach((fn) => fn(message, {}, () => {})),
-    // Moves the clock and fires every interval once.
+    message: (message) => [...listeners].forEach((fn) => fn(message, {}, () => {})),
+    // Moves the clock, fires every countdown/announce interval once and each heartbeat once per
+    // full second it has accumulated.
     advance: (ms) => {
       now += ms;
       for (const { fn } of [...intervals.values()]) fn();
+      for (const [id, beat] of [...heartbeats.entries()]) {
+        beat.acc += ms;
+        while (beat.acc >= beat.ms && heartbeats.has(id)) {
+          beat.acc -= beat.ms;
+          beat.fn();
+        }
+      }
+    },
+    // Fires a pageshow event on the window.
+    pageshow: (persisted) => {
+      for (const l of [...pageListeners]) if (l.type === 'pageshow') l.fn({ type: 'pageshow', persisted });
     },
     // Steps the clock in 250 ms intervals, like the real timer.
     run250: (ms) => { for (let t = 0; t < ms; t += 250) page.advance(250); },
@@ -192,6 +230,22 @@ test('a second injection returns at once: one onMessage listener', () => {
   page.run();
   page.run();
   assert.equal(page.listeners.length, 1);
+});
+
+test('reinjection while live (same runtime, id set) returns at once: same window, one of each listener', () => {
+  const page = load();
+  const record = page.global.__focusAppOverlay;
+  assert.equal(record.runtime, page.chrome.runtime);
+  assert.equal(typeof record.teardown, 'function');
+  showFull(page);
+  const host = page.host();
+  page.run();
+  assert.equal(page.global.__focusAppOverlay, record);
+  assert.equal(page.host(), host);
+  assert.equal(page.documentElement.children.length, 1);
+  assert.equal(page.listeners.length, 1);
+  assert.equal(page.pageListeners.length, 1);
+  assert.equal(page.keyListeners.length, 1);
 });
 
 test('showWarning shows the warning window in a closed shadow root on documentElement', () => {
@@ -409,11 +463,14 @@ test('«Avbryt økt» and the close button send abortSession on every click; win
 });
 
 test('abort clicks: rejections and throws are swallowed, nothing sent without runtime.id', () => {
-  const page = load({ runtimeId: null });
-  showFull(page);
-  page.abortButton().click();
-  page.closeButton().click();
-  assert.deepEqual(page.sent, []);
+  // Without runtime.id the click sends nothing and tears the orphaned overlay down.
+  for (const button of ['abortButton', 'closeButton']) {
+    const page = load({ runtimeId: null });
+    showFull(page);
+    assert.doesNotThrow(() => page[button]().click());
+    assert.deepEqual(page.sent, []);
+    assert.equal(page.host(), null);
+  }
 
   const throwing = load();
   throwing.chrome.runtime.sendMessage = () => { throw new Error('Extension context invalidated'); };
@@ -1232,13 +1289,13 @@ test('the overlay sends only abortSession, countdownExpired, startSession and ch
   const viaReply = [...SOURCE.matchAll(/(?<!function )\bawaitReply\(\w+, (\w+), \w+\)/g)].map((m) => m[1]);
   assert.deepEqual([...new Set(viaReply)].sort(), ['CHOOSE_BREAK', 'START_SESSION']);
   assert.equal(SOURCE.match(/\brequest\(/g).length, 2, 'request is called only inside awaitReply');
-  // chrome.runtime.sendMessage is called only inside send() and request().
-  assert.equal(SOURCE.match(/chrome\.runtime\.sendMessage\(/g).length, 2);
+  // runtime.sendMessage (the instance's captured chrome.runtime) is called only inside send() and request().
+  assert.equal(SOURCE.match(/\bsendMessage\(/g).length, 2);
   for (const name of ['send', 'request']) {
     const at = SOURCE.indexOf(`function ${name}(type)`);
     const end = SOURCE.slice(at).search(/\r?\n  \}\r?\n/);
     const body = SOURCE.slice(at, at + end);
-    assert.match(body, /chrome\.runtime\.sendMessage\(\{ type \}\)/, name);
+    assert.match(body, /\bruntime\.sendMessage\(\{ type \}\)/, name);
   }
 });
 
@@ -1550,4 +1607,268 @@ test('no red in the reminder: no countdown, no Soft Coral, no loss wording', () 
   const used = ['.note', '.actions', '.btn', '.btn-primary', '.btn-secondary', '.line', '.heading', '.close']
     .map((sel) => rule(style, sel)).join('\n');
   assert.doesNotMatch(used, /#f0a090|#b23a2c|#8e2d22|red/i);
+});
+
+// ---------- Story 2.8: heartbeat, orphan teardown, orphan-aware guard, bfcache ----------
+
+const MODES = [
+  ['warning', (page) => showFull(page)],
+  ['aborted', (page) => showAbortedFull(page)],
+  ['reminder', (page) => showReminderFull(page)],
+];
+
+// Nothing of the window is left: no host, no interval of any kind, no key listener.
+function assertGone(page, label) {
+  assert.equal(page.host(), null, label);
+  assert.equal(page.documentElement.children.length, 0, label);
+  assert.equal(page.intervals.size, 0, label);
+  assert.equal(page.heartbeats.size, 0, label);
+  assert.equal(page.keyListeners.length, 0, label);
+}
+
+// An orphan teardown also drops onMessage, pageshow and its own guard record.
+function assertTornDown(page, label) {
+  assertGone(page, label);
+  assert.equal(page.listeners.length, 0, label);
+  assert.equal(page.pageListeners.length, 0, label);
+  assert.equal(page.global.__focusAppOverlay, undefined, label);
+}
+
+test('no heartbeat while nothing is shown; one 1000 ms heartbeat while shown, also across mode changes', () => {
+  const page = load();
+  assert.equal(page.heartbeats.size, 0);
+  page.advance(5000);
+  assert.equal(page.heartbeats.size, 0);
+  showFull(page);
+  assert.equal(page.heartbeats.size, 1);
+  assert.equal([...page.heartbeats.values()][0].ms, 1000);
+  assert.equal(page.intervals.size, 1, 'the warning keeps its own 250 ms timer');
+  showAbortedFull(page);
+  assert.equal(page.heartbeats.size, 1);
+  showReminderFull(page);
+  assert.equal(page.heartbeats.size, 1);
+  showFull(page, page.now + 10000);
+  assert.equal(page.heartbeats.size, 1);
+  page.message({ type: 'hide' });
+  assert.equal(page.heartbeats.size, 0);
+  showReminderFull(page);
+  page.key('Escape');
+  assert.equal(page.heartbeats.size, 0);
+  showAbortedFull(page);
+  noButton(page).click();
+  assert.equal(page.heartbeats.size, 0);
+});
+
+test('a live heartbeat with the host in the page changes nothing', () => {
+  for (const [name, show] of MODES) {
+    const page = load();
+    show(page);
+    const host = page.host();
+    page.advance(1000);
+    page.advance(1000);
+    assert.equal(page.host(), host, name);
+    assert.equal(page.heartbeats.size, 1, name);
+    assert.equal(page.listeners.length, 1, name);
+  }
+});
+
+test('orphaned while shown: within 1 s everything is torn down, nothing is sent, nothing throws', () => {
+  for (const [name, show] of MODES) {
+    const page = load();
+    show(page);
+    page.chrome.runtime.id = undefined;
+    page.advance(999);
+    assert.ok(page.host(), `${name}: still shown before the heartbeat`);
+    assert.doesNotThrow(() => page.advance(1));
+    assertTornDown(page, name);
+    assert.deepEqual(page.sent, [], name);
+    // Keys reach the page again, and later commands find no listener.
+    assert.equal(page.key('Tab').stopped, false, name);
+    page.message({ type: 'showWarning', deadline: page.now + 10000 });
+    assert.equal(page.host(), null, name);
+    page.advance(15000);
+    assert.deepEqual(page.sent, [], name);
+  }
+});
+
+test('orphan teardown never throws when onMessage.removeListener throws', () => {
+  const page = load();
+  showFull(page);
+  page.chrome.runtime.onMessage.removeListener = () => { throw new Error('Extension context invalidated'); };
+  page.chrome.runtime.id = undefined;
+  assert.doesNotThrow(() => page.advance(1000));
+  assertGone(page, 'removeListener throws');
+  assert.equal(page.pageListeners.length, 0);
+  assert.equal(page.global.__focusAppOverlay, undefined);
+  assert.deepEqual(page.sent, []);
+});
+
+test('the page removes the host: the next heartbeat tears down and keys reach the page', () => {
+  for (const [name, show] of MODES) {
+    const page = load();
+    show(page);
+    page.host().remove();
+    assert.equal(page.keyListeners.length, 1, `${name}: key listener until the heartbeat`);
+    page.advance(1000);
+    assertGone(page, name);
+    // Not orphaned: the instance stays and the next command shows exactly one window.
+    assert.equal(page.listeners.length, 1, name);
+    assert.equal(page.key('Tab').stopped, false, name);
+    showFull(page);
+    assert.equal(page.documentElement.children.length, 1, name);
+    assert.equal(page.keyListeners.length, 1, name);
+    assert.equal(page.heartbeats.size, 1, name);
+  }
+});
+
+test('send while orphaned: «Avbryt økt» with no runtime.id tears down and sends nothing', () => {
+  const page = load();
+  showFull(page);
+  page.chrome.runtime.id = undefined;
+  assert.doesNotThrow(() => page.abortButton().click());
+  assertTornDown(page, 'abort click');
+  assert.deepEqual(page.sent, []);
+});
+
+test('request while orphaned: «Start ny økt» and «Ta pause» with no runtime.id tear down and send nothing', async () => {
+  for (const [show, button] of [[showAbortedFull, startButton], [showReminderFull, startButton],
+    [showReminderFull, pauseButton]]) {
+    const page = load({ reply: () => Promise.resolve({ ok: true }) });
+    show(page);
+    page.chrome.runtime.id = undefined;
+    assert.doesNotThrow(() => button(page).click());
+    await settle();
+    assertTornDown(page, 'request');
+    assert.deepEqual(page.sent, []);
+  }
+});
+
+test('reinjection after an orphan: the old instance is torn down, the new one works, one listener live', () => {
+  const page = load();
+  showFull(page);
+  const oldRecord = page.global.__focusAppOverlay;
+  // The extension was reloaded: the page now sees a new runtime (the old instance keeps its own).
+  page.chrome.runtime = page.makeRuntime('new');
+  page.run();
+  assert.notEqual(page.global.__focusAppOverlay, oldRecord);
+  assert.equal(page.global.__focusAppOverlay.runtime, page.chrome.runtime);
+  assert.equal(page.host(), null);
+  assert.equal(page.keyListeners.length, 0);
+  assert.equal(page.intervals.size, 0);
+  assert.equal(page.heartbeats.size, 0);
+  assert.equal(page.listeners.length, 1);
+  assert.equal(page.pageListeners.length, 1);
+  showFull(page);
+  assert.equal(page.documentElement.children.length, 1);
+  assert.equal(page.keyListeners.length, 1);
+  page.abortButton().click();
+  assert.deepEqual(page.sent, [{ type: 'abortSession' }]);
+  // The old record's teardown, if called again, leaves the new instance alone.
+  oldRecord.teardown(true);
+  assert.equal(page.listeners.length, 1);
+  assert.ok(page.host());
+  assert.equal(page.global.__focusAppOverlay.runtime, page.chrome.runtime);
+});
+
+test('reinjection with the same runtime but no id replaces the old instance', () => {
+  const page = load();
+  const oldRecord = page.global.__focusAppOverlay;
+  page.chrome.runtime.id = undefined;
+  page.run();
+  const record = page.global.__focusAppOverlay;
+  assert.notEqual(record, oldRecord);
+  assert.equal(record.runtime, page.chrome.runtime);
+  assert.equal(page.listeners.length, 1);
+  assert.equal(page.pageListeners.length, 1);
+  showFull(page);
+  assert.ok(page.host());
+  assert.equal(page.documentElement.children.length, 1);
+});
+
+test('reinjection proceeds when the old teardown throws, and over a plain true flag', () => {
+  const page = load();
+  page.global.__focusAppOverlay.teardown = () => { throw new Error('dead'); };
+  page.chrome.runtime = page.makeRuntime('new');
+  assert.doesNotThrow(() => page.run());
+  assert.equal(page.global.__focusAppOverlay.runtime, page.chrome.runtime);
+  // The new instance registered its own listener (the stubbed old teardown removed nothing).
+  assert.equal(page.listeners.length, 2);
+  assert.equal(page.pageListeners.length, 2);
+
+  const flagged = load({ global: { __focusAppOverlay: true } });
+  assert.equal(flagged.listeners.length, 1);
+  assert.equal(flagged.global.__focusAppOverlay.runtime, flagged.chrome.runtime);
+});
+
+test('bfcache restore (pageshow persisted) removes any shown window and sends nothing, ever', () => {
+  for (const [name, show] of MODES) {
+    const page = load({ reply: () => Promise.resolve({ ok: true }) });
+    show(page);
+    page.pageshow(true);
+    assertGone(page, name);
+    assert.equal(page.listeners.length, 1, name);
+    assert.equal(page.pageListeners.length, 1, name);
+    page.advance(15000);
+    assert.deepEqual(page.sent, [], `${name}: no countdownExpired later`);
+    // The shell's next pageShown can show a window again.
+    showFull(page);
+    assert.equal(page.documentElement.children.length, 1, name);
+  }
+});
+
+test('pageshow that is not a bfcache restore keeps the window', () => {
+  for (const [name, show] of MODES) {
+    const page = load();
+    show(page);
+    const host = page.host();
+    page.pageshow(false);
+    assert.equal(page.host(), host, name);
+    assert.equal(page.heartbeats.size, 1, name);
+  }
+  const idle = load();
+  assert.doesNotThrow(() => idle.pageshow(true));
+  assert.equal(idle.host(), null);
+});
+
+test('a show before the heartbeat after the page detached the host builds one connected window', () => {
+  for (const [name, show] of MODES) {
+    for (const [next, showNext] of MODES) {
+      const page = load();
+      show(page);
+      const old = page.host();
+      old.remove();
+      showNext(page);
+      const host = page.host();
+      assert.ok(host, `${name} → ${next}`);
+      assert.notEqual(host, old, `${name} → ${next}`);
+      assert.equal(host.isConnected, true, `${name} → ${next}`);
+      assert.equal(page.documentElement.children.length, 1, `${name} → ${next}`);
+      assert.equal(page.keyListeners.length, 1, `${name} → ${next}`);
+      assert.equal(page.heartbeats.size, 1, `${name} → ${next}`);
+      page.advance(1000);
+      assert.equal(page.host(), host, `${name} → ${next}: the heartbeat keeps the new window`);
+    }
+  }
+});
+
+test('an identical repeat after the page detached the host is not a no-op: one connected window', () => {
+  const page = load();
+  const deadline = page.now + 10000;
+  showFull(page, deadline);
+  page.host().remove();
+  showFull(page, deadline);
+  assert.equal(page.host()?.isConnected, true);
+  assert.equal(page.documentElement.children.length, 1);
+  assert.equal(page.keyListeners.length, 1);
+  assert.equal(page.intervals.size, 1);
+  assert.equal(page.heartbeats.size, 1);
+
+  const reminder = load();
+  showReminderFull(reminder);
+  reminder.host().remove();
+  showReminderFull(reminder);
+  assert.equal(reminder.host()?.isConnected, true);
+  assert.equal(reminder.documentElement.children.length, 1);
+  assert.equal(reminder.keyListeners.length, 1);
+  assert.equal(reminder.heartbeats.size, 1);
 });
