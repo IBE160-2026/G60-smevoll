@@ -32,8 +32,10 @@
       "Bash(mkdir:*)",
       "Bash(date:*)"
     ],
+    "ask": [
+      "Bash(git push:*)"
+    ],
     "deny": [
-      "Bash(git push:*)",
       "Bash(git reset --hard:*)",
       "Bash(git clean:*)",
       "Bash(git checkout main:*)",
