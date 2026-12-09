@@ -1,7 +1,7 @@
 // Effect runner (AD-19).
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { HANDLERS, runEffects } from '../extension/shell/effects.js';
+import { HANDLERS, runEffects, createHandlers, overlayMessage } from '../extension/shell/effects.js';
 import { EFFECTS } from '../extension/core/effects.js';
 
 let logged;
@@ -21,17 +21,162 @@ afterEach(() => {
   console.log = originalLog;
 });
 
-test('HANDLERS has exactly one handler per EFFECTS key and is frozen', () => {
-  assert.deepEqual(Object.keys(HANDLERS).sort(), Object.keys(EFFECTS).sort());
-  for (const handler of Object.values(HANDLERS)) assert.equal(typeof handler, 'function');
-  assert.ok(Object.isFrozen(HANDLERS));
+test('HANDLERS and createHandlers have exactly one handler per EFFECTS key and are frozen', () => {
+  for (const handlers of [HANDLERS, createHandlers({ enqueueSignal: () => {} })]) {
+    assert.deepEqual(Object.keys(handlers).sort(), Object.keys(EFFECTS).sort());
+    for (const handler of Object.values(handlers)) assert.equal(typeof handler, 'function');
+    assert.ok(Object.isFrozen(handlers));
+  }
 });
 
-test('log-only handlers return without throwing', async () => {
-  for (const type of ['overlay', 'hide', 'hideAll', 'checkActiveTab', 'openFullscreen']) {
-    await HANDLERS[type]({ type });
-  }
+test('the openFullscreen handler (Epic 4) only logs and returns', async () => {
+  const logs = [];
+  console.log = (...args) => logs.push(args);
+  await HANDLERS.openFullscreen({ type: 'openFullscreen' });
+  assert.equal(logs.length, 1);
   assert.deepEqual(logged, []);
+});
+
+// --- overlay, hide, hideAll, checkActiveTab (Story 2.2) ----------------------
+
+let tabCalls;
+
+// A stubbed chrome for the tab effects; fail.inject / fail.send / fail.query make those calls reject.
+function withChrome({ tabs = [], lastFocused = 10, fail = {} } = {}) {
+  tabCalls = [];
+  globalThis.chrome = {
+    scripting: {
+      executeScript: async (options) => {
+        tabCalls.push(['executeScript', options]);
+        if (fail.inject) throw new Error('Cannot access https://www.youtube.com/secret');
+      },
+    },
+    tabs: {
+      sendMessage: async (tabId, message) => {
+        tabCalls.push(['sendMessage', tabId, message]);
+        if (fail.send === true || (Array.isArray(fail.send) && fail.send.includes(tabId))) {
+          throw new Error('Receiving end does not exist');
+        }
+        return undefined;
+      },
+      query: async (query) => {
+        tabCalls.push(['query', query]);
+        if (fail.query) throw new Error('query boom');
+        if (query.active) return tabs.filter((t) => t.active && t.windowId === query.windowId);
+        return tabs;
+      },
+    },
+    windows: {
+      getLastFocused: async (options) => {
+        tabCalls.push(['getLastFocused', options]);
+        return lastFocused === null ? undefined : { id: lastFocused, type: 'normal' };
+      },
+    },
+  };
+}
+
+afterEach(() => {
+  delete globalThis.chrome;
+});
+
+const WARNING = {
+  type: 'showWarning', deadline: 1000, hostname: 'youtube.com', gainMin: 25,
+  buildingType: 2, minutes: 85, required: 120,
+};
+
+test('overlayMessage adds the definite building names and keeps the numbers', () => {
+  assert.deepEqual(overlayMessage(WARNING), { ...WARNING, buildingName: 'naustet' });
+  const reminder = { type: 'showReminder', buildingType: 1, nextBuildingType: 6, minutes: 0, required: 60 };
+  assert.deepEqual(overlayMessage(reminder), { ...reminder, buildingName: 'stabburet', nextBuildingName: 'brygga' });
+  const aborted = { type: 'showAborted', buildingType: 3, minutes: 5, required: 180, lengthMin: 25 };
+  assert.deepEqual(overlayMessage(aborted), { ...aborted, buildingName: 'våningshuset' });
+  assert.deepEqual(overlayMessage({ type: 'hide' }), { type: 'hide' });
+  // A copy: the effect's command is not changed.
+  const command = { ...WARNING };
+  overlayMessage(command);
+  assert.deepEqual(command, WARNING);
+});
+
+test('overlay injects overlay.js into the top frame, then sends the named command', async () => {
+  withChrome();
+  const command = { ...WARNING };
+  await HANDLERS.overlay({ type: 'overlay', tabId: 3, command });
+  assert.deepEqual(tabCalls, [
+    ['executeScript', { target: { tabId: 3, frameIds: [0] }, files: ['overlay/overlay.js'], injectImmediately: true }],
+    ['sendMessage', 3, { ...WARNING, buildingName: 'naustet' }],
+  ]);
+  assert.deepEqual(command, WARNING);
+  assert.deepEqual(logged, []);
+});
+
+test('overlay: a failed injection is logged without the URL, nothing is sent, later effects run', async () => {
+  withChrome({ fail: { inject: true } });
+  const ran = [];
+  const handlers = { ...HANDLERS, after: () => ran.push('after') };
+  await runEffects([{ type: 'overlay', tabId: 3, command: WARNING }, { type: 'after' }], handlers);
+  assert.deepEqual(tabCalls.map(([name]) => name), ['executeScript']);
+  assert.deepEqual(ran, ['after']);
+  assert.equal(logged.length, 1);
+  for (const arg of logged[0]) {
+    assert.ok(typeof arg === 'string' || typeof arg === 'number');
+    assert.doesNotMatch(String(arg), /youtube|https?:/);
+  }
+  assert.ok(logged[0].includes(3));
+});
+
+test('overlay: a failed send is logged with fixed text and the tabId only', async () => {
+  withChrome({ fail: { send: true } });
+  await HANDLERS.overlay({ type: 'overlay', tabId: 5, command: WARNING });
+  assert.equal(logged.length, 1);
+  assert.ok(logged[0].every((arg) => typeof arg === 'string' || typeof arg === 'number'));
+});
+
+test('hide sends { type: hide } to the tab; a missing receiver stays quiet', async () => {
+  withChrome({ fail: { send: true } });
+  await HANDLERS.hide({ type: 'hide', tabId: 4 });
+  assert.deepEqual(tabCalls, [['sendMessage', 4, { type: 'hide' }]]);
+  assert.deepEqual(logged, []);
+});
+
+test('hideAll sends hide to every tab except exceptTabId, never injects, ignores errors', async () => {
+  const tabs = [{ id: 1 }, { id: 2 }, { id: 3 }, {}];
+  withChrome({ tabs, fail: { send: [2] } });
+  await HANDLERS.hideAll({ type: 'hideAll', exceptTabId: 2 });
+  assert.deepEqual(tabCalls, [
+    ['query', {}],
+    ['sendMessage', 1, { type: 'hide' }],
+    ['sendMessage', 3, { type: 'hide' }],
+  ]);
+  withChrome({ tabs, fail: { send: [2] } });
+  await HANDLERS.hideAll({ type: 'hideAll' });
+  assert.deepEqual(tabCalls.filter(([n]) => n === 'sendMessage').map(([, id]) => id), [1, 2, 3]);
+  assert.ok(!tabCalls.some(([n]) => n === 'executeScript'));
+  assert.deepEqual(logged, []);
+});
+
+test('checkActiveTab enqueues pageShown recheck for the active tab and does not await the enqueue', async () => {
+  withChrome({ tabs: [
+    { id: 7, windowId: 10, active: true, url: 'https://m.youtube.com/watch?v=secret' },
+    { id: 8, windowId: 10, active: false, url: 'https://tiktok.com/' },
+  ] });
+  const enqueued = [];
+  // An enqueue that never settles: awaiting it would hang the handler (queue deadlock).
+  const handlers = createHandlers({ enqueueSignal: (event) => { enqueued.push(event); return new Promise(() => {}); } });
+  await handlers.checkActiveTab({ type: 'checkActiveTab' });
+  assert.deepEqual(enqueued, [{ type: 'pageShown', tabId: 7, hostname: 'm.youtube.com', via: 'recheck' }]);
+  assert.deepEqual(tabCalls, [
+    ['getLastFocused', { windowTypes: ['normal'] }],
+    ['query', { active: true, windowId: 10 }],
+  ]);
+});
+
+test('checkActiveTab with no normal window or no active tab enqueues nothing', async () => {
+  for (const options of [{ lastFocused: null }, { tabs: [] }]) {
+    withChrome(options);
+    const enqueued = [];
+    await createHandlers({ enqueueSignal: (e) => enqueued.push(e) }).checkActiveTab({ type: 'checkActiveTab' });
+    assert.deepEqual(enqueued, []);
+  }
 });
 
 test('the playSound handler sends the effect sound to the offscreen document', async () => {

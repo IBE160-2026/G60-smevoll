@@ -424,3 +424,55 @@ Blokkeringslista redigeres i visningen «Blokkeringsliste» i Focus App-fanen. T
   3. Tab videre til «Fjern» ved aftenposten.no og trykk Enter. Trykk Enter på «Angre».
   4. Fjern aftenposten.no med tastaturet og vent 5 sekunder.
 - **Forventet resultat:** Hvert element som får fokus har gull fokusring, og ingen klikkflate er mindre enn 24 × 24 px. Mellomrom og Enter bytter visning uten at siden lastes på nytt. I steg 2 legges aftenposten.no til og fokus blir i feltet. I steg 3 får «Angre» fokus straks, og etter «Angre» står fokus i feltet. I steg 4 flytter fokus til feltet når raden forsvinner. Skjermleseren leser «Fjern»-knappene som «Fjern aftenposten.no», «Fjern instagram.com» osv.
+
+## Story 2.2: Blokkerte sider oppdages under en økt
+
+Her testes at blokkerte sider oppdages, ikke hvordan varselvinduet ser ut: i denne storyen er varselet en enkel boks med «Økta di pågår» og sekundene som er igjen. Det ferdige varselvinduet kommer i Story 2.3 og 2.4. Testsidene står i `test-setup/test-blocklist.md`. Varselet leses med `await chrome.storage.session.get('warning')` i service worker-konsollen.
+
+Merk, kjente begrensninger som ikke er feil i denne storyen: Fram til Story 2.5 fjerner det ikke varselet å lukke, laste på nytt eller forlate den varslede fanen, så økta avbrytes likevel etter 10 sekunder. Fram til Story 2.3 er boksen bare en enkel plassholder uten det ferdige varselvinduet.
+
+### MT-2.2-01 — En blokkert side under en økt viser varselet
+
+- **Krav:** FR-9, NFR-4
+- **Steg:**
+  1. Start en økt i Byen.
+  2. Åpne en ny fane og gå til `https://www.youtube.com/`.
+  3. Se på siden det første sekundet, og deretter på tallet i boksen i noen sekunder.
+  4. Klikk «Stopp» i Byen før tallet når 0.
+- **Forventet resultat:** I steg 2 kommer en boks med «Økta di pågår» og tallet 10 innen ett sekund. Tallet teller ned ett tall i sekundet. `warning` i service worker-konsollen inneholder bare `tabId` og `deadline`, ingen adresse. Etter «Stopp» i steg 4 forsvinner boksen, og Byen viser Idle. Gjør det samme med `https://m.youtube.com/`: boksen vises også der. Med `https://www.wikipedia.org/` vises ingenting.
+
+### MT-2.2-02 — En blokkert fane åpnet før økta varsler først når man bytter til den
+
+- **Krav:** FR-9, FR-22
+- **Steg:**
+  1. Uten aktiv økt: åpne `https://www.reddit.com/` i én fane og `https://www.wikipedia.org/` i en annen. La wikipedia-fanen være aktiv.
+  2. Gå til Focus App-fanen og start en økt. Vent 15 sekunder.
+  3. Bytt til reddit-fanen.
+- **Forventet resultat:** I steg 1 og 2 vises ingen boks noe sted, og økta fortsetter etter 15 sekunder. I steg 3 vises boksen med «Økta di pågår» og 10 innen ett sekund. Stopp økta etterpå.
+
+### MT-2.2-03 — Å bytte til et annet program viser ingenting
+
+- **Krav:** FR-9, FR-22
+- **Steg:**
+  1. Start en økt. La `https://www.wikipedia.org/` være aktiv fane.
+  2. Bytt til et annet program (for eksempel Notisblokk) med Alt+Tab, og tilbake til Chrome.
+  3. Åpne et popup-vindu fra en side, eller utviklerverktøy i eget vindu, og gå tilbake.
+- **Forventet resultat:** Ingen boks vises noe sted, og økta fortsetter. Stopp økta etterpå.
+
+### MT-2.2-04 — Ingenting skjer i Idle eller under en pause
+
+- **Krav:** FR-13, NFR-1
+- **Steg:**
+  1. Uten aktiv økt (Idle): åpne `https://www.youtube.com/` og `https://www.tiktok.com/`, og bytt mellom fanene.
+  2. Start en økt, la den gå ferdig (eller bruk demomodus), og velg pause.
+  3. Under pausen: åpne `https://www.instagram.com/` og bytt til youtube-fanen.
+- **Forventet resultat:** Ingen boks vises i steg 1 eller 3. `warning` i service worker-konsollen er `null`, og service worker-konsollen viser ingen feilmeldinger fra disse fanene.
+
+### MT-2.2-05 — Å bli på siden i 10 sekunder avbryter økta
+
+- **Krav:** FR-11
+- **Steg:**
+  1. Merk deg minuttene i Byen. Start en økt.
+  2. Åpne `https://www.youtube.com/` i aktiv fane og bli der til tallet når 0.
+  3. Gå til Focus App-fanen.
+- **Forventet resultat:** Når tallet når 0, forsvinner boksen innen ett sekund. Byen viser Idle, minuttene er de samme som før økta, og ingen lyd spilles. `warning` er `null`.

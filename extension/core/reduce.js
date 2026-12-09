@@ -3,10 +3,10 @@
 // The current time arrives as `now`; new Date(now) is used only via localDate.
 
 import { EVENTS } from './events.js';
-import { hideAll, checkActiveTab, playSound, focusApp } from './effects.js';
+import { COMMANDS, overlay, hide, hideAll, checkActiveTab, playSound, focusApp } from './effects.js';
 import { requiredMinutes } from './buildings.js';
 import { unitMs, localDate } from './time.js';
-import { normalize, matches } from './blocklist.js';
+import { normalize, matches, matchingEntry } from './blocklist.js';
 
 // Copy of the reason strings in shared/messages.js (core may not import shared/);
 // tests/reduce.test.js checks every returned reason is one of them.
@@ -22,7 +22,6 @@ export const REASONS = Object.freeze({
 // Intents whose story is not built yet: rejected with unknownEvent.
 export const NOT_BUILT = Object.freeze([
   'abortSession',
-  'countdownExpired',
   'pickBuilding',
   'updateSettings',
   'setDemoMode',
@@ -36,6 +35,9 @@ const SOUND_LATE_LIMIT_MS = 45000;
 // The heartbeat alarm refreshes lastSeen every 30 s while Chrome runs.
 const GAP_LIMIT_MS = 45000;
 
+// The warning countdown is always 10 s real time, also in demo mode (FR-9).
+const WARNING_MS = 10000;
+
 // Session Lifecycle table: the phases each built intent is accepted in.
 const ACCEPTED_IN = Object.freeze({
   startSession: ['idle', 'choice', 'break'],
@@ -45,6 +47,7 @@ const ACCEPTED_IN = Object.freeze({
   openApp: ['idle', 'running', 'choice', 'break'],
   addBlocked: ['idle', 'running', 'choice', 'break'],
   removeBlocked: ['idle', 'running', 'choice', 'break'],
+  countdownExpired: ['running'],
 });
 
 // Allowed payload fields besides `type`, all required.
@@ -56,6 +59,7 @@ const PAYLOAD_FIELDS = Object.freeze({
   openApp: [],
   addBlocked: ['domain'],
   removeBlocked: ['domain'],
+  countdownExpired: [],
 });
 
 function reject(state, reason) {
@@ -102,6 +106,7 @@ function completeSession(state, now, effects) {
 
   state.lastChoice = { gainMin: lengthMin, finishedTypes };
   state.session = null;
+  state.warning = null;
   state.phase = 'choice';
 
   if (state.settings.sound && now - endsAt <= SOUND_LATE_LIMIT_MS) effects.push(playSound('end'));
@@ -116,8 +121,7 @@ function endBreak(state, now, effects) {
   if (state.settings.sound && now - breakEndsAt <= SOUND_LATE_LIMIT_MS) effects.push(playSound('end'));
 }
 
-// AD-4 tick steps built so far: gap (step 1), last seen (step 2), then completion / break end (step 4).
-// The warning-abort step (step 3) comes in Epic 2.
+// AD-4 tick steps: gap (step 1), last seen (step 2), warning abort (step 3), completion / break end (step 4).
 function runTickSteps(state, now, effects) {
   // Step 1, gap: a running session pauses while no tick ran; breaks are never shifted.
   if (state.phase === 'running' && state.session && now - state.lastSeen > GAP_LIMIT_MS) {
@@ -130,6 +134,22 @@ function runTickSteps(state, now, effects) {
   }
   // Step 2, last seen: in every phase.
   state.lastSeen = now;
+  // Step 3, warning abort: the deadline passed before the session's end. No minutes, no streak date,
+  // pickLocked stays, no sound. When endsAt <= deadline, step 4 completes the session instead.
+  if (
+    state.phase === 'running' &&
+    state.session &&
+    state.warning !== null &&
+    now >= state.warning.deadline &&
+    state.session.endsAt > state.warning.deadline
+  ) {
+    const { tabId } = state.warning;
+    state.phase = 'idle';
+    state.session = null;
+    state.warning = null;
+    effects.push(hideAll(tabId), hide(tabId));
+    return;
+  }
   // Step 4, completion / break end.
   if (state.phase === 'running' && state.session && now >= state.session.endsAt) {
     completeSession(state, now, effects);
@@ -180,6 +200,12 @@ function reduceIntent(input, event, now) {
   const state = structuredClone(input);
   const effects = [];
 
+  if (type === 'countdownExpired') {
+    // The overlay's countdown reached 0: the same steps as a tick; the first tick wins.
+    runTickSteps(state, now, effects);
+    return accept(state, effects);
+  }
+
   if (type === 'startSession') {
     if (input.phase === 'choice') effects.push(hideAll());
     const { lengthMin } = state.settings;
@@ -192,6 +218,7 @@ function reduceIntent(input, event, now) {
   } else if (type === 'stopSession') {
     state.phase = 'idle';
     state.session = null;
+    state.warning = null;
     effects.push(hideAll());
   } else if (type === 'chooseBreak') {
     state.phase = 'break';
@@ -202,13 +229,42 @@ function reduceIntent(input, event, now) {
   return accept(state, effects);
 }
 
+// pageShown (FR-9, FR-11): a blocked host in the active tab while running and no warning starts the
+// 10 s countdown. Lenient: malformed payloads and every other case are accepted no-ops (same object).
+// While a warning exists every pageShown is a no-op; Story 2.5 adds resend and the leave rules.
+function reducePageShown(input, event, now) {
+  if (input.phase !== 'running' || !input.session || input.warning !== null) return accept(input, []);
+  const { tabId, hostname } = event;
+  if (!isNonNegativeInteger(tabId) || typeof hostname !== 'string') return accept(input, []);
+  const entry = matchingEntry(hostname, input.blocklist);
+  if (entry === null) return accept(input, []);
+
+  const state = structuredClone(input);
+  const deadline = now + WARNING_MS;
+  state.warning = { tabId, deadline };
+  const progress = state.progress[state.activeMode];
+  return accept(state, [
+    overlay(tabId, {
+      type: COMMANDS.showWarning,
+      deadline,
+      hostname: entry,
+      gainMin: state.session.lengthMin,
+      buildingType: progress.pick,
+      minutes: progress.minutes,
+      required: requiredMinutes(progress.pick),
+    }),
+  ]);
+}
+
 export function reduce(state, event, now) {
   const type = typeof event === 'object' && event !== null ? event.type : undefined;
   if (typeof type !== 'string' || !Object.hasOwn(EVENTS, type) || NOT_BUILT.includes(type)) {
     return reject(state, REASONS.unknownEvent);
   }
 
-  if (type === EVENTS.pageShown || type === EVENTS.tabRemoved) return accept(state, []);
+  if (type === EVENTS.pageShown) return reducePageShown(state, event, now);
+  // Leaving a warned tab by closing it comes in Story 2.5.
+  if (type === EVENTS.tabRemoved) return accept(state, []);
 
   if (type === EVENTS.tick || type === EVENTS.startup) {
     const next = structuredClone(state);

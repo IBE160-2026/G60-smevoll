@@ -49,6 +49,12 @@ test('effects: the fixed AD-19 list, in order', () => {
   ]);
 });
 
+test('effects: core COMMANDS copy equals shared/messages.js COMMANDS', () => {
+  assert.deepEqual({ ...effects.COMMANDS }, { ...COMMANDS });
+  assert.deepEqual(Object.keys(effects.COMMANDS), Object.keys(COMMANDS));
+  assert.ok(Object.isFrozen(effects.COMMANDS));
+});
+
 test('effects: constructors build { type, ...payload }', () => {
   const command = { type: 'hide' };
   assert.deepEqual(effects.overlay(3, command), { type: 'overlay', tabId: 3, command });
@@ -105,4 +111,9 @@ test('background.js registers its listeners at top level with static imports onl
   assert.match(source, /^chrome\.runtime\.onStartup\.addListener\(/m);
   assert.match(source, /^chrome\.runtime\.onInstalled\.addListener\(/m);
   assert.match(source, /^chrome\.alarms\.onAlarm\.addListener\(/m);
+  assert.match(source, /^chrome\.webNavigation\.onCommitted\.addListener\(/m);
+  assert.match(source, /^chrome\.webNavigation\.onHistoryStateUpdated\.addListener\(/m);
+  assert.match(source, /^chrome\.tabs\.onActivated\.addListener\(/m);
+  assert.match(source, /^chrome\.windows\.onFocusChanged\.addListener\(/m);
+  assert.match(source, /^chrome\.tabs\.onRemoved\.addListener\(/m);
 });

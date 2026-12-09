@@ -12,6 +12,16 @@ export const EFFECTS = Object.freeze({
   focusApp: 'focusApp',
 });
 
+// Copy of the overlay command types in shared/messages.js (core may not import shared/);
+// tests/contracts.test.js checks that both lists match.
+export const COMMANDS = Object.freeze({
+  showWarning: 'showWarning',
+  showAborted: 'showAborted',
+  showReminder: 'showReminder',
+  showCornerTimer: 'showCornerTimer',
+  hide: 'hide',
+});
+
 export function overlay(tabId, command) {
   return { type: EFFECTS.overlay, tabId, command };
 }

@@ -1,9 +1,19 @@
 // Effect handlers (AD-19), one per EFFECTS key, run in list order after the save.
-// In Epic 1 focusApp and playSound do real work; the rest log until Epics 2/4.
-// Failed Chrome calls are caught and logged to the console only.
+// overlay, hide, hideAll and checkActiveTab are real from Story 2.2; openFullscreen logs until Epic 4.
+// Failed Chrome calls are caught and logged to the console only; tab and scripting failures are logged
+// with fixed text and the tabId only (never a URL, hostname or the error object).
 
 import { EFFECTS } from '../core/effects.js';
+import { pageShown, PAGE_SHOWN_VIA } from '../core/events.js';
+import { COMMANDS } from '../shared/messages.js';
+import { buildingName } from '../shared/text.js';
 import { playSound } from './sound.js';
+import { activeTab, tabHostname } from './signals.js';
+
+export const OVERLAY_FILE = 'overlay/overlay.js';
+
+// Commands that carry building numbers; the shell adds the definite names (core emits numbers only).
+const NAMED_COMMANDS = new Set([COMMANDS.showWarning, COMMANDS.showAborted, COMMANDS.showReminder]);
 
 export const APP_PATH = 'pages/app/app.html';
 
@@ -45,15 +55,95 @@ function notBuilt(effect) {
   console.log('effect not built yet', effect);
 }
 
-export const HANDLERS = Object.freeze({
-  [EFFECTS.overlay]: notBuilt,
-  [EFFECTS.hide]: notBuilt,
-  [EFFECTS.hideAll]: notBuilt,
-  [EFFECTS.checkActiveTab]: notBuilt,
-  [EFFECTS.playSound]: (effect) => playSound(effect.sound),
-  [EFFECTS.openFullscreen]: notBuilt,
-  [EFFECTS.focusApp]: () => focusApp(),
-});
+// The command as sent to the overlay: a copy with buildingName / nextBuildingName added.
+export function overlayMessage(command) {
+  const message = { ...command };
+  if (NAMED_COMMANDS.has(command.type)) {
+    message.buildingName = buildingName(command.buildingType, 'definite');
+    if (Object.hasOwn(command, 'nextBuildingType')) {
+      message.nextBuildingName = buildingName(command.nextBuildingType, 'definite');
+    }
+  }
+  return message;
+}
+
+// Inject the overlay into the tab's top frame, then send it the command. No send after a failed injection.
+async function showOverlay({ tabId, command }) {
+  if (command === null || typeof command !== 'object') {
+    console.error('overlay: no command for tab', tabId);
+    return;
+  }
+  const message = overlayMessage(command);
+  try {
+    await chrome.scripting.executeScript({
+      target: { tabId, frameIds: [0] },
+      files: [OVERLAY_FILE],
+      injectImmediately: true,
+    });
+  } catch {
+    console.error('overlay: injection failed in tab', tabId);
+    return;
+  }
+  try {
+    await chrome.tabs.sendMessage(tabId, message);
+  } catch {
+    console.error('overlay: send failed in tab', tabId);
+  }
+}
+
+// A tab without an overlay has no receiver; that failure is expected and stays quiet.
+async function hideTab({ tabId }) {
+  try {
+    await chrome.tabs.sendMessage(tabId, { type: COMMANDS.hide });
+  } catch {
+    // quiet
+  }
+}
+
+// hide to every tab except exceptTabId, in parallel. Never injects.
+async function hideAllTabs({ exceptTabId }) {
+  let tabs;
+  try {
+    tabs = await chrome.tabs.query({});
+  } catch {
+    console.error('hideAll: tab query failed');
+    return;
+  }
+  await Promise.all(
+    tabs
+      .filter((tab) => Number.isInteger(tab.id) && tab.id !== exceptTabId)
+      .map((tab) => chrome.tabs.sendMessage(tab.id, { type: COMMANDS.hide }).catch(() => {})),
+  );
+}
+
+// handlers for runEffects. enqueueSignal(event) must be fire-and-forget: an effect that awaited the
+// queue would deadlock it (effects run before the queue moves on).
+export function createHandlers({ enqueueSignal }) {
+  async function checkActiveTab() {
+    let tab;
+    try {
+      tab = await activeTab(chrome);
+    } catch {
+      console.error('checkActiveTab: active tab lookup failed');
+      return;
+    }
+    if (!tab) return;
+    enqueueSignal(pageShown(tab.id, tabHostname(tab), PAGE_SHOWN_VIA.recheck));
+  }
+
+  return Object.freeze({
+    [EFFECTS.overlay]: (effect) => showOverlay(effect),
+    [EFFECTS.hide]: (effect) => hideTab(effect),
+    [EFFECTS.hideAll]: (effect) => hideAllTabs(effect),
+    [EFFECTS.checkActiveTab]: () => checkActiveTab(),
+    [EFFECTS.playSound]: (effect) => playSound(effect.sound),
+    [EFFECTS.openFullscreen]: notBuilt,
+    [EFFECTS.focusApp]: () => focusApp(),
+  });
+}
+
+// Default handlers (tests): checkActiveTab finds the tab but has no queue to send to.
+export const HANDLERS = createHandlers({ enqueueSignal: () => {} });
 
 // Runs every effect in order. A throwing or rejecting handler, or an unknown
 // effect type, is logged and the remaining effects still run.

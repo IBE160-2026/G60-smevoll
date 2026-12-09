@@ -1,5 +1,5 @@
 // Loads the real service worker entry with a stubbed chrome: toolbar click,
-// startup on import, intent messages and alarm ticks.
+// startup on import, intent messages, alarm ticks and (Story 2.2) tab signals.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { initialState } from '../extension/core/state.js';
@@ -8,8 +8,11 @@ const BASE = 'chrome-extension://abc/';
 const APP_URL = BASE + 'pages/app/app.html';
 
 let tabs = [];
-const calls = { create: [], update: [], windowUpdate: [], alarmCreate: [] };
-const listeners = { clicked: [], message: [], startup: [], installed: [], alarm: [] };
+const calls = { create: [], update: [], windowUpdate: [], alarmCreate: [], tabApi: [] };
+const listeners = {
+  clicked: [], message: [], startup: [], installed: [], alarm: [],
+  committed: [], history: [], activated: [], focus: [], removed: [],
+};
 const stores = { local: {}, session: {} };
 const alarms = new Map();
 let failNextGet = false;
@@ -44,12 +47,33 @@ globalThis.chrome = {
   },
   storage: { local: storageArea('local'), session: storageArea('session') },
   tabs: {
-    query: async () => tabs,
+    onActivated: on(listeners.activated),
+    onRemoved: on(listeners.removed),
+    query: async (query) => {
+      calls.tabApi.push(['tabs.query', query]);
+      if (query && query.active) return tabs.filter((t) => t.active && t.windowId === query.windowId);
+      return tabs;
+    },
     create: async (props) => { calls.create.push(props); return {}; },
     update: async (id, props) => { calls.update.push([id, props]); return {}; },
+    sendMessage: async (tabId, message) => { calls.tabApi.push(['tabs.sendMessage', tabId, message]); },
   },
   windows: {
+    WINDOW_ID_NONE: -1,
+    onFocusChanged: on(listeners.focus),
+    get: async (id) => { calls.tabApi.push(['windows.get', id]); return { id, type: 'normal' }; },
+    getLastFocused: async (options) => {
+      calls.tabApi.push(['windows.getLastFocused', options]);
+      return { id: 10, type: 'normal' };
+    },
     update: async (id, props) => { calls.windowUpdate.push([id, props]); return {}; },
+  },
+  webNavigation: {
+    onCommitted: on(listeners.committed),
+    onHistoryStateUpdated: on(listeners.history),
+  },
+  scripting: {
+    executeScript: async (options) => { calls.tabApi.push(['scripting.executeScript', options]); },
   },
 };
 
@@ -98,6 +122,7 @@ function reset(newTabs) {
   calls.create.length = 0;
   calls.update.length = 0;
   calls.windowUpdate.length = 0;
+  calls.tabApi.length = 0;
 }
 
 test('startup on import saves initialState() on empty storage and arms heartbeat', async () => {
@@ -211,3 +236,115 @@ for (const name of ['startup', 'installed']) {
     assert.equal(stores.local.schemaVersion, 1);
   });
 }
+
+// --- Story 2.2: tab signals --------------------------------------------------------
+
+const YT_TAB = { id: 3, windowId: 10, active: true, url: 'https://www.youtube.com/watch?v=secret' };
+
+function fireAllSignals() {
+  listeners.committed[0]({ tabId: 3, frameId: 0, url: YT_TAB.url });
+  listeners.history[0]({ tabId: 3, frameId: 0, url: YT_TAB.url });
+  listeners.activated[0]({ tabId: 3, windowId: 10 });
+  listeners.focus[0](10);
+  listeners.removed[0](3, { windowId: 10, isWindowClosing: false });
+}
+
+test('in idle every tab signal returns without a tabs/windows/scripting call', async () => {
+  if (stores.local.phase === 'choice') {
+    await send({ type: 'startSession' });
+    await send({ type: 'stopSession' });
+  }
+  assert.equal(stores.local.phase, 'idle');
+  reset([YT_TAB]);
+  const before = structuredClone(stores);
+  fireAllSignals();
+  for (let i = 0; i < 20; i += 1) await settle();
+  assert.deepEqual(calls.tabApi, []);
+  assert.deepEqual(stores, before);
+});
+
+test('a blocked page in the active tab while running starts the warning and injects the overlay', async () => {
+  reset([YT_TAB]);
+  const { reply } = await send({ type: 'startSession' });
+  assert.deepEqual(reply, { ok: true });
+  // startSession's checkActiveTab already rechecks the open blocked tab.
+  await waitFor(() => stores.session.warning && stores.session.warning.tabId === 3);
+  await waitFor(() => calls.tabApi.some(([name]) => name === 'tabs.sendMessage'));
+  const deadline = stores.session.warning.deadline;
+  assert.ok(alarms.has('warning'));
+  assert.equal(alarms.get('warning').when, deadline);
+  const injected = calls.tabApi.filter(([name]) => name === 'scripting.executeScript');
+  assert.deepEqual(injected, [['scripting.executeScript', {
+    target: { tabId: 3, frameIds: [0] }, files: ['overlay/overlay.js'], injectImmediately: true,
+  }]]);
+  const sent = calls.tabApi.find(([name]) => name === 'tabs.sendMessage');
+  assert.equal(sent[1], 3);
+  assert.equal(sent[2].type, 'showWarning');
+  assert.equal(sent[2].hostname, 'youtube.com');
+  assert.equal(sent[2].deadline, deadline);
+  assert.equal(sent[2].buildingName, 'stabburet');
+  // Nothing about the page is stored.
+  assert.doesNotMatch(JSON.stringify(stores), /www\.youtube|secret|youtube\.com\/watch/);
+
+  // A second load while warned changes nothing.
+  calls.tabApi.length = 0;
+  listeners.committed[0]({ tabId: 3, frameId: 0, url: YT_TAB.url });
+  for (let i = 0; i < 20; i += 1) await settle();
+  assert.equal(stores.session.warning.deadline, deadline);
+  assert.ok(!calls.tabApi.some(([name]) => name === 'scripting.executeScript'));
+});
+
+test('countdownExpired before the deadline is ok; after it the pre-tick aborts and it is wrongPhase', async () => {
+  const early = await send({ type: 'countdownExpired' });
+  assert.deepEqual(early.reply, { ok: true });
+  assert.equal(stores.local.phase, 'running');
+
+  stores.session.warning = { ...stores.session.warning, deadline: Date.now() - 1 };
+  calls.tabApi.length = 0;
+  const late = await send({ type: 'countdownExpired' });
+  assert.deepEqual(late.reply, { ok: false, reason: 'wrongPhase' });
+  assert.equal(stores.local.phase, 'idle');
+  assert.equal(stores.local.session, null);
+  assert.equal(stores.session.warning, null);
+  assert.ok(!alarms.has('warning'));
+  // hideAll except tab 3 (no other tabs), then hide to tab 3.
+  assert.deepEqual(calls.tabApi.filter(([name]) => name === 'tabs.sendMessage'), [
+    ['tabs.sendMessage', 3, { type: 'hide' }],
+  ]);
+});
+
+test('the registered committed, activated and focus listeners each start a warning on the active blocked tab', async () => {
+  // Own state: a running session with no warning and a non-blocked active tab.
+  const s = initialState();
+  const now = Date.now();
+  s.phase = 'running';
+  s.session = { startedAt: now, lengthMin: 25, endsAt: now + 25 * 60000, resumed: false };
+  s.lastSeen = now;
+  s.progress.real.pickLocked = true;
+  const { warning, ...local } = s;
+  stores.local = structuredClone(local);
+  stores.session = { warning };
+
+  const wiki = { id: 4, windowId: 10, active: true, url: 'https://www.wikipedia.org/' };
+  const yt = { id: 3, windowId: 10, active: false, url: 'https://www.youtube.com/watch?v=secret' };
+  const fires = [
+    () => listeners.committed[0]({ tabId: 3, frameId: 0, url: yt.url }),
+    () => listeners.activated[0]({ tabId: 3, windowId: 10 }),
+    () => listeners.focus[0](10),
+  ];
+  for (const fire of fires) {
+    stores.session.warning = null;
+    stores.local.lastSeen = Date.now();
+    reset([{ ...wiki }, { ...yt }]);
+    // The blocked tab becomes the active tab of the last-focused normal window.
+    tabs = [{ ...wiki, active: false }, { ...yt, active: true }];
+    fire();
+    await waitFor(() => stores.session.warning && stores.session.warning.tabId === 3);
+    await waitFor(() => calls.tabApi.some(([name, , msg]) => name === 'tabs.sendMessage' && msg.type === 'showWarning'));
+    const sent = calls.tabApi.find(([name, , msg]) => name === 'tabs.sendMessage' && msg.type === 'showWarning');
+    assert.equal(sent[1], 3);
+    assert.equal(stores.local.phase, 'running');
+  }
+  stores.session.warning = null;
+  await send({ type: 'stopSession' });
+});

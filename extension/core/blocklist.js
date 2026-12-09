@@ -37,15 +37,21 @@ export function normalize(input) {
   return host;
 }
 
-// True when hostname is an entry or a subdomain of one: youtube.com matches www.youtube.com and
-// m.youtube.com, but not notyoutube.com, youtube.com.evil.net or youtu.be. The hostname is lower-cased and
-// loses one trailing dot first (Chrome may report www.youtube.com.).
-export function matches(hostname, blocklist) {
-  if (typeof hostname !== 'string' || !Array.isArray(blocklist)) return false;
+// The first blocklist entry that hostname equals or is a subdomain of, or null: youtube.com matches
+// www.youtube.com and m.youtube.com, but not notyoutube.com, youtube.com.evil.net or youtu.be. The hostname
+// is lower-cased and loses one trailing dot first (Chrome may report www.youtube.com.).
+export function matchingEntry(hostname, blocklist) {
+  if (typeof hostname !== 'string' || !Array.isArray(blocklist)) return null;
   let host = hostname.toLowerCase();
   if (host.endsWith('.')) host = host.slice(0, -1);
-  if (host === '') return false;
-  return blocklist.some(
-    (entry) => typeof entry === 'string' && entry !== '' && (host === entry || host.endsWith(`.${entry}`)),
+  if (host === '') return null;
+  const entry = blocklist.find(
+    (item) => typeof item === 'string' && item !== '' && (host === item || host.endsWith(`.${item}`)),
   );
+  return entry === undefined ? null : entry;
+}
+
+// True when hostname is an entry or a subdomain of one (see matchingEntry).
+export function matches(hostname, blocklist) {
+  return matchingEntry(hostname, blocklist) !== null;
 }

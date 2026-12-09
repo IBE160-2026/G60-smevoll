@@ -1,7 +1,7 @@
 // Story 2.1 / AD-14: the one blocklist rule in core/blocklist.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalize, matches } from '../extension/core/blocklist.js';
+import { normalize, matches, matchingEntry } from '../extension/core/blocklist.js';
 import { initialState } from '../extension/core/state.js';
 
 const INVALID = { error: 'invalid' };
@@ -67,4 +67,26 @@ test('matches: the hostname is lower-cased and loses one trailing dot first', ()
     assert.equal(matches(host, list), true, host);
   }
   for (const host of ['.', 'youtube.com..', 'notyoutube.com.']) assert.equal(matches(host, list), false, host);
+});
+
+test('matchingEntry: the first matching entry, or null', () => {
+  const list = ['youtube.com', 'm.youtube.com', 'reddit.com'];
+  assert.equal(matchingEntry('www.youtube.com', list), 'youtube.com');
+  assert.equal(matchingEntry('m.youtube.com', list), 'youtube.com');
+  assert.equal(matchingEntry('m.youtube.com', ['m.youtube.com', 'youtube.com']), 'm.youtube.com');
+  assert.equal(matchingEntry('OLD.Reddit.com.', list), 'reddit.com');
+  assert.equal(matchingEntry('youtu.be', list), null);
+  assert.equal(matchingEntry('notyoutube.com', list), null);
+  assert.equal(matchingEntry('', list), null);
+  assert.equal(matchingEntry('.', list), null);
+  assert.equal(matchingEntry(42, list), null);
+  assert.equal(matchingEntry('youtube.com', 'youtube.com'), null);
+  assert.equal(matchingEntry('youtube.com', [null, '', 7, 'youtube.com']), 'youtube.com');
+});
+
+test('matches agrees with matchingEntry', () => {
+  const list = initialState().blocklist;
+  for (const host of ['youtube.com', 'www.tiktok.com', 'wikipedia.org', 'youtu.be', '', 'reddit.com.']) {
+    assert.equal(matches(host, list), matchingEntry(host, list) !== null, host);
+  }
 });

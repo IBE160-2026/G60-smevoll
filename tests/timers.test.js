@@ -3,6 +3,7 @@ import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { ALARMS, alarmPlan, armTimers } from '../extension/shell/timers.js';
 import { initialState } from '../extension/core/state.js';
+import { reduce } from '../extension/core/reduce.js';
 
 let alarms;
 let calls;
@@ -121,4 +122,22 @@ test('a failing Chrome call is logged and the rest still runs', async () => {
   await armTimers(running(5000), () => {});
   assert.deepEqual(calls.create, [['heartbeat', { periodInMinutes: 0.5 }]]);
   assert.equal(logged.length, 3);
+});
+
+test('after a deadline abort no warning alarm is armed and the setTimeout is cleared', async () => {
+  const now = Date.now();
+  const s = running(now + 60000);
+  s.lastSeen = now;
+  s.warning = { tabId: 2, deadline: now + 5000 };
+  let fired = 0;
+  await armTimers(s, () => { fired += 1; });
+  assert.ok(alarms.has('warning'));
+  const aborted = reduce(s, { type: 'tick' }, now + 5000).state;
+  assert.equal(aborted.phase, 'idle');
+  assert.deepEqual(alarmPlan(aborted), { end: null, break: null, warning: null });
+  await armTimers(aborted, () => { fired += 1; });
+  assert.ok(!alarms.has('warning'));
+  assert.ok(!alarms.has('end'));
+  await new Promise((r) => setTimeout(r, 80));
+  assert.equal(fired, 0);
 });

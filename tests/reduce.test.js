@@ -141,7 +141,7 @@ test('malformed and unknown events are rejected unknownEvent, never throwing', (
 
 test('intents whose story is not built are rejected unknownEvent in every phase', () => {
   assert.deepEqual([...NOT_BUILT], [
-    'abortSession', 'countdownExpired', 'pickBuilding', 'updateSettings',
+    'abortSession', 'pickBuilding', 'updateSettings',
     'setDemoMode', 'resetDemo',
   ]);
   for (const type of NOT_BUILT) {
@@ -158,18 +158,245 @@ test('unknownEvent beats wrongPhase and invalidPayload', () => {
 
 // --- pageShown / tabRemoved -----------------------------------------------
 
-test('pageShown and tabRemoved are accepted no-ops returning the same state object', () => {
+test('tabRemoved is an accepted no-op returning the same state object in every phase', () => {
   for (const phase of PHASES) {
-    const s = stateIn(phase);
-    for (const event of [
-      { type: 'pageShown', tabId: 1, hostname: 'youtube.com', via: 'load' },
-      { type: 'tabRemoved', tabId: 1 },
-    ]) {
-      const out = run(s, event, T0 + 999 * MIN);
+    for (const s of [stateIn(phase), phase === 'running' ? warned() : stateIn(phase)]) {
+      const out = run(s, { type: 'tabRemoved', tabId: 3 }, T0 + 5000);
       assert.deepEqual(out.result, { ok: true });
       assert.equal(out.state, s);
       assert.deepEqual(out.effects, []);
     }
+  }
+});
+
+test('pageShown outside running (idle, break, choice) is a no-op even for a blocked host', () => {
+  for (const phase of ['idle', 'break', 'choice']) {
+    const s = stateIn(phase);
+    for (const via of ['load', 'history', 'activate', 'recheck']) {
+      const out = run(s, { type: 'pageShown', tabId: 3, hostname: 'www.youtube.com', via }, T0 + 999 * MIN);
+      assert.deepEqual(out.result, { ok: true });
+      assert.equal(out.state, s);
+      assert.deepEqual(out.effects, []);
+    }
+  }
+});
+
+// --- pageShown: warning start (Story 2.2, FR-9, FR-11) -----------------------
+
+// A running state with a warning on tab 3 that ends at T0 + 10 s (session ends at T0 + 25 min).
+function warned(tabId = 3, deadline = T0 + 10000) {
+  const s = stateIn('running');
+  s.warning = { tabId, deadline };
+  return s;
+}
+
+function blocked(tabId = 3, hostname = 'www.youtube.com', via = 'load') {
+  return { type: 'pageShown', tabId, hostname, via };
+}
+
+test('pageShown: a blocked host while running starts the warning and one showWarning overlay', () => {
+  for (const mode of ['real', 'demo']) {
+    for (const via of ['load', 'history', 'activate', 'recheck']) {
+      const s = stateIn('running', { mode });
+      s.progress[mode].minutes = 35;
+      const now = T0 + 2 * MIN;
+      const out = run(s, blocked(3, 'www.youtube.com', via), now);
+      assert.deepEqual(out.result, { ok: true });
+      assert.deepEqual(out.state, { ...s, warning: { tabId: 3, deadline: now + 10000 } });
+      assert.deepEqual(out.effects, [{
+        type: 'overlay',
+        tabId: 3,
+        command: {
+          type: 'showWarning', deadline: now + 10000, hostname: 'youtube.com', gainMin: 25,
+          buildingType: 1, minutes: 35, required: 60,
+        },
+      }]);
+    }
+  }
+});
+
+test('pageShown: the command uses the pick, its required minutes and the session length', () => {
+  const s = runningWith(70, 50, 2);
+  const out = run(s, blocked(0, 'm.reddit.com'), T0);
+  assert.deepEqual(out.effects[0].command, {
+    type: 'showWarning', deadline: T0 + 10000, hostname: 'reddit.com', gainMin: 50,
+    buildingType: 2, minutes: 70, required: 120,
+  });
+  assert.deepEqual(out.state.warning, { tabId: 0, deadline: T0 + 10000 });
+});
+
+test('pageShown: a host not on the list is a no-op (same object)', () => {
+  const s = stateIn('running');
+  for (const hostname of ['wikipedia.org', 'notyoutube.com', 'youtu.be', '', 'youtube.com.evil.net']) {
+    const out = run(s, blocked(3, hostname), T0);
+    assert.deepEqual(out.result, { ok: true });
+    assert.equal(out.state, s);
+    assert.deepEqual(out.effects, []);
+  }
+});
+
+test('pageShown: while a warning exists any pageShown is a no-op (same tab or another tab)', () => {
+  const s = warned(3);
+  for (const via of ['load', 'history', 'recheck', 'activate']) {
+    for (const tabId of [3, 4]) {
+      for (const hostname of ['youtube.com', 'tiktok.com', 'wikipedia.org']) {
+        const out = run(s, blocked(tabId, hostname, via), T0 + 1000);
+        assert.deepEqual(out.result, { ok: true });
+        assert.equal(out.state, s);
+        assert.deepEqual(out.effects, []);
+      }
+    }
+  }
+});
+
+test('pageShown: malformed payloads are lenient no-ops returning the same object', () => {
+  const s = stateIn('running');
+  for (const event of [
+    { type: 'pageShown' },
+    { type: 'pageShown', tabId: -1, hostname: 'youtube.com', via: 'load' },
+    { type: 'pageShown', tabId: 1.5, hostname: 'youtube.com', via: 'load' },
+    { type: 'pageShown', tabId: '3', hostname: 'youtube.com', via: 'load' },
+    { type: 'pageShown', tabId: 3, hostname: 42, via: 'load' },
+    { type: 'pageShown', tabId: 3, via: 'load' },
+  ]) {
+    const out = run(s, event, T0);
+    assert.deepEqual(out.result, { ok: true }, JSON.stringify(event));
+    assert.equal(out.state, s);
+    assert.deepEqual(out.effects, []);
+  }
+  // Extra fields are ignored.
+  const out = run(s, { ...blocked(), extra: true }, T0);
+  assert.deepEqual(out.state.warning, { tabId: 3, deadline: T0 + 10000 });
+});
+
+test('pageShown: never plays a sound', () => {
+  const out = run(stateIn('running'), blocked(), T0);
+  assert.ok(!out.effects.some((e) => e.type === 'playSound'));
+});
+
+test('pageShown: the blocklist is read live (addBlocked then pageShown while running)', () => {
+  let s = stateIn('running');
+  assert.equal(run(s, blocked(3, 'example.com'), T0).state, s);
+  s = run(s, { type: 'addBlocked', domain: 'example.com' }, T0).state;
+  const out = run(s, blocked(3, 'example.com'), T0 + 1);
+  assert.deepEqual(out.state.warning, { tabId: 3, deadline: T0 + 1 + 10000 });
+  assert.equal(out.effects[0].command.hostname, 'example.com');
+  // Removing an entry: the next page is not blocked.
+  s = run(stateIn('running'), { type: 'removeBlocked', domain: 'youtube.com' }, T0).state;
+  assert.equal(run(s, blocked(), T0).state, s);
+});
+
+test('pageShown: the stored warning holds only tabId and deadline (no hostname or URL)', () => {
+  const out = run(stateIn('running'), blocked(3, 'www.youtube.com'), T0);
+  const serialized = JSON.stringify(out.state);
+  assert.doesNotMatch(serialized, /www\.youtube\.com/);
+  assert.deepEqual(Object.keys(out.state.warning).sort(), ['deadline', 'tabId']);
+  assert.deepEqual(Object.keys(out.state).sort(), Object.keys(stateIn('running')).sort());
+});
+
+// --- tick step 3: deadline abort (Story 2.2, FR-11) ----------------------------
+
+test('tick before the deadline leaves the warning unchanged', () => {
+  const s = warned(3, T0 + 10000);
+  const out = run(s, { type: 'tick' }, T0 + 9999);
+  assert.deepEqual(out.state, { ...s, lastSeen: T0 + 9999 });
+  assert.deepEqual(out.effects, []);
+});
+
+test('tick at the deadline aborts: idle, session and warning null, [hideAll(A), hide(A)]', () => {
+  const s = warned(3, T0 + 10000);
+  s.progress.real.minutes = 35;
+  s.progress.real.streakDates = ['2026-03-09'];
+  s.lastChoice = null;
+  for (const now of [T0 + 10000, T0 + 20000]) {
+    const out = run(s, { type: 'tick' }, now);
+    assert.deepEqual(out.result, { ok: true });
+    assert.deepEqual(out.state, { ...s, phase: 'idle', session: null, warning: null, lastSeen: now });
+    assert.equal(out.state.progress.real.pickLocked, true);
+    assert.deepEqual(out.effects, [{ type: 'hideAll', exceptTabId: 3 }, { type: 'hide', tabId: 3 }]);
+  }
+});
+
+test('deadline abort plays no sound even with sound on, in demo too', () => {
+  const s = stateIn('running', { mode: 'demo' });
+  s.warning = { tabId: 5, deadline: T0 + 10000 };
+  // Demo session ends at T0 + 25 s, after the deadline.
+  const out = run(s, { type: 'tick' }, T0 + 10000);
+  assert.equal(out.state.phase, 'idle');
+  assert.deepEqual(out.state.progress, s.progress);
+  assert.deepEqual(out.effects, [{ type: 'hideAll', exceptTabId: 5 }, { type: 'hide', tabId: 5 }]);
+});
+
+test('completion wins when endsAt <= deadline: choice, minutes added, warning null, plain hideAll', () => {
+  for (const endsAt of [T0 + 10000, T0 + 5000]) {
+    const s = warned(3, T0 + 10000);
+    s.session.endsAt = endsAt;
+    const now = T0 + 10000;
+    const out = run(seenAt(s, now), { type: 'tick' }, now);
+    assert.equal(out.state.phase, 'choice');
+    assert.equal(out.state.warning, null);
+    assert.equal(out.state.progress.real.minutes, 25);
+    assert.deepEqual(out.effects.filter((e) => e.type !== 'playSound'), [
+      { type: 'hideAll' }, { type: 'checkActiveTab' },
+    ]);
+  }
+});
+
+test('the first tick wins: after an abort a tick is a no-op and countdownExpired is wrongPhase', () => {
+  const aborted = run(warned(3, T0 + 10000), { type: 'tick' }, T0 + 10000).state;
+  const again = run(aborted, { type: 'tick' }, T0 + 10500);
+  assert.deepEqual(again.state, { ...aborted, lastSeen: T0 + 10500 });
+  assert.deepEqual(again.effects, []);
+  assertRejected(aborted, { type: 'countdownExpired' }, 'wrongPhase', T0 + 10500);
+});
+
+// --- countdownExpired (Story 2.2) ------------------------------------------------
+
+test('countdownExpired at or after the deadline aborts like a tick', () => {
+  const s = warned(3, T0 + 10000);
+  const out = run(s, { type: 'countdownExpired' }, T0 + 10000);
+  assert.deepEqual(out.result, { ok: true });
+  assert.equal(out.state.phase, 'idle');
+  assert.equal(out.state.session, null);
+  assert.equal(out.state.warning, null);
+  assert.deepEqual(out.effects, [{ type: 'hideAll', exceptTabId: 3 }, { type: 'hide', tabId: 3 }]);
+});
+
+test('countdownExpired before the deadline changes nothing but lastSeen', () => {
+  const s = warned(3, T0 + 10000);
+  const out = run(s, { type: 'countdownExpired' }, T0 + 9000);
+  assert.deepEqual(out.result, { ok: true });
+  assert.deepEqual(out.state, { ...s, lastSeen: T0 + 9000 });
+  assert.deepEqual(out.effects, []);
+});
+
+test('countdownExpired outside running is wrongPhase; an extra field is invalidPayload', () => {
+  for (const phase of ['idle', 'choice', 'break']) {
+    assertRejected(stateIn(phase), { type: 'countdownExpired' }, 'wrongPhase');
+  }
+  assertRejected(warned(), { type: 'countdownExpired', extra: 1 }, 'invalidPayload', T0 + 10000);
+  assertRejected(warned(), { type: 'countdownExpired', tabId: 3 }, 'invalidPayload', T0 + 10000);
+});
+
+test('countdownExpired while running without a warning is accepted and changes nothing else', () => {
+  const s = stateIn('running');
+  const out = run(s, { type: 'countdownExpired' }, T0 + 1000);
+  assert.deepEqual(out.state, { ...s, lastSeen: T0 + 1000 });
+  assert.deepEqual(out.effects, []);
+});
+
+test('stopSession during a warning: idle, warning null, [hideAll]', () => {
+  const out = run(warned(3), { type: 'stopSession' }, T0 + 2000);
+  assert.equal(out.state.phase, 'idle');
+  assert.equal(out.state.session, null);
+  assert.equal(out.state.warning, null);
+  assert.deepEqual(out.effects, [{ type: 'hideAll' }]);
+});
+
+test('startSession ends with checkActiveTab (finds a blocked tab already open)', () => {
+  for (const phase of ['idle', 'choice', 'break']) {
+    const out = run(stateIn(phase), { type: 'startSession' }, T0);
+    assert.deepEqual(out.effects.at(-1), { type: 'checkActiveTab' });
   }
 });
 
@@ -800,6 +1027,7 @@ test('Session Lifecycle: each built intent × each phase is accepted or wrongPha
     chooseBreak: ['choice'],
     markSeen: PHASES,
     openApp: PHASES,
+    countdownExpired: ['running'],
   };
   for (const [type, accepted] of Object.entries(table)) {
     for (const phase of PHASES) {
