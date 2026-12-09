@@ -286,12 +286,18 @@ test('a blocked page in the active tab while running starts the warning and inje
   // Nothing about the page is stored.
   assert.doesNotMatch(JSON.stringify(stores), /www\.youtube|secret|youtube\.com\/watch/);
 
-  // A second load while warned changes nothing.
+  // A second load (reload) of the warned tab keeps the deadline and resends showWarning with it (Story 2.5).
   calls.tabApi.length = 0;
   listeners.committed[0]({ tabId: 3, frameId: 0, url: YT_TAB.url });
+  await waitFor(() => calls.tabApi.some(([name]) => name === 'tabs.sendMessage'));
   for (let i = 0; i < 20; i += 1) await settle();
   assert.equal(stores.session.warning.deadline, deadline);
-  assert.ok(!calls.tabApi.some(([name]) => name === 'scripting.executeScript'));
+  assert.equal(alarms.get('warning').when, deadline);
+  const resent = calls.tabApi.filter(([name]) => name === 'tabs.sendMessage');
+  assert.equal(resent.length, 1);
+  assert.equal(resent[0][1], 3);
+  assert.equal(resent[0][2].type, 'showWarning');
+  assert.equal(resent[0][2].deadline, deadline);
 });
 
 test('countdownExpired before the deadline is ok; after it the pre-tick aborts and it is wrongPhase', async () => {
@@ -311,6 +317,32 @@ test('countdownExpired before the deadline is ok; after it the pre-tick aborts a
   assert.deepEqual(calls.tabApi.filter(([name]) => name === 'tabs.sendMessage'), [
     ['tabs.sendMessage', 3, { type: 'hide' }],
   ]);
+});
+
+test('closing the warned tab through the registered tabs.onRemoved keeps the session (Story 2.5)', async () => {
+  const s = initialState();
+  const now = Date.now();
+  s.phase = 'running';
+  s.session = { startedAt: now, lengthMin: 25, endsAt: now + 25 * 60000, resumed: false };
+  s.lastSeen = now;
+  s.progress.real.pickLocked = true;
+  s.warning = { tabId: 3, deadline: now + 10000 };
+  const { warning, ...local } = s;
+  stores.local = structuredClone(local);
+  stores.session = { warning };
+  alarms.set('warning', { when: warning.deadline });
+  reset([{ id: 4, windowId: 10, active: true, url: 'https://www.wikipedia.org/' }]);
+
+  listeners.removed[0](3, { windowId: 10, isWindowClosing: false });
+  await waitFor(() => stores.session.warning === null);
+  for (let i = 0; i < 20; i += 1) await settle();
+  assert.equal(stores.local.phase, 'running');
+  assert.equal(stores.local.session.endsAt, s.session.endsAt);
+  assert.ok(!alarms.has('warning'));
+  assert.equal(alarms.get('end').when, s.session.endsAt);
+  // The tab is gone: no hide or injection is sent.
+  assert.ok(!calls.tabApi.some(([name]) => name === 'tabs.sendMessage' || name === 'scripting.executeScript'));
+  await send({ type: 'stopSession' });
 });
 
 test('the registered committed, activated and focus listeners each start a warning on the active blocked tab', async () => {

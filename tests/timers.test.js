@@ -141,3 +141,30 @@ test('after a deadline abort no warning alarm is armed and the setTimeout is cle
   await new Promise((r) => setTimeout(r, 80));
   assert.equal(fired, 0);
 });
+
+test('after leaving the warned tab (still running) the warning alarm and setTimeout are cleared', async () => {
+  const now = Date.now();
+  for (const leave of [
+    { type: 'tabRemoved', tabId: 2 },
+    { type: 'pageShown', tabId: 2, hostname: 'www.wikipedia.org', via: 'load' },
+    { type: 'pageShown', tabId: 5, hostname: 'www.wikipedia.org', via: 'activate' },
+  ]) {
+    stub();
+    const s = running(now + 60000);
+    s.lastSeen = now;
+    s.warning = { tabId: 2, deadline: Date.now() + 1000 };
+    let fired = 0;
+    await armTimers(s, () => { fired += 1; });
+    assert.ok(alarms.has('warning'));
+    const left = reduce(s, leave, now + 5).state;
+    assert.equal(left.phase, 'running');
+    assert.equal(left.warning, null);
+    assert.equal(left.session.endsAt, s.session.endsAt);
+    assert.deepEqual(alarmPlan(left), { end: s.session.endsAt, break: null, warning: null });
+    await armTimers(left, () => { fired += 1; });
+    assert.ok(!alarms.has('warning'));
+    assert.equal(alarms.get('end').when, s.session.endsAt);
+    await new Promise((r) => setTimeout(r, 1100));
+    assert.equal(fired, 0, leave.type);
+  }
+});

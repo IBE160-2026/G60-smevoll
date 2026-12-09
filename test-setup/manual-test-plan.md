@@ -429,7 +429,7 @@ Blokkeringslista redigeres i visningen «Blokkeringsliste» i Focus App-fanen. T
 
 Her testes at blokkerte sider oppdages, ikke hvordan varselvinduet ser ut. Testene ble skrevet for Story 2.2, der varselet var en enkel boks med «Økta di pågår» og sekundene som er igjen; utseendet testes i Story 2.3 og 2.4. Testsidene står i `test-setup/test-blocklist.md`. Varselet leses med `await chrome.storage.session.get('warning')` i service worker-konsollen.
 
-Merk, kjente begrensninger som ikke er feil i denne storyen: Fram til Story 2.5 fjerner det ikke varselet å lukke fanen, laste på nytt eller forlate den varslede fanen, så økta avbrytes likevel etter 10 sekunder. Fra Story 2.3 er boksen erstattet av varselvinduet (se Story 2.3 under); der testene her sier «boksen», gjelder det varselvinduet.
+Merk: Testene ble skrevet før Story 2.5. Fra Story 2.5 fjernes varselet når den varslede fanen lukkes, går til en side som ikke er blokkert, eller når man bytter til en annen fane, og økta fortsetter (se Story 2.5 under). Å laste den varslede siden på nytt beholder varselet med samme frist. Fra Story 2.3 er boksen erstattet av varselvinduet (se Story 2.3 under); der testene her sier «boksen», gjelder det varselvinduet.
 
 ### MT-2.2-01 — En blokkert side under en økt viser varselet
 
@@ -598,3 +598,86 @@ Her testes utseendet på varselvinduet: panelet som løfter seg inn, ringen rund
   2. Start en økt og åpne `https://www.tiktok.com/`.
   3. Se nøye på bildet til venstre for «Økta di pågår», og sammenlign med stabburet på øya i Byen.
 - **Forventet resultat:** Bildet viser et lite mørkerødt stabbur på stolper på en løftet gressflis med en mørk skygge under. Bygningen er tegnet i tre flate toner (lys side, mørk side, mørkt tak). Den nedre delen er tegnet ferdig, like høyt som fremdriften (ved 15 av 60 min den nederste fjerdedelen), resten er en stiplet sandfarget omriss, og lyse stillasstolper står litt høyere enn det ferdige. Formen og fargene er de samme som på øya i Byen. De andre fem bygningene (naust, våningshus, låve, fyr og brygge) sjekkes mot øya i Story 3.1.
+
+## Story 2.5: Forlat siden for å beholde økta
+
+Her testes at økta fortsetter når du forlater den blokkerte siden innen 10 sekunder, og at nedtellingen ikke starter på nytt når du blir på den blokkerte siden. Testsidene står i `test-setup/test-blocklist.md`. Varselet leses med `await chrome.storage.session.get('warning')` i service worker-konsollen (`chrome://extensions` → Focus App → «service worker»). Stopp økta i Byen etter hver test, med mindre testen sier noe annet.
+
+Merk, kjente begrensninger som er akseptert:
+- Å gi fokus til et annet Chrome-vindu der den aktive fanen ikke er blokkert, regnes som å forlate siden (som fanebyttet i MT-2.5-06), selv om den blokkerte siden fortsatt er synlig i det første vinduet.
+- Bytter den varslede fanen fra én blokkert side til en annen uten full lasting, står navnet på den første siden fortsatt i «… er på blokkeringslista.», fordi nedtellingen er uendret. Etter omlasting vises det nye navnet.
+
+### MT-2.5-01 — Å lukke den varslede fanen beholder økta
+
+- **Krav:** FR-10
+- **Steg:**
+  1. Start en økt i Byen og merk deg sluttidspunktet økta viser.
+  2. Åpne `https://www.youtube.com/` i en ny fane. Vent til vinduet viser omtrent 7.
+  3. Lukk fanen (Ctrl+W).
+  4. Vent minst 10 sekunder til, og gå til Focus App-fanen.
+- **Forventet resultat:** Etter steg 3 er `warning` `null` i service worker-konsollen. Økta avbrytes ikke når den gamle fristen går ut. Byen viser fortsatt økta som pågår, med samme sluttidspunkt som i steg 1.
+
+### MT-2.5-02 — Å gå til en side som ikke er blokkert, beholder økta
+
+- **Krav:** FR-10
+- **Steg:**
+  1. Start en økt og merk deg sluttidspunktet.
+  2. Åpne `https://www.youtube.com/` i en ny fane. Mens vinduet teller ned, skriv `https://www.wikipedia.org/` i adressefeltet i samme fane og trykk Enter.
+  3. Vent minst 10 sekunder, og gå til Focus App-fanen.
+- **Forventet resultat:** Vinduet forsvinner når wikipedia lastes, og kommer ikke tilbake. `warning` er `null`. Økta fortsetter etter den gamle fristen, med samme sluttidspunkt i Byen.
+
+### MT-2.5-03 — Å bytte til en fane som ikke er blokkert, beholder økta
+
+- **Krav:** FR-10
+- **Steg:**
+  1. Åpne `https://www.wikipedia.org/` i én fane. Start en økt.
+  2. Åpne `https://www.reddit.com/` i en ny fane. Mens vinduet teller ned, klikk på wikipedia-fanen.
+  3. Vent minst 10 sekunder på wikipedia-fanen, og gå deretter til Focus App-fanen (ikke via reddit-fanen).
+- **Forventet resultat:** Etter steg 2 er `warning` `null`. Økta avbrytes ikke når den gamle fristen går ut, og Byen viser at økta fortsatt pågår med samme sluttidspunkt.
+
+### MT-2.5-04 — Å bytte til en annen blokkert fane flytter nedtellingen dit
+
+- **Krav:** FR-9, FR-10
+- **Steg:**
+  1. Uten aktiv økt: åpne `https://www.tiktok.com/` i én fane. Start en økt.
+  2. Åpne `https://www.youtube.com/` i en ny fane. Når vinduet viser omtrent 6, klikk på tiktok-fanen.
+  3. Bli på tiktok-fanen til tallet der viser omtrent 3 (da har youtube-fanens gamle frist gått ut). Kjør `await chrome.storage.session.get('warning')` i service worker-konsollen, og stopp deretter økta i Byen før tallet når 0.
+- **Forventet resultat:** På tiktok-fanen kommer vinduet med tallet 10 innen ett sekund (ikke 6), med «tiktok.com er på blokkeringslista.». `warning` har `tabId` til tiktok-fanen og en ny `deadline`. Vinduet på youtube-fanen er fjernet: bare én nedtelling finnes, og økta avbrytes ikke når youtube-fanens gamle frist går ut.
+
+### MT-2.5-05 — Et annet program en kort stund er ikke å forlate siden
+
+- **Krav:** FR-9, FR-10
+- **Steg:**
+  1. Start en økt og åpne `https://www.youtube.com/`.
+  2. Når vinduet viser omtrent 8, bytt til et annet program (for eksempel VS Code) med Alt+Tab. Vent 3 sekunder og bytt tilbake til Chrome.
+  3. Se på tallet.
+- **Forventet resultat:** Tallet har fortsatt å telle ned mens Chrome ikke var i fokus: det viser omtrent 5 etter steg 2, ikke 10, og det fortsetter i samme takt. Nedtellingen starter ikke på nytt. `warning.deadline` er den samme som før steg 2. Hvis du ikke forlater siden, avbrytes økta ved 0 som i MT-2.2-05.
+
+### MT-2.5-06 — Tilbake til den forlatte blokkerte fanen gir nye 10 sekunder
+
+- **Krav:** FR-9, FR-10
+- **Steg:**
+  1. Åpne `https://www.wikipedia.org/` i én fane. Start en økt.
+  2. Åpne `https://www.youtube.com/` i en ny fane. Når vinduet viser omtrent 5, klikk på wikipedia-fanen.
+  3. Vent 2 sekunder, og klikk tilbake til youtube-fanen.
+- **Forventet resultat:** I steg 3 kommer vinduet tilbake med tallet 10, ikke 3, og `warning.deadline` er ny. Dette er et kjent smutthull som er akseptert: å bytte fram og tilbake gir en ny nedtelling. Stopp økta før tallet når 0.
+
+### MT-2.5-07 — Å bytte side på YouTube beholder nedtellingen
+
+- **Krav:** FR-9, FR-10
+- **Steg:**
+  1. Start en økt og åpne `https://www.youtube.com/` i en ny fane.
+  2. Når tallet viser omtrent 8, lim inn `https://www.youtube.com/watch?v=dQw4w9WgXcQ` i adressefeltet i samme fane og trykk Enter (vinduet dekker siden, så en video kan ikke klikkes).
+  3. Når tallet viser omtrent 6, trykk Tilbake i nettleseren for å gå tilbake til YouTube-forsiden.
+  4. Når tallet viser omtrent 4, last siden på nytt (F5).
+- **Forventet resultat:** Etter steg 2, 3 og 4 står vinduet over siden med samme frist: tallet fortsetter fra der det var, uten å starte på 10 og uten å blinke eller hoppe (etter omlasting i steg 4 bygges vinduet på nytt og viser omtrent 3). `warning.deadline` endrer seg ikke gjennom testen. Stopp økta før tallet når 0.
+
+### MT-2.5-08 — Endringer i blokkeringslista gjelder neste side som vises
+
+- **Krav:** FR-8, FR-10
+- **Steg:**
+  1. Start en økt og åpne `https://www.youtube.com/`.
+  2. Mens vinduet teller ned, gå til Focus App-fanen og klikk «Blokkeringsliste». Kjør `await chrome.storage.session.get('warning')` i service worker-konsollen.
+  3. Klikk «Fjern» ved youtube.com, og gå tilbake til youtube-fanen. Vent minst 10 sekunder.
+  4. Legg youtube.com til igjen i «Blokkeringsliste», og gå tilbake til youtube-fanen.
+- **Forventet resultat:** Å gå til Focus App-fanen i steg 2 er i seg selv å forlate siden: `warning` blir `null`, og vinduet på youtube-fanen er borte. I steg 3 kommer ikke noe nytt vindu, og økta fortsetter. I steg 4 varsler youtube-fanen igjen med et nytt vindu som starter på 10. Regelen at fjerning alene ikke avbryter en pågående nedtelling, kan ikke nås gjennom brukergrensesnittet uten å forlate siden, og dekkes derfor av enhetstesten i `tests/reduce.test.js`.

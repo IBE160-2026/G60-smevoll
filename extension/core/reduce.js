@@ -229,31 +229,77 @@ function reduceIntent(input, event, now) {
   return accept(state, effects);
 }
 
-// pageShown (FR-9, FR-11): a blocked host in the active tab while running and no warning starts the
-// 10 s countdown. Lenient: malformed payloads and every other case are accepted no-ops (same object).
-// While a warning exists every pageShown is a no-op; Story 2.5 adds resend and the leave rules.
+// The showWarning command for the current pick, built from the cloned or input state (not mutated).
+function showWarning(state, tabId, deadline, entry) {
+  const progress = state.progress[state.activeMode];
+  return overlay(tabId, {
+    type: COMMANDS.showWarning,
+    deadline,
+    hostname: entry,
+    gainMin: state.session.lengthMin,
+    buildingType: progress.pick,
+    minutes: progress.minutes,
+    required: requiredMinutes(progress.pick),
+  });
+}
+
+// pageShown (FR-9, FR-10, FR-11, AD-5): only while running; malformed payloads and every other case
+// are lenient accepted no-ops (same object).
+// - No warning: a blocked host in the active tab starts the 10 s countdown.
+// - Warning on tab A, page shown on A: a blocked host (route change, reload, recheck) resends
+//   showWarning with the same deadline (the overlay ignores it); a non-blocked host is leaving:
+//   clear the warning and hide A.
+// - Warning on A, another tab activated: leaving A (clear + hide A); a blocked new tab then starts
+//   its own fresh countdown. Another tab via load/history/recheck changes nothing.
+// Leaving never touches session.endsAt, progress or anything but `warning`.
 function reducePageShown(input, event, now) {
-  if (input.phase !== 'running' || !input.session || input.warning !== null) return accept(input, []);
-  const { tabId, hostname } = event;
+  if (input.phase !== 'running' || !input.session) return accept(input, []);
+  const { tabId, hostname, via } = event;
   if (!isNonNegativeInteger(tabId) || typeof hostname !== 'string') return accept(input, []);
   const entry = matchingEntry(hostname, input.blocklist);
-  if (entry === null) return accept(input, []);
 
+  if (input.warning === null) {
+    if (entry === null) return accept(input, []);
+    const state = structuredClone(input);
+    const deadline = now + WARNING_MS;
+    state.warning = { tabId, deadline };
+    return accept(state, [showWarning(state, tabId, deadline, entry)]);
+  }
+
+  const warnedTab = input.warning.tabId;
+  if (tabId === warnedTab) {
+    if (entry !== null) return accept(input, [showWarning(input, tabId, input.warning.deadline, entry)]);
+    const state = structuredClone(input);
+    state.warning = null;
+    return accept(state, [hide(warnedTab)]);
+  }
+
+  if (via !== 'activate') return accept(input, []);
   const state = structuredClone(input);
-  const deadline = now + WARNING_MS;
-  state.warning = { tabId, deadline };
-  const progress = state.progress[state.activeMode];
-  return accept(state, [
-    overlay(tabId, {
-      type: COMMANDS.showWarning,
-      deadline,
-      hostname: entry,
-      gainMin: state.session.lengthMin,
-      buildingType: progress.pick,
-      minutes: progress.minutes,
-      required: requiredMinutes(progress.pick),
-    }),
-  ]);
+  state.warning = null;
+  const effects = [hide(warnedTab)];
+  if (entry !== null) {
+    const deadline = now + WARNING_MS;
+    state.warning = { tabId, deadline };
+    effects.push(showWarning(state, tabId, deadline, entry));
+  }
+  return accept(state, effects);
+}
+
+// tabRemoved (FR-10): closing the warned tab is leaving; the tab is gone, so no hide.
+// Every other case is an accepted no-op (same object).
+function reduceTabRemoved(input, event) {
+  if (
+    input.phase !== 'running' ||
+    input.warning === null ||
+    !isNonNegativeInteger(event.tabId) ||
+    event.tabId !== input.warning.tabId
+  ) {
+    return accept(input, []);
+  }
+  const state = structuredClone(input);
+  state.warning = null;
+  return accept(state, []);
 }
 
 export function reduce(state, event, now) {
@@ -263,8 +309,7 @@ export function reduce(state, event, now) {
   }
 
   if (type === EVENTS.pageShown) return reducePageShown(state, event, now);
-  // Leaving a warned tab by closing it comes in Story 2.5.
-  if (type === EVENTS.tabRemoved) return accept(state, []);
+  if (type === EVENTS.tabRemoved) return reduceTabRemoved(state, event);
 
   if (type === EVENTS.tick || type === EVENTS.startup) {
     const next = structuredClone(state);

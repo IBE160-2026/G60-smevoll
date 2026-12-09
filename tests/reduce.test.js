@@ -158,14 +158,27 @@ test('unknownEvent beats wrongPhase and invalidPayload', () => {
 
 // --- pageShown / tabRemoved -----------------------------------------------
 
-test('tabRemoved is an accepted no-op returning the same state object in every phase', () => {
+test('tabRemoved without a warning on that tab is an accepted no-op returning the same state object', () => {
   for (const phase of PHASES) {
-    for (const s of [stateIn(phase), phase === 'running' ? warned() : stateIn(phase)]) {
-      const out = run(s, { type: 'tabRemoved', tabId: 3 }, T0 + 5000);
+    const cases = [stateIn(phase)];
+    if (phase === 'running') cases.push(warned(3), warned(7));
+    for (const [i, s] of cases.entries()) {
+      // Running with a warning on tab 3 closing tab 4, or a warning on tab 7 closing tab 3: nothing changes.
+      const tabId = [3, 4, 3][i];
+      const out = run(s, { type: 'tabRemoved', tabId }, T0 + 5000);
       assert.deepEqual(out.result, { ok: true });
       assert.equal(out.state, s);
       assert.deepEqual(out.effects, []);
     }
+  }
+  // A stray warning outside running (not a valid state, but lenient): still a no-op.
+  for (const phase of ['idle', 'choice', 'break']) {
+    const s = stateIn(phase);
+    s.warning = { tabId: 3, deadline: T0 + 10000 };
+    const out = run(s, { type: 'tabRemoved', tabId: 3 }, T0 + 5000);
+    assert.deepEqual(out.result, { ok: true });
+    assert.equal(out.state, s);
+    assert.deepEqual(out.effects, []);
   }
 });
 
@@ -235,16 +248,180 @@ test('pageShown: a host not on the list is a no-op (same object)', () => {
   }
 });
 
-test('pageShown: while a warning exists any pageShown is a no-op (same tab or another tab)', () => {
+// --- leaving the warned tab (Story 2.5, FR-10) ---------------------------------
+
+// Fields leaving must never touch.
+const KEPT = ['phase', 'session', 'progress', 'lastSeen', 'lastChoice', 'breakEndsAt', 'blocklist', 'settings', 'activeMode'];
+
+// Runs the leaving event and checks the result; `s` must not be mutated.
+function assertLeft(s, event, now, effects) {
+  const before = structuredClone(s);
+  const out = reduce(s, event, now);
+  assert.deepEqual(s, before, 'input state unchanged');
+  assert.deepEqual(out.result, { ok: true });
+  assert.notEqual(out.state, s);
+  assert.equal(out.state.warning, null);
+  assert.deepEqual(out.state, { ...s, warning: null });
+  for (const key of KEPT) assert.deepEqual(out.state[key], s[key], key);
+  assert.equal(out.state.session.endsAt, s.session.endsAt);
+  assert.deepEqual(out.effects, effects);
+  for (const e of out.effects) assert.ok(!['playSound', 'hideAll', 'checkActiveTab'].includes(e.type), e.type);
+  return out;
+}
+
+test('tabRemoved of the warned tab clears the warning, keeps endsAt, emits nothing', () => {
+  for (const mode of ['real', 'demo']) {
+    const s = stateIn('running', { mode });
+    s.warning = { tabId: 3, deadline: T0 + 10000 };
+    s.progress[mode].minutes = 35;
+    s.progress[mode].streakDates = ['2026-03-09'];
+    const out = assertLeft(s, { type: 'tabRemoved', tabId: 3 }, T0 + 5000, []);
+    assert.equal(out.state.phase, 'running');
+  }
+});
+
+test('tabRemoved with a malformed tabId while warned is a same-object no-op', () => {
   const s = warned(3);
-  for (const via of ['load', 'history', 'recheck', 'activate']) {
-    for (const tabId of [3, 4]) {
-      for (const hostname of ['youtube.com', 'tiktok.com', 'wikipedia.org']) {
-        const out = run(s, blocked(tabId, hostname, via), T0 + 1000);
+  for (const event of [
+    { type: 'tabRemoved' },
+    { type: 'tabRemoved', tabId: '3' },
+    { type: 'tabRemoved', tabId: -3 },
+    { type: 'tabRemoved', tabId: 3.5 },
+    { type: 'tabRemoved', tabId: null },
+  ]) {
+    const out = run(s, event, T0 + 5000);
+    assert.deepEqual(out.result, { ok: true }, JSON.stringify(event));
+    assert.equal(out.state, s);
+    assert.deepEqual(out.effects, []);
+  }
+});
+
+test('pageShown: the warned tab showing a non-blocked host clears the warning with [hide(A)]', () => {
+  for (const via of ['load', 'history', 'activate', 'recheck']) {
+    for (const hostname of ['wikipedia.org', 'www.wikipedia.org', '', 'youtu.be', 'notyoutube.com']) {
+      const s = warned(3);
+      assertLeft(s, blocked(3, hostname, via), T0 + 4000, [{ type: 'hide', tabId: 3 }]);
+    }
+  }
+});
+
+test('pageShown: activating a non-blocked tab clears the warning with [hide(A)]', () => {
+  for (const hostname of ['wikipedia.org', '']) {
+    const s = warned(3);
+    assertLeft(s, blocked(4, hostname, 'activate'), T0 + 4000, [{ type: 'hide', tabId: 3 }]);
+  }
+});
+
+test('pageShown: activating a blocked tab moves the countdown there with a fresh 10 s', () => {
+  for (const mode of ['real', 'demo']) {
+    const s = stateIn('running', { mode });
+    s.warning = { tabId: 3, deadline: T0 + 10000 };
+    s.progress[mode].minutes = 35;
+    const now = T0 + 4000;
+    const out = run(s, blocked(4, 'm.reddit.com', 'activate'), now);
+    assert.deepEqual(out.result, { ok: true });
+    assert.deepEqual(out.state, { ...s, warning: { tabId: 4, deadline: now + 10000 } });
+    assert.equal(out.state.session.endsAt, s.session.endsAt);
+    assert.deepEqual(out.effects, [
+      { type: 'hide', tabId: 3 },
+      {
+        type: 'overlay',
+        tabId: 4,
+        command: {
+          type: 'showWarning', deadline: now + 10000, hostname: 'reddit.com', gainMin: 25,
+          buildingType: 1, minutes: 35, required: 60,
+        },
+      },
+    ]);
+    // The stored state still holds no hostname.
+    assert.doesNotMatch(JSON.stringify(out.state), /m\.reddit\.com/);
+    assert.deepEqual(Object.keys(out.state.warning).sort(), ['deadline', 'tabId']);
+  }
+});
+
+test('pageShown: another tab via load, history or recheck while warned is a same-object no-op', () => {
+  const s = warned(3);
+  for (const via of ['load', 'history', 'recheck', undefined, 'bogus']) {
+    for (const hostname of ['youtube.com', 'tiktok.com', 'wikipedia.org', '']) {
+      const out = run(s, blocked(4, hostname, via), T0 + 1000);
+      assert.deepEqual(out.result, { ok: true });
+      assert.equal(out.state, s);
+      assert.deepEqual(out.effects, []);
+    }
+  }
+});
+
+test('pageShown: a blocked host on the warned tab resends showWarning with the same deadline', () => {
+  for (const mode of ['real', 'demo']) {
+    for (const via of ['load', 'history', 'activate', 'recheck']) {
+      for (const [hostname, entry] of [['www.youtube.com', 'youtube.com'], ['tiktok.com', 'tiktok.com']]) {
+        const s = runningWith(70, 50, 2, mode);
+        s.warning = { tabId: 3, deadline: T0 + 10000 };
+        const before = structuredClone(s);
+        const out = reduce(s, blocked(3, hostname, via), T0 + 6000);
+        assert.deepEqual(s, before, 'input state unchanged');
         assert.deepEqual(out.result, { ok: true });
         assert.equal(out.state, s);
-        assert.deepEqual(out.effects, []);
+        assert.deepEqual(out.state.warning, { tabId: 3, deadline: T0 + 10000 });
+        assert.deepEqual(out.effects, [{
+          type: 'overlay',
+          tabId: 3,
+          command: {
+            type: 'showWarning', deadline: T0 + 10000, hostname: entry, gainMin: 50,
+            buildingType: 2, minutes: 70, required: 120,
+          },
+        }]);
       }
+    }
+  }
+});
+
+test('pageShown: malformed payloads while warned are same-object no-ops', () => {
+  const s = warned(3);
+  for (const event of [
+    { type: 'pageShown' },
+    { type: 'pageShown', tabId: -1, hostname: 'wikipedia.org', via: 'activate' },
+    { type: 'pageShown', tabId: '3', hostname: 'wikipedia.org', via: 'load' },
+    { type: 'pageShown', tabId: 3, hostname: 42, via: 'load' },
+    { type: 'pageShown', tabId: 3, via: 'load' },
+    { type: 'pageShown', tabId: 4, hostname: null, via: 'activate' },
+  ]) {
+    const out = run(s, event, T0 + 1000);
+    assert.deepEqual(out.result, { ok: true }, JSON.stringify(event));
+    assert.equal(out.state, s);
+    assert.deepEqual(out.effects, []);
+  }
+});
+
+test('removing the warned entry keeps the warning; a later route change on A then clears it', () => {
+  const s = warned(3);
+  const removed = run(s, { type: 'removeBlocked', domain: 'youtube.com' }, T0 + 2000);
+  assert.deepEqual(removed.effects, []);
+  assert.deepEqual(removed.state.warning, { tabId: 3, deadline: T0 + 10000 });
+  assertLeft(removed.state, blocked(3, 'youtube.com', 'history'), T0 + 3000, [{ type: 'hide', tabId: 3 }]);
+});
+
+test('tab flip: returning to the left blocked tab starts a fresh 10 s countdown', () => {
+  const s = warned(3);
+  const left = run(s, blocked(4, 'wikipedia.org', 'activate'), T0 + 4000);
+  assert.equal(left.state.warning, null);
+  const now2 = T0 + 7000;
+  const out = run(left.state, blocked(3, 'youtube.com', 'activate'), now2);
+  assert.deepEqual(out.state.warning, { tabId: 3, deadline: now2 + 10000 });
+  assert.equal(out.effects.length, 1);
+  assert.equal(out.effects[0].command.deadline, now2 + 10000);
+});
+
+test('a late tick or countdownExpired after leaving changes only lastSeen', () => {
+  for (const leave of [{ type: 'tabRemoved', tabId: 3 }, blocked(3, 'wikipedia.org', 'load'), blocked(4, 'wikipedia.org', 'activate')]) {
+    const left = run(warned(3), leave, T0 + 4000).state;
+    assert.equal(left.warning, null);
+    for (const event of [{ type: 'tick' }, { type: 'countdownExpired' }]) {
+      const out = run(left, event, T0 + 10001);
+      assert.deepEqual(out.result, { ok: true });
+      assert.deepEqual(out.state, { ...left, lastSeen: T0 + 10001 });
+      assert.equal(out.state.phase, 'running');
+      assert.deepEqual(out.effects, []);
     }
   }
 });
