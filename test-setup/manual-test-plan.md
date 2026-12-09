@@ -475,13 +475,13 @@ Merk: Testene ble skrevet før Story 2.5. Fra Story 2.5 fjernes varselet når de
   1. Merk deg minuttene i Byen. Start en økt.
   2. Åpne `https://www.youtube.com/` i aktiv fane og bli der til tallet når 0.
   3. Gå til Focus App-fanen.
-- **Forventet resultat:** Når tallet når 0, forsvinner boksen innen ett sekund. Byen viser Idle, minuttene er de samme som før økta, og ingen lyd spilles. `warning` er `null`.
+- **Forventet resultat:** Når tallet når 0, endres boksen innen ett sekund til «Økta ble avbrutt» (fra Story 2.6, se MT-2.6-01). Byen viser Idle, minuttene er de samme som før økta, og ingen lyd spilles. `warning` er `null`.
 
 ## Story 2.3: Varselvinduet over en blokkert side
 
 Her testes selve varselvinduet: tekstene, at siden bak ikke kan klikkes, fokus, tastatur og skjermleser. Ringen, bygningsbildet, smal visning og redusert bevegelse testes i Story 2.4 under. Testsidene står i `test-setup/test-blocklist.md`.
 
-Merk, kjente begrensninger som ikke er feil i denne storyen: Fram til Story 2.6 skjer det ingenting synlig når du klikker «Avbryt økt» eller lukkeknappen. Meldingen `abortSession` sendes, men svaret er `unknownEvent`, og nedtellingen fortsetter til 0, der økta avbrytes som i Story 2.2. Fram til Story 2.5 fjerner det ikke varselet å forlate den varslede fanen.
+Merk: Fra Story 2.6 avbryter «Avbryt økt» og lukkeknappen økta straks, og vinduet endres til «Økta ble avbrutt» (se MT-2.6-02 og MT-2.6-03). Når en test her sier at økta avbrytes ved 0, vises den samme meldingen. Fra Story 2.5 fjerner det varselet å forlate den varslede fanen.
 
 ### MT-2.3-01 — Varselvinduet kommer innen ett sekund med alle tekstene
 
@@ -528,9 +528,9 @@ Merk, kjente begrensninger som ikke er feil i denne storyen: Fram til Story 2.6 
   1. Start en økt og åpne `https://www.instagram.com/`.
   2. Trykk Tab fire ganger, og deretter Shift+Tab to ganger.
   3. Klikk på den mørke flaten utenfor vinduet, og trykk Tab igjen.
-  4. Flytt fokus til «Avbryt økt» og trykk Enter. Flytt fokus til lukkeknappen og trykk Mellomrom.
-  5. Stopp økta i Byen før tallet når 0.
-- **Forventet resultat:** I steg 2 går fokus «Avbryt økt» → lukkeknappen → «Avbryt økt» → lukkeknappen, og tilbake med Shift+Tab; fokus kommer aldri til siden bak eller adresselinjen. Begge knappene har synlig gull fokusring. I steg 3 havner fokus på «Avbryt økt» igjen. I steg 4 trykkes knappene (fram til Story 2.6 skjer det ingenting synlig, og nedtellingen fortsetter; i service worker-konsollen kan svaret `unknownEvent` sees).
+  4. Flytt fokus til «Avbryt økt» og trykk Enter.
+  5. Trykk «Nei takk». Start en ny økt i Byen, gå tilbake til instagram-fanen (last den på nytt om nødvendig), flytt fokus til lukkeknappen og trykk Mellomrom.
+- **Forventet resultat:** I steg 2 går fokus «Avbryt økt» → lukkeknappen → «Avbryt økt» → lukkeknappen, og tilbake med Shift+Tab; fokus kommer aldri til siden bak eller adresselinjen. Begge knappene har synlig gull fokusring. I steg 3 havner fokus på «Avbryt økt» igjen. I steg 4 og 5 trykkes knappene: økta avbrytes straks, og vinduet endres til «Økta ble avbrutt» (Story 2.6).
 
 ### MT-2.3-06 — Skjermleseren hører bare 10, 5 og 0 sekunder
 
@@ -540,7 +540,7 @@ Merk, kjente begrensninger som ikke er feil i denne storyen: Fram til Story 2.6 
   2. Start en økt og åpne `https://www.tiktok.com/`.
   3. Lytt til hele nedtellingen uten å trykke noe.
   4. Gjenta med en ny økt, men bytt til tiktok-fanen fra en annen fane, og stopp økta i Byen etter 7 sekunder.
-- **Forventet resultat:** Skjermleseren leser vinduet som en dialog med navnet «Økta di pågår» og beskrivelsen «Forlat siden innen 10 sekunder, ellers avbrytes økta.». Under nedtellingen leses bare «10 sekunder igjen.», «5 sekunder igjen.» og «0 sekunder igjen.», ikke hvert tall. Lukkeknappen leses som «Lukk og avbryt økta». Når tallet når 0, avbrytes økta som i Story 2.2. I steg 4 står fokus på overskriften når vinduet vises. Tallet starter på 10 hvis vinduet kommer straks; da leses «10 sekunder igjen.» og, når tallet passerer 5, «5 sekunder igjen.». Har tallet allerede startet under 10, leses aldri «10 sekunder igjen.», og «5 sekunder igjen.» leses bare hvis tallet passerer 5 før du stopper. Etter «Stopp» forsvinner vinduet.
+- **Forventet resultat:** Skjermleseren leser vinduet som en dialog med navnet «Økta di pågår» og beskrivelsen «Forlat siden innen 10 sekunder, ellers avbrytes økta.». Under nedtellingen leses bare «10 sekunder igjen.», «5 sekunder igjen.» og «0 sekunder igjen.», ikke hvert tall. Lukkeknappen leses som «Lukk og avbryt økta». Når tallet når 0, avbrytes økta som i Story 2.2: vinduet blir til meldingen «Økta ble avbrutt», fokus flyttes til den overskriften, og skjermleseren sier «Økta ble avbrutt.». I steg 4 står fokus på overskriften når vinduet vises. Tallet starter på 10 hvis vinduet kommer straks; da leses «10 sekunder igjen.» og, når tallet passerer 5, «5 sekunder igjen.». Har tallet allerede startet under 10, leses aldri «10 sekunder igjen.», og «5 sekunder igjen.» leses bare hvis tallet passerer 5 før du stopper. Etter «Stopp» forsvinner vinduet.
 
 ## Story 2.4: Nedtellingsringen, bygningsbildet og smal visning
 
@@ -588,7 +588,7 @@ Her testes utseendet på varselvinduet: panelet som løfter seg inn, ringen rund
   1. Åpne DevTools på en vanlig side, gå til Rendering (Ctrl+Shift+P, skriv «Rendering») og sett «Emulate CSS media feature prefers-reduced-motion» til `reduce`.
   2. Start en økt og åpne `https://www.youtube.com/` i samme fane. Sett emuleringen i den fanens DevTools hvis den ikke følger med.
   3. Følg vinduet fra 10 til 0.
-- **Forventet resultat:** Panelet står rett på plass uten å gli opp. Ringen er helt full og står stille hele tiden. Tallet skifter fra 10 ned til 0 uten å blinke. Bare tallet endrer seg. Ved 0 avbrytes økta som vanlig.
+- **Forventet resultat:** Panelet står rett på plass uten å gli opp. Ringen er helt full og står stille hele tiden. Tallet skifter fra 10 ned til 0 uten å blinke. Bare tallet endrer seg. Ved 0 avbrytes økta som vanlig, og meldingen «Økta ble avbrutt» vises uten animasjon; knappene skifter farge straks ved hover.
 
 ### MT-2.4-06 — Bygningsbildet for stabburet
 
@@ -681,3 +681,92 @@ Merk, kjente begrensninger som er akseptert:
   3. Klikk «Fjern» ved youtube.com, og gå tilbake til youtube-fanen. Vent minst 10 sekunder.
   4. Legg youtube.com til igjen i «Blokkeringsliste», og gå tilbake til youtube-fanen.
 - **Forventet resultat:** Å gå til Focus App-fanen i steg 2 er i seg selv å forlate siden: `warning` blir `null`, og vinduet på youtube-fanen er borte. I steg 3 kommer ikke noe nytt vindu, og økta fortsetter. I steg 4 varsler youtube-fanen igjen med et nytt vindu som starter på 10. Regelen at fjerning alene ikke avbryter en pågående nedtelling, kan ikke nås gjennom brukergrensesnittet uten å forlate siden, og dekkes derfor av enhetstesten i `tests/reduce.test.js`.
+
+## Story 2.6: Avbryt og tilby en ny økt
+
+Her testes avbruddet og meldingen etterpå: at samme vindu endres på stedet til «Økta ble avbrutt», at tonen er nøytral, og at «Start ny økt», «Nei takk», lukkeknappen og Esc virker. Testsidene står i `test-setup/test-blocklist.md`. Tilstanden leses i service worker-konsollen (`chrome://extensions` → Focus App → «service worker») med `await chrome.storage.local.get(['phase', 'session'])` og `await chrome.storage.session.get('warning')`. Eksemplene under gjelder stabburet med 25 min økt; bruk bygningen og tallene Byen viser.
+
+### MT-2.6-01 — Å bli på siden i 10 sekunder endrer vinduet til «Økta ble avbrutt»
+
+- **Krav:** FR-11, FR-13, UX-DR13
+- **Steg:**
+  1. Merk deg bygningen og minuttene i Byen (for eksempel «15 av 60 min» på stabburet). Start en økt.
+  2. Åpne `https://www.youtube.com/` i en ny fane og bli der til tallet når 0.
+  3. Les vinduet. Gå deretter til Focus App-fanen uten å klikke i vinduet.
+- **Forventet resultat:** Innen ett sekund etter 0 endres det samme vinduet (det forsvinner ikke og blinker ikke) til «Økta ble avbrutt» med «Vil du starte en ny?» under. Bildet av bygningen står fortsatt til venstre. Under står «Stabburet står som før, med 15 av 60 min.», en gull knapp «Start ny økt» med «+25 min til stabburet» under, en stille knapp «Nei takk» og en X øverst til høyre. Det er ingen nedtelling, ingen ring, ingen korallrød farge og ingen tekst om å miste noe. Ingen lyd spilles. Byen viser Idle med de samme minuttene som i steg 1, og ingenting i Byen markerer avbruddet. `phase` er `idle`, `session` og `warning` er `null`.
+
+### MT-2.6-02 — «Avbryt økt» avbryter straks
+
+- **Krav:** FR-11, FR-13
+- **Steg:**
+  1. Merk deg minuttene i Byen. Start en økt.
+  2. Åpne `https://www.reddit.com/` og klikk «Avbryt økt» mens tallet viser omtrent 8.
+  3. Gå til Focus App-fanen.
+- **Forventet resultat:** Uten bekreftelse endres vinduet straks på stedet til «Økta ble avbrutt» med tekstene fra MT-2.6-01. Tallet teller ikke videre. Byen viser Idle med uendrede minutter, og ingen lyd spilles.
+
+### MT-2.6-03 — Lukkeknappen avbryter straks
+
+- **Krav:** FR-11, FR-13
+- **Steg:**
+  1. Start en økt og åpne `https://www.instagram.com/`.
+  2. Klikk X-en øverst til høyre mens tallet teller ned.
+  3. Hold musepekeren over X-en i det nye vinduet.
+- **Forventet resultat:** Vinduet endres straks til «Økta ble avbrutt» som i MT-2.6-02, og Byen viser Idle. X-en har nå verktøytipset «Lukk» (ikke «Lukk og avbryt økta»).
+
+### MT-2.6-04 — «Nei takk» lukker meldingen, og siden kan brukes
+
+- **Krav:** FR-11, UX-DR13
+- **Steg:**
+  1. Start en økt, åpne `https://www.youtube.com/` og klikk «Avbryt økt».
+  2. Klikk «Nei takk».
+  3. Rull på siden, klikk på en video og trykk `k`.
+- **Forventet resultat:** Meldingen forsvinner straks, og den mørke flaten er borte. Siden kan rulles og klikkes som vanlig, og tastene virker på siden igjen. Ingen ny økt startes, og Byen viser fortsatt Idle. Ingen melding vises på nytt når du laster siden på nytt.
+
+### MT-2.6-05 — Esc lukker meldingen
+
+- **Krav:** FR-11, UX-DR22
+- **Steg:**
+  1. Start en økt, åpne `https://www.tiktok.com/` og la tallet gå til 0.
+  2. Trykk Esc når «Økta ble avbrutt» vises.
+- **Forventet resultat:** Meldingen forsvinner straks, uten at noe sendes eller startes. Byen viser Idle. (Under nedtellingen gjør Esc fortsatt ingenting, se MT-2.3-04.)
+
+### MT-2.6-06 — «Start ny økt» på en blokkert side gir et nytt varsel med 10
+
+- **Krav:** FR-11, FR-9, NFR-4
+- **Steg:**
+  1. Start en økt, åpne `https://www.youtube.com/` og klikk «Avbryt økt».
+  2. Klikk «Start ny økt» i meldingen. Klikk gjerne flere ganger raskt.
+  3. Gå til Focus App-fanen og stopp økta.
+- **Forventet resultat:** Innen ett sekund etter klikket startes en ny økt, og meldingen erstattes av et nytt varselvindu «Økta di pågår» med tallet 10 (siden du fortsatt er på en blokkert side). Bare én ny økt startes selv om du klikker flere ganger. Byen viser en pågående økt med ny sluttid.
+
+### MT-2.6-07 — «Start ny økt» etter at en økt allerede er startet i Byen
+
+- **Krav:** FR-11
+- **Steg:**
+  1. Legg to Chrome-vinduer side om side: Focus App-fanen i det ene, `https://www.reddit.com/` i det andre.
+  2. Start en økt i Byen, klikk i reddit-vinduet og klikk «Avbryt økt». La meldingen «Økta ble avbrutt» stå.
+  3. Klikk «Start økt» i Byen-vinduet (ikke i reddit-vinduet).
+  4. Klikk «Start ny økt» i meldingen i reddit-vinduet.
+- **Forventet resultat:** Etter steg 3 står meldingen fortsatt i reddit-vinduet. Klikket i steg 4 gir også reddit-vinduet fokus, så rekkefølgen kan variere, og begge utfall er riktige:
+  - Klikket kommer først: startforespørselen avvises fordi en økt allerede pågår (`wrongPhase` i service worker-konsollen), og meldingen lukkes. Like etter kommer et nytt varselvindu «Økta di pågår» med 10 for økta fra steg 3.
+  - Fokusbyttet kommer først: det nye varselvinduet «Økta di pågår» med 10 erstatter meldingen før klikket lander. Da er meldingen erstattet, og klikket treffer ikke «Start ny økt».
+  I begge tilfeller startes ingen ekstra økt: Byen viser fortsatt økta fra steg 3 med samme sluttid. Stopp økta etterpå.
+
+### MT-2.6-08 — Skjermleser og tastatur i meldingen
+
+- **Krav:** UX-DR22, UX-DR24
+- **Steg:**
+  1. Slå på en skjermleser (NVDA på Windows eller VoiceOver på macOS).
+  2. Start en økt med tastaturet, åpne `https://www.youtube.com/` og la tallet gå til 0.
+  3. Trykk Tab fire ganger, og deretter Shift+Tab to ganger.
+  4. Trykk Enter mens fokus står på «Nei takk».
+  5. Start en ny økt, åpne `https://www.youtube.com/` igjen og trykk «Avbryt økt» med tastaturet mens tallet teller ned.
+- **Forventet resultat:** Når meldingen kommer, står fokus på overskriften «Økta ble avbrutt», og skjermleseren sier «Økta ble avbrutt.». Dialogen leses med navnet «Økta ble avbrutt» og beskrivelsen «Vil du starte en ny?». I steg 3 går fokus «Start ny økt» → «Nei takk» → lukkeknappen → «Start ny økt», og tilbake med Shift+Tab; fokus kommer aldri til siden bak. Alle tre knappene har synlig gull fokusring. Lukkeknappen leses som «Lukk», og «Start ny økt» leses med «+25 min til stabburet». Enter på overskriften gjør ingenting. I steg 4 lukkes meldingen. I steg 5 skjer det samme som i steg 2: fokus flyttes til overskriften «Økta ble avbrutt», og skjermleseren sier «Økta ble avbrutt.».
+
+### MT-2.6-09 — Meldingen i et smalt vindu
+
+- **Krav:** UX-DR13, UX-DR15
+- **Steg:**
+  1. Gjør Chrome-vinduet smalere enn 480 px (eller bruk enhetsvisning i utviklerverktøyene med bredde 375 px).
+  2. Start en økt, åpne `https://www.youtube.com/` og klikk «Avbryt økt».
+- **Forventet resultat:** «Økta ble avbrutt» vises med mindre innrykk og mindre bilde, som varselvinduet i smal visning. «Start ny økt» og «Nei takk» går over hele panelets bredde under hverandre, all tekst er lesbar og ingenting er kuttet av eller går utenfor panelet. X-en overlapper ikke overskriften.

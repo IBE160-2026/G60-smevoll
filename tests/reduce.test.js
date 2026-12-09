@@ -141,7 +141,7 @@ test('malformed and unknown events are rejected unknownEvent, never throwing', (
 
 test('intents whose story is not built are rejected unknownEvent in every phase', () => {
   assert.deepEqual([...NOT_BUILT], [
-    'abortSession', 'pickBuilding', 'updateSettings',
+    'pickBuilding', 'updateSettings',
     'setDemoMode', 'resetDemo',
   ]);
   for (const type of NOT_BUILT) {
@@ -151,8 +151,8 @@ test('intents whose story is not built are rejected unknownEvent in every phase'
 });
 
 test('unknownEvent beats wrongPhase and invalidPayload', () => {
-  // abortSession is accepted only in running per the lifecycle, but not built: unknownEvent.
-  assertRejected(stateIn('idle'), { type: 'abortSession', extra: 1 }, 'unknownEvent');
+  // pickBuilding is accepted only in idle per the lifecycle, but not built: unknownEvent.
+  assertRejected(stateIn('running'), { type: 'pickBuilding', extra: 1 }, 'unknownEvent');
   assertRejected(stateIn('running'), { type: 'bogus', extra: 1 }, 'unknownEvent');
 });
 
@@ -471,7 +471,15 @@ test('pageShown: the stored warning holds only tabId and deadline (no hostname o
   assert.deepEqual(Object.keys(out.state).sort(), Object.keys(stateIn('running')).sort());
 });
 
-// --- tick step 3: deadline abort (Story 2.2, FR-11) ----------------------------
+// --- tick step 3: deadline abort (Story 2.2, FR-11; showAborted from Story 2.6) ------
+
+// The effects of a warned abort on tab A for the default real-mode pick (1, Stabbur, 60 min).
+function abortedEffects(tabId, { buildingType = 1, minutes = 0, required = 60, lengthMin = 25 } = {}) {
+  return [
+    { type: 'hideAll', exceptTabId: tabId },
+    { type: 'overlay', tabId, command: { type: 'showAborted', buildingType, minutes, required, lengthMin } },
+  ];
+}
 
 test('tick before the deadline leaves the warning unchanged', () => {
   const s = warned(3, T0 + 10000);
@@ -480,7 +488,7 @@ test('tick before the deadline leaves the warning unchanged', () => {
   assert.deepEqual(out.effects, []);
 });
 
-test('tick at the deadline aborts: idle, session and warning null, [hideAll(A), hide(A)]', () => {
+test('tick at the deadline aborts: idle, session and warning null, [hideAll(A), overlay(A, showAborted)]', () => {
   const s = warned(3, T0 + 10000);
   s.progress.real.minutes = 35;
   s.progress.real.streakDates = ['2026-03-09'];
@@ -490,18 +498,25 @@ test('tick at the deadline aborts: idle, session and warning null, [hideAll(A), 
     assert.deepEqual(out.result, { ok: true });
     assert.deepEqual(out.state, { ...s, phase: 'idle', session: null, warning: null, lastSeen: now });
     assert.equal(out.state.progress.real.pickLocked, true);
-    assert.deepEqual(out.effects, [{ type: 'hideAll', exceptTabId: 3 }, { type: 'hide', tabId: 3 }]);
+    assert.deepEqual(out.state.progress, s.progress);
+    assert.deepEqual(out.effects, abortedEffects(3, { minutes: 35 }));
   }
 });
 
 test('deadline abort plays no sound even with sound on, in demo too', () => {
   const s = stateIn('running', { mode: 'demo' });
-  s.warning = { tabId: 5, deadline: T0 + 10000 };
+  s.settings.sound = true;
+  s.progress.demo.minutes = 4;
+  // The warning comes from a visited page; its hostname is never stored.
+  const warnedState = run(s, blocked(5, 'm.youtube.com', 'load'), T0).state;
+  assert.deepEqual(warnedState.warning, { tabId: 5, deadline: T0 + 10000 });
   // Demo session ends at T0 + 25 s, after the deadline.
-  const out = run(s, { type: 'tick' }, T0 + 10000);
+  const out = run(warnedState, { type: 'tick' }, T0 + 10000);
   assert.equal(out.state.phase, 'idle');
   assert.deepEqual(out.state.progress, s.progress);
-  assert.deepEqual(out.effects, [{ type: 'hideAll', exceptTabId: 5 }, { type: 'hide', tabId: 5 }]);
+  assert.deepEqual(out.effects, abortedEffects(5, { minutes: 4 }));
+  assert.ok(!out.effects.some((e) => e.type === 'playSound'));
+  assert.doesNotMatch(JSON.stringify(out.state), /m\.youtube\.com/);
 });
 
 test('completion wins when endsAt <= deadline: choice, minutes added, warning null, plain hideAll', () => {
@@ -536,7 +551,7 @@ test('countdownExpired at or after the deadline aborts like a tick', () => {
   assert.equal(out.state.phase, 'idle');
   assert.equal(out.state.session, null);
   assert.equal(out.state.warning, null);
-  assert.deepEqual(out.effects, [{ type: 'hideAll', exceptTabId: 3 }, { type: 'hide', tabId: 3 }]);
+  assert.deepEqual(out.effects, abortedEffects(3));
 });
 
 test('countdownExpired before the deadline changes nothing but lastSeen', () => {
@@ -568,6 +583,82 @@ test('stopSession during a warning: idle, warning null, [hideAll]', () => {
   assert.equal(out.state.session, null);
   assert.equal(out.state.warning, null);
   assert.deepEqual(out.effects, [{ type: 'hideAll' }]);
+});
+
+// --- abortSession and late ticks (Story 2.6, FR-11, FR-13) --------------------------
+
+test('abortSession during a warning: same as a deadline abort, progress untouched, no sound', () => {
+  for (const mode of ['real', 'demo']) {
+    const s = stateIn('running', { mode });
+    s.warning = { tabId: 3, deadline: T0 + 10000 };
+    s.settings.sound = true;
+    s.progress[mode].minutes = 15;
+    s.progress[mode].streakDates = ['2026-03-09'];
+    s.lastChoice = null;
+    const out = run(s, { type: 'abortSession' }, T0 + 4000);
+    assert.deepEqual(out.result, { ok: true });
+    assert.deepEqual(out.state, { ...s, phase: 'idle', session: null, warning: null });
+    assert.deepEqual(out.state.progress, s.progress);
+    assert.equal(out.state.progress[mode].pickLocked, true);
+    assert.deepEqual(out.effects, abortedEffects(3, { minutes: 15 }));
+  }
+});
+
+test('showAborted carries the current pick, its required minutes and settings.lengthMin', () => {
+  const s = warned(8, T0 + 10000);
+  s.progress.real.pick = 2;
+  s.progress.real.minutes = 85;
+  s.settings.lengthMin = 40;
+  const out = run(s, { type: 'abortSession' }, T0 + 1000);
+  assert.deepEqual(out.effects, abortedEffects(8, { buildingType: 2, minutes: 85, required: 120, lengthMin: 40 }));
+  const byTick = run(s, { type: 'tick' }, T0 + 10000);
+  assert.deepEqual(byTick.effects, out.effects);
+});
+
+test('abortSession without a warning while running: idle, session null, plain [hideAll]', () => {
+  const s = stateIn('running');
+  s.progress.real.minutes = 15;
+  const out = run(s, { type: 'abortSession' }, T0 + 1000);
+  assert.deepEqual(out.result, { ok: true });
+  assert.deepEqual(out.state, { ...s, phase: 'idle', session: null });
+  assert.deepEqual(out.effects, [{ type: 'hideAll' }]);
+});
+
+test('abortSession outside running: wrongPhase; an extra field while running: invalidPayload', () => {
+  for (const phase of ['idle', 'choice', 'break']) {
+    assertRejected(stateIn(phase), { type: 'abortSession' }, 'wrongPhase');
+    assertRejected(stateIn(phase), { type: 'abortSession', x: 1 }, 'wrongPhase');
+  }
+  assertRejected(warned(3), { type: 'abortSession', x: 1 }, 'invalidPayload', T0 + 1000);
+  assertRejected(stateIn('running'), { type: 'abortSession', tabId: 3 }, 'invalidPayload', T0 + 1000);
+});
+
+test('a late tick past both, session ended first (endsAt <= deadline): completion, no showAborted', () => {
+  const s = warned(3, T0 + 25 * MIN + 5000);
+  s.progress.real.minutes = 15;
+  const now = T0 + 25 * MIN + 5001;
+  const out = run(seenAt(s, now), { type: 'tick' }, now);
+  assert.equal(out.state.phase, 'choice');
+  assert.equal(out.state.progress.real.minutes, 40);
+  assert.ok(!out.effects.some((e) => e.type === 'overlay'));
+});
+
+test('a late tick past both, deadline first (deadline < endsAt): abort with showAborted, no minutes', () => {
+  const s = warned(3, T0 + 25 * MIN - 5000);
+  s.progress.real.minutes = 15;
+  const now = T0 + 25 * MIN + 1;
+  const out = run(seenAt(s, now), { type: 'tick' }, now);
+  assert.equal(out.state.phase, 'idle');
+  assert.equal(out.state.progress.real.minutes, 15);
+  assert.deepEqual(out.state.progress, s.progress);
+  assert.deepEqual(out.effects, abortedEffects(3, { minutes: 15 }));
+});
+
+test('after abortSession a tick is a no-op and a second abortSession is wrongPhase', () => {
+  const aborted = run(warned(3), { type: 'abortSession' }, T0 + 1000).state;
+  const tick = run(aborted, { type: 'tick' }, T0 + 10000);
+  assert.deepEqual(tick.effects, []);
+  assertRejected(aborted, { type: 'abortSession' }, 'wrongPhase', T0 + 2000);
 });
 
 test('startSession ends with checkActiveTab (finds a blocked tab already open)', () => {
@@ -1205,6 +1296,7 @@ test('Session Lifecycle: each built intent × each phase is accepted or wrongPha
     markSeen: PHASES,
     openApp: PHASES,
     countdownExpired: ['running'],
+    abortSession: ['running'],
   };
   for (const [type, accepted] of Object.entries(table)) {
     for (const phase of PHASES) {

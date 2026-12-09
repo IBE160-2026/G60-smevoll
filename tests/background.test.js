@@ -306,6 +306,7 @@ test('countdownExpired before the deadline is ok; after it the pre-tick aborts a
   assert.equal(stores.local.phase, 'running');
 
   stores.session.warning = { ...stores.session.warning, deadline: Date.now() - 1 };
+  const minutesBefore = stores.local.progress.real.minutes;
   calls.tabApi.length = 0;
   const late = await send({ type: 'countdownExpired' });
   assert.deepEqual(late.reply, { ok: false, reason: 'wrongPhase' });
@@ -313,10 +314,59 @@ test('countdownExpired before the deadline is ok; after it the pre-tick aborts a
   assert.equal(stores.local.session, null);
   assert.equal(stores.session.warning, null);
   assert.ok(!alarms.has('warning'));
-  // hideAll except tab 3 (no other tabs), then hide to tab 3.
+  // hideAll except tab 3 (no other tabs), then the overlay on tab 3 changes in place to the
+  // aborted prompt (Story 2.6): inject (guarded in the page), then showAborted with the name.
+  await waitFor(() => calls.tabApi.some(([name]) => name === 'tabs.sendMessage'));
+  const injected = calls.tabApi.filter(([name]) => name === 'scripting.executeScript');
+  assert.equal(injected.length, 1);
+  assert.deepEqual(injected[0][1].target, { tabId: 3, frameIds: [0] });
   assert.deepEqual(calls.tabApi.filter(([name]) => name === 'tabs.sendMessage'), [
-    ['tabs.sendMessage', 3, { type: 'hide' }],
+    ['tabs.sendMessage', 3, {
+      type: 'showAborted', buildingType: 1, buildingName: 'stabburet',
+      minutes: minutesBefore, required: 60, lengthMin: 25,
+    }],
   ]);
+});
+
+test('abortSession during a warning replies ok, goes idle and sends showAborted to the warned tab (Story 2.6)', async () => {
+  const s = initialState();
+  const now = Date.now();
+  s.phase = 'running';
+  s.session = { startedAt: now, lengthMin: 25, endsAt: now + 25 * 60000, resumed: false };
+  s.lastSeen = now;
+  s.progress.real.pickLocked = true;
+  s.progress.real.minutes = 15;
+  s.warning = { tabId: 3, deadline: now + 10000 };
+  const { warning, ...local } = s;
+  stores.local = structuredClone(local);
+  stores.session = { warning };
+  alarms.set('warning', { when: warning.deadline });
+  reset([{ ...YT_TAB }, { id: 4, windowId: 10, active: false, url: 'https://www.wikipedia.org/' }]);
+
+  const out = await send({ type: 'abortSession' });
+  assert.deepEqual(out.reply, { ok: true });
+  assert.equal(stores.local.phase, 'idle');
+  assert.equal(stores.local.session, null);
+  assert.equal(stores.local.progress.real.minutes, 15);
+  assert.equal(stores.local.progress.real.pickLocked, true);
+  assert.equal(stores.session.warning, null);
+  assert.ok(!alarms.has('warning'));
+  await waitFor(() => calls.tabApi.some(([name, id]) => name === 'tabs.sendMessage' && id === 3));
+  for (let i = 0; i < 20; i += 1) await settle();
+  const messages = calls.tabApi.filter(([name]) => name === 'tabs.sendMessage');
+  assert.deepEqual(messages.filter(([, id]) => id === 4), [['tabs.sendMessage', 4, { type: 'hide' }]]);
+  assert.deepEqual(messages.filter(([, id]) => id === 3), [
+    ['tabs.sendMessage', 3, {
+      type: 'showAborted', buildingType: 1, buildingName: 'stabburet', minutes: 15, required: 60, lengthMin: 25,
+    }],
+  ]);
+
+  // A second click after the abort is wrongPhase and sends nothing.
+  calls.tabApi.length = 0;
+  const again = await send({ type: 'abortSession' });
+  assert.deepEqual(again.reply, { ok: false, reason: 'wrongPhase' });
+  for (let i = 0; i < 20; i += 1) await settle();
+  assert.ok(!calls.tabApi.some(([name]) => name === 'tabs.sendMessage'));
 });
 
 test('closing the warned tab through the registered tabs.onRemoved keeps the session (Story 2.5)', async () => {

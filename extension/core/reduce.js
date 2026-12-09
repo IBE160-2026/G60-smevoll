@@ -21,7 +21,6 @@ export const REASONS = Object.freeze({
 
 // Intents whose story is not built yet: rejected with unknownEvent.
 export const NOT_BUILT = Object.freeze([
-  'abortSession',
   'pickBuilding',
   'updateSettings',
   'setDemoMode',
@@ -42,6 +41,7 @@ const WARNING_MS = 10000;
 const ACCEPTED_IN = Object.freeze({
   startSession: ['idle', 'choice', 'break'],
   stopSession: ['running'],
+  abortSession: ['running'],
   chooseBreak: ['choice'],
   markSeen: ['idle', 'running', 'choice', 'break'],
   openApp: ['idle', 'running', 'choice', 'break'],
@@ -54,6 +54,7 @@ const ACCEPTED_IN = Object.freeze({
 const PAYLOAD_FIELDS = Object.freeze({
   startSession: [],
   stopSession: [],
+  abortSession: [],
   chooseBreak: [],
   markSeen: ['finishedCount', 'minutes'],
   openApp: [],
@@ -121,6 +122,28 @@ function endBreak(state, now, effects) {
   if (state.settings.sound && now - breakEndsAt <= SOUND_LATE_LIMIT_MS) effects.push(playSound('end'));
 }
 
+// A warned abort (FR-11, FR-13): the deadline passed (tick step 3, countdownExpired) or Ida clicked
+// «Avbryt økt» / the close button during a warning (abortSession). No minutes, no streak date,
+// pickLocked stays, no sound. The warned tab A keeps its window, which changes in place to the
+// aborted prompt; every other tab is hidden. Mutates the cloned `state`.
+function abortWarned(state, effects) {
+  const { tabId } = state.warning;
+  const progress = state.progress[state.activeMode];
+  state.phase = 'idle';
+  state.session = null;
+  state.warning = null;
+  effects.push(
+    hideAll(tabId),
+    overlay(tabId, {
+      type: COMMANDS.showAborted,
+      buildingType: progress.pick,
+      minutes: progress.minutes,
+      required: requiredMinutes(progress.pick),
+      lengthMin: state.settings.lengthMin,
+    }),
+  );
+}
+
 // AD-4 tick steps: gap (step 1), last seen (step 2), warning abort (step 3), completion / break end (step 4).
 function runTickSteps(state, now, effects) {
   // Step 1, gap: a running session pauses while no tick ran; breaks are never shifted.
@@ -134,8 +157,8 @@ function runTickSteps(state, now, effects) {
   }
   // Step 2, last seen: in every phase.
   state.lastSeen = now;
-  // Step 3, warning abort: the deadline passed before the session's end. No minutes, no streak date,
-  // pickLocked stays, no sound. When endsAt <= deadline, step 4 completes the session instead.
+  // Step 3, warning abort: the deadline passed before the session's end (abortWarned).
+  // When endsAt <= deadline, step 4 completes the session instead.
   if (
     state.phase === 'running' &&
     state.session &&
@@ -143,11 +166,7 @@ function runTickSteps(state, now, effects) {
     now >= state.warning.deadline &&
     state.session.endsAt > state.warning.deadline
   ) {
-    const { tabId } = state.warning;
-    state.phase = 'idle';
-    state.session = null;
-    state.warning = null;
-    effects.push(hideAll(tabId), hide(tabId));
+    abortWarned(state, effects);
     return;
   }
   // Step 4, completion / break end.
@@ -220,6 +239,16 @@ function reduceIntent(input, event, now) {
     state.session = null;
     state.warning = null;
     effects.push(hideAll());
+  } else if (type === 'abortSession') {
+    // «Avbryt økt» / the close button: with a warning the same as a deadline abort; without one
+    // (a late click after leaving) a plain abort with hideAll and no prompt.
+    if (state.warning !== null) {
+      abortWarned(state, effects);
+    } else {
+      state.phase = 'idle';
+      state.session = null;
+      effects.push(hideAll());
+    }
   } else if (type === 'chooseBreak') {
     state.phase = 'break';
     state.breakEndsAt = now + state.settings.breakMin * unit(state);

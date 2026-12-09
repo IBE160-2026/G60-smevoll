@@ -1,4 +1,4 @@
-// Stories 2.2–2.4: the overlay (overlay/overlay.js) and its warning window,
+// Stories 2.2–2.6: the overlay (overlay/overlay.js) and its warning window,
 // run against a tiny fake DOM, chrome and clock.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -34,6 +34,13 @@ function element(tag, state) {
         el.children.push(node);
       }
     },
+    insertBefore: (node, ref) => {
+      if (node.parent) node.remove();
+      node.parent = el;
+      const at = el.children.indexOf(ref);
+      el.children.splice(at < 0 ? el.children.length : at, 0, node);
+      return node;
+    },
     remove: () => {
       if (el.parent) el.parent.children = el.parent.children.filter((c) => c !== el);
       el.parent = null;
@@ -60,7 +67,9 @@ function element(tag, state) {
 }
 
 // Loads overlay.js into a fresh fake page. Returns helpers to drive it.
-function load({ runtimeId = 'abc', global = {} } = {}) {
+// `reply(message)` is what chrome.runtime.sendMessage returns (default: a rejected promise,
+// as when nobody answers); page.reply can be swapped later.
+function load({ runtimeId = 'abc', global = {}, reply = () => Promise.reject(new Error('no receiver')) } = {}) {
   const state = { focusCalls: 0 };
   const documentElement = element('html', state);
   const document = {
@@ -83,7 +92,7 @@ function load({ runtimeId = 'abc', global = {} } = {}) {
     runtime: {
       id: runtimeId,
       onMessage: { addListener: (fn) => listeners.push(fn) },
-      sendMessage: (message) => { sent.push(message); return Promise.reject(new Error('no receiver')); },
+      sendMessage: (message) => { sent.push(message); return page.reply(message); },
     },
   };
   const FakeDate = { now: () => now };
@@ -104,6 +113,7 @@ function load({ runtimeId = 'abc', global = {} } = {}) {
   };
 
   const page = {
+    reply,
     chrome, sent, listeners, intervals, global, documentElement, run, keyListeners, state,
     get now() { return now; },
     message: (message) => listeners.forEach((fn) => fn(message, {}, () => {})),
@@ -161,7 +171,11 @@ test('overlay.js imports nothing, inlines the shared message strings and never r
   assert.match(SOURCE, new RegExp(`'${COMMANDS.hide}'`));
   assert.match(SOURCE, new RegExp(`'${INTENTS.countdownExpired}'`));
   assert.match(SOURCE, new RegExp(`'${INTENTS.abortSession}'`));
+  assert.match(SOURCE, new RegExp(`const SHOW_ABORTED = '${COMMANDS.showAborted}';`));
+  assert.match(SOURCE, new RegExp(`const START_SESSION = '${INTENTS.startSession}';`));
   assert.equal(COMMANDS.showWarning, 'showWarning');
+  assert.equal(COMMANDS.showAborted, 'showAborted');
+  assert.equal(INTENTS.startSession, 'startSession');
   assert.equal(COMMANDS.hide, 'hide');
   assert.equal(INTENTS.countdownExpired, 'countdownExpired');
   assert.equal(INTENTS.abortSession, 'abortSession');
@@ -511,16 +525,16 @@ test('one capture-phase keydown listener while shown; hide removes host, interva
 test('hide removes the window; other types are ignored; shown again after a hide', () => {
   const page = load();
   page.message({ type: 'showReminder', gainMin: 25 });
-  page.message({ type: 'showAborted' });
   page.message({ type: 'somethingElse' });
   page.message(null);
   assert.equal(page.host(), null);
   assert.equal(page.keyListeners.length, 0);
   showFull(page);
   assert.ok(page.host());
-  page.message({ type: 'showAborted' });
   page.message({ type: 'showReminder' });
+  page.message({ type: 'somethingElse' });
   assert.ok(page.host());
+  assert.equal(page.heading().textContent, HEADING);
   assert.equal(page.keyListeners.length, 1);
   page.message({ type: 'hide' });
   assert.equal(page.host(), null);
@@ -900,4 +914,345 @@ test('Stabbur scaffolding: posts at the island footprint, top just above the bui
     postXs.forEach((x, i) => assert.ok(Math.abs(x - expected[i]) < 0.05, `post ${i}`));
     lines.slice(0, 3).forEach((l) => assert.equal(l.attributes.x1, l.attributes.x2));
   }
+});
+
+// ---------- Story 2.6: the aborted prompt ----------
+
+const ABORTED_HEADING = 'Økta ble avbrutt';
+const ABORTED_LINE = 'Vil du starte en ny?';
+const ABORTED_NOTE = 'Naustet står som før, med 85 av 120 min.';
+const START = 'Start ny økt';
+const START_SUB = '+25 min til naustet';
+const ABORTED_TEXTS = [ABORTED_HEADING, ABORTED_LINE, ABORTED_NOTE, START, START_SUB, 'Nei takk'];
+
+function showAbortedFull(page, extra = {}) {
+  page.message({ type: 'showAborted', buildingType: 2, buildingName: 'naustet', minutes: 85, required: 120,
+    lengthMin: 25, ...extra });
+}
+
+const startButton = (page) => page.find((el) => el.tagName === 'BUTTON' && hasClass(el, 'btn-primary'));
+const noButton = (page) => page.find((el) => el.tagName === 'BUTTON' && el.textContent === 'Nei takk');
+const lukkButton = (page) => page.find((el) => el.tagName === 'BUTTON' && el.attributes['aria-label'] === 'Lukk');
+// Lets pending promise callbacks run.
+const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+test('showAborted with no window open builds a fresh prompt with the exact texts', () => {
+  const page = load();
+  showAbortedFull(page);
+  const host = page.host();
+  assert.ok(host);
+  assert.equal(host.shadowMode, 'closed');
+  assert.equal(page.documentElement.children.length, 1);
+  assert.deepEqual(page.texts(), ABORTED_TEXTS);
+  const dialog = page.find((el) => el.attributes.role === 'alertdialog');
+  assert.equal(dialog.attributes['aria-modal'], 'true');
+  assert.equal(dialog.attributes['aria-labelledby'], page.heading().attributes.id);
+  assert.equal(page.find((el) => el.attributes.id === dialog.attributes['aria-describedby']).textContent, ABORTED_LINE);
+  assert.ok(page.vignette());
+  assert.equal(page.byClass('figure'), null);
+  assert.equal(page.drain(), null);
+  assert.equal(page.byClass('dial'), null);
+  assert.equal(page.abortButton(), null);
+  assert.equal(page.buttons().length, 3);
+  assert.equal(page.keyListeners.length, 1);
+  assert.equal(page.active(), page.heading());
+  assert.equal(page.heading().attributes.tabindex, '-1');
+  assert.equal(page.all().filter((el) => el.attributes['aria-live'] === 'assertive').length, 1);
+  assert.ok(page.all().every((el) => !String(el.textContent).includes('undefined')));
+  assert.ok(page.texts().every((t) => !/mist|tap|tapt/i.test(t)));
+});
+
+test('the aborted close button is named «Lukk», the primary holds the gain line, DOM order like the mock', () => {
+  const page = load();
+  showAbortedFull(page);
+  const close = lukkButton(page);
+  assert.ok(close);
+  assert.equal(close.attributes.title, 'Lukk');
+  assert.equal(close.attributes.type, 'button');
+  assert.equal(close.children[0].tagName, 'SVG');
+  assert.equal(page.closeButton(), null);
+  const start = startButton(page);
+  assert.deepEqual(start.children.map((c) => [c.className, c.textContent]), [['label', START], ['sub', START_SUB]]);
+  assert.equal(start.attributes.type, 'button');
+  assert.equal(noButton(page).attributes.type, 'button');
+  assert.ok(hasClass(noButton(page), 'btn-secondary'));
+  const dialog = page.find((el) => el.attributes.role === 'alertdialog');
+  assert.equal(dialog.children[0], close);
+  assert.equal(dialog.children.at(-1), page.live());
+  const actions = page.byClass('actions');
+  assert.deepEqual(actions.children, [start, noButton(page)]);
+});
+
+test('showAborted over the warning changes it in place: same host, interval stopped, live region reused', () => {
+  const page = load();
+  showFull(page);
+  page.run250(5000);
+  const host = page.host();
+  const scrim = page.byClass('scrim');
+  const dialog = page.find((el) => el.attributes.role === 'alertdialog');
+  const live = page.live();
+  assert.equal(live.textContent, '5 sekunder igjen.');
+  page.abortButton().click();
+  assert.deepEqual(page.sent, [{ type: 'abortSession' }]);
+  showAbortedFull(page);
+  assert.equal(page.host(), host);
+  assert.equal(page.byClass('scrim'), scrim);
+  assert.equal(page.find((el) => el.attributes.role === 'alertdialog'), dialog);
+  assert.equal(page.live(), live);
+  assert.equal(page.documentElement.children.length, 1);
+  assert.equal(page.keyListeners.length, 1);
+  assert.deepEqual(page.texts(), ABORTED_TEXTS);
+  assert.equal(page.byClass('figure'), null);
+  assert.equal(page.drain(), null);
+  assert.equal(page.active(), page.heading());
+  assert.equal(live.textContent, '');
+  // One interval for the announcement, gone after the first tick.
+  assert.equal(page.intervals.size, 1);
+  page.advance(250);
+  assert.equal(live.textContent, 'Økta ble avbrutt.');
+  assert.equal(page.intervals.size, 0);
+  page.run250(20000);
+  // No countdownExpired from the stopped countdown.
+  assert.deepEqual(page.sent, [{ type: 'abortSession' }]);
+  assert.equal(live.textContent, 'Økta ble avbrutt.');
+});
+
+test('a fresh prompt announces «Økta ble avbrutt.» on the first tick only', () => {
+  const page = load();
+  showAbortedFull(page);
+  assert.equal(page.live().textContent, '');
+  page.advance(250);
+  assert.equal(page.live().textContent, 'Økta ble avbrutt.');
+  assert.equal(page.intervals.size, 0);
+});
+
+test('the aborted prompt ignores hide; it stays until dismissed', () => {
+  const page = load();
+  showAbortedFull(page);
+  const host = page.host();
+  page.message({ type: 'hide' });
+  page.message({ type: 'hide', tabId: 3 });
+  assert.equal(page.host(), host);
+  assert.equal(page.keyListeners.length, 1);
+  assert.deepEqual(page.texts(), ABORTED_TEXTS);
+});
+
+test('a showWarning replaces the aborted prompt; a new showAborted replaces it too', () => {
+  const page = load();
+  const deadline = page.now + 10000;
+  showFull(page, deadline);
+  showAbortedFull(page);
+  // The same deadline is a no-op only in warning mode: here it is a new warning.
+  showFull(page, deadline);
+  assert.equal(page.heading().textContent, HEADING);
+  assert.equal(page.figure(), '10');
+  assert.equal(page.documentElement.children.length, 1);
+  assert.equal(page.keyListeners.length, 1);
+  assert.equal(page.intervals.size, 1);
+  page.message({ type: 'hide' });
+  assert.equal(page.host(), null);
+
+  const again = load();
+  showAbortedFull(again);
+  const host = again.host();
+  showAbortedFull(again, { buildingType: 1, buildingName: 'stabburet', minutes: 15, required: 60, lengthMin: 30 });
+  assert.equal(again.host(), host);
+  assert.deepEqual(again.texts(), [ABORTED_HEADING, ABORTED_LINE, 'Stabburet står som før, med 15 av 60 min.',
+    START, '+30 min til stabburet', 'Nei takk']);
+  assert.equal(again.buttons().length, 3);
+  assert.equal(again.allByClass('vignette').length, 1);
+  assert.equal(again.intervals.size, 1);
+});
+
+test('«Nei takk», the close button and Esc remove the prompt locally and send nothing', () => {
+  for (const how of ['no', 'close', 'esc']) {
+    const page = load();
+    showFull(page);
+    showAbortedFull(page);
+    if (how === 'no') noButton(page).click();
+    else if (how === 'close') lukkButton(page).click();
+    else {
+      const event = page.key('Escape');
+      assert.equal(event.defaultPrevented, true);
+    }
+    assert.equal(page.host(), null, how);
+    assert.equal(page.documentElement.children.length, 0);
+    assert.equal(page.intervals.size, 0);
+    assert.equal(page.keyListeners.length, 0);
+    assert.deepEqual(page.sent, [], how);
+    // Page keys are free again.
+    const event = page.key('Escape');
+    assert.equal(event.defaultPrevented, false);
+    assert.equal(event.stopped, false);
+  }
+});
+
+test('aborted keys: Tab cycles «Start ny økt» → «Nei takk» → close; Enter/Space act only on a button', () => {
+  const page = load();
+  showAbortedFull(page);
+  const order = [];
+  for (let i = 0; i < 4; i += 1) {
+    const event = page.key('Tab');
+    assert.equal(event.defaultPrevented, true);
+    assert.equal(event.stopped, true);
+    order.push(page.active());
+  }
+  assert.deepEqual(order, [startButton(page), noButton(page), lukkButton(page), startButton(page)]);
+  page.key('Tab', { shiftKey: true });
+  assert.equal(page.active(), lukkButton(page));
+  page.key('Tab', { shiftKey: true });
+  assert.equal(page.active(), noButton(page));
+
+  const back = load();
+  showAbortedFull(back);
+  back.key('Tab', { shiftKey: true });
+  assert.equal(back.active(), lukkButton(back));
+
+  const keys = load();
+  showAbortedFull(keys);
+  for (const key of ['Enter', ' ']) {
+    const event = keys.key(key);
+    assert.equal(event.defaultPrevented, true);
+    assert.equal(event.stopped, true);
+  }
+  noButton(keys).focus();
+  for (const key of ['Enter', ' ']) {
+    const event = keys.key(key);
+    assert.equal(event.defaultPrevented, false);
+    assert.equal(event.stopped, true);
+  }
+  assert.ok(keys.host());
+  assert.deepEqual(keys.sent, []);
+});
+
+test('«Start ny økt» sends startSession once while waiting; on { ok: true } the prompt stays', async () => {
+  const page = load({ reply: () => Promise.resolve({ ok: true }) });
+  showAbortedFull(page);
+  const host = page.host();
+  startButton(page).click();
+  startButton(page).click();
+  assert.deepEqual(page.sent, [{ type: 'startSession' }]);
+  await settle();
+  assert.equal(page.host(), host);
+  // The reducer's recheck then sends showWarning, which replaces the prompt.
+  showFull(page);
+  assert.equal(page.heading().textContent, HEADING);
+  assert.equal(page.figure(), '10');
+});
+
+test('«Start ny økt» not ok: rejected, undefined, a rejected or throwing send, or no runtime.id remove the prompt', async () => {
+  const replies = [
+    () => Promise.resolve({ ok: false, reason: 'wrongPhase' }),
+    () => Promise.resolve(undefined),
+    () => undefined,
+    () => Promise.reject(new Error('no receiver')),
+    () => { throw new Error('Extension context invalidated'); },
+  ];
+  for (const [i, reply] of replies.entries()) {
+    const page = load({ reply });
+    showAbortedFull(page);
+    assert.doesNotThrow(() => startButton(page).click());
+    await settle();
+    assert.equal(page.host(), null, `reply ${i}`);
+    assert.equal(page.keyListeners.length, 0);
+    assert.deepEqual(page.sent, [{ type: 'startSession' }]);
+  }
+  const gone = load({ runtimeId: null });
+  showAbortedFull(gone);
+  startButton(gone).click();
+  await settle();
+  assert.equal(gone.host(), null);
+  assert.deepEqual(gone.sent, []);
+});
+
+test('after an { ok: true } reply with no showWarning following, a second click sends startSession again', async () => {
+  const page = load({ reply: () => Promise.resolve({ ok: true }) });
+  showAbortedFull(page);
+  startButton(page).click();
+  await settle();
+  startButton(page).click();
+  await settle();
+  assert.deepEqual(page.sent, [{ type: 'startSession' }, { type: 'startSession' }]);
+  assert.ok(page.host());
+});
+
+test('a late rejection does not remove a newer window', async () => {
+  let answer;
+  const page = load({ reply: () => new Promise((resolve) => { answer = resolve; }) });
+  showAbortedFull(page);
+  startButton(page).click();
+  showFull(page);
+  answer({ ok: false, reason: 'wrongPhase' });
+  await settle();
+  assert.ok(page.host());
+  assert.equal(page.heading().textContent, HEADING);
+
+  const prompt = load({ reply: () => new Promise((resolve) => { answer = resolve; }) });
+  showAbortedFull(prompt);
+  startButton(prompt).click();
+  showAbortedFull(prompt);
+  answer(undefined);
+  await settle();
+  assert.ok(prompt.host());
+  assert.equal(prompt.heading().textContent, ABORTED_HEADING);
+});
+
+test('missing data omits the note and the gain line, never shows undefined', () => {
+  const cases = [
+    { type: 'showAborted' },
+    { type: 'showAborted', buildingName: '', minutes: 85, required: 120, lengthMin: 25 },
+    { type: 'showAborted', buildingName: 'naustet', minutes: 'x', required: 120, lengthMin: 'y' },
+  ];
+  for (const message of cases) {
+    const page = load();
+    page.message(message);
+    assert.deepEqual(page.texts(), [ABORTED_HEADING, ABORTED_LINE, START, 'Nei takk'], JSON.stringify(message));
+    assert.equal(page.vignette(), null);
+    assert.equal(page.buttons().length, 3);
+    assert.ok(page.all().every((el) => !String(el.textContent).includes('undefined')));
+  }
+  const noNote = load();
+  noNote.message({ type: 'showAborted', buildingName: 'naustet', lengthMin: 25 });
+  assert.deepEqual(noNote.texts(), [ABORTED_HEADING, ABORTED_LINE, START, START_SUB, 'Nei takk']);
+  const noSub = load();
+  noSub.message({ type: 'showAborted', buildingType: 2, buildingName: 'naustet', minutes: 85, required: 120 });
+  assert.deepEqual(noSub.texts(), [ABORTED_HEADING, ABORTED_LINE, ABORTED_NOTE, START, 'Nei takk']);
+  assert.ok(noSub.vignette());
+});
+
+test('the overlay sends only abortSession, countdownExpired and startSession', () => {
+  // Calls of send()/request(), not their definitions (function send(type) / function request(type)).
+  const sentTypes = [...SOURCE.matchAll(/(?<!function )\b(?:send|request)\((\w+)\)/g)].map((m) => m[1]);
+  assert.deepEqual([...new Set(sentTypes)].sort(), ['ABORT_SESSION', 'COUNTDOWN_EXPIRED', 'START_SESSION']);
+  // chrome.runtime.sendMessage is called only inside send() and request().
+  assert.equal(SOURCE.match(/chrome\.runtime\.sendMessage\(/g).length, 2);
+  for (const name of ['send', 'request']) {
+    const at = SOURCE.indexOf(`function ${name}(type)`);
+    const end = SOURCE.slice(at).search(/\r?\n  \}\r?\n/);
+    const body = SOURCE.slice(at, at + end);
+    assert.match(body, /chrome\.runtime\.sendMessage\(\{ type \}\)/, name);
+  }
+});
+
+test('stylesheet: aborted note, actions and buttons per the mock; no red in the aborted rules', () => {
+  const page = load();
+  showAbortedFull(page);
+  const style = page.style();
+  assert.match(rule(style, '.note'), /font-size: 14px; color: #b4c8d6/);
+  assert.match(rule(style, '.actions'), /display: flex; flex-direction: column; gap: 10px/);
+  const btn = rule(style, '.btn');
+  assert.match(btn, /padding: 14px 18px/);
+  assert.match(btn, /border-radius: 10px; font: 600 16px\/1\.2 /);
+  const primary = rule(style, '.btn-primary');
+  assert.match(primary, /background: #e3b04b; color: #16324a; font-size: 17px; padding: 16px 18px/);
+  assert.match(rule(style, '.btn-primary:hover'), /background: #ecc068/);
+  assert.match(rule(style, '.btn-primary .sub'), /font-size: 13px; font-weight: 500/);
+  assert.match(rule(style, '.btn-secondary'), /background: transparent; color: #eef3f6; border-color: #2c5470/);
+  assert.match(rule(style, '.btn-secondary:hover'), /border-color: #b4c8d6; background: #183650/);
+  assert.match(rule(style, '.btn:focus-visible'), /outline: 2px solid #e3b04b; outline-offset: 3px/);
+  const aborted = ['.note', '.actions', '.btn', '.btn:active', '.btn-primary', '.btn-primary:hover',
+    '.btn .label, .btn .sub', '.btn-primary .sub', '.btn-secondary', '.btn-secondary:hover', '.btn:focus-visible']
+    .map((sel) => rule(style, sel)).join('\n');
+  assert.doesNotMatch(aborted, /#f0a090|#b23a2c|#8e2d22|red/i);
+  assert.match(mediaBlock(style, '(prefers-reduced-motion: reduce)'), /\.btn \{ transition: none; \}/);
 });

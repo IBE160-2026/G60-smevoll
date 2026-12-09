@@ -1,4 +1,4 @@
-// Overlay (Stories 2.2–2.4), injected on demand into a tab's top frame by the shell.
+// Overlay (Stories 2.2–2.6), injected on demand into a tab's top frame by the shell.
 // Imports nothing: the message type strings are inlined below and tests/overlay.test.js checks
 // them against shared/messages.js. Renders only its command payload, never reads storage.
 // Story 2.3: the warning window — a modal alertdialog over a scrim with the countdown,
@@ -6,6 +6,9 @@
 // Story 2.4: the HUD-lift panel that rises on arrival, the Soft Coral countdown ring draining
 // clockwise around the pulsing figure, the vignette of the building under construction, the
 // narrow layout (< 480px) and the reduced-motion rules, all in the shadow-root stylesheet.
+// Story 2.6: the aborted prompt. showAborted changes an open window in place (same host, scrim,
+// dialog and live region) or builds a fresh one; «Start ny økt» sends startSession, «Nei takk»,
+// the close button and Esc close it locally. The prompt ignores hide until dismissed.
 
 (() => {
   // A second injection into the same page returns at once, so there is one onMessage listener.
@@ -14,9 +17,11 @@
   globalThis[GUARD] = true;
 
   const SHOW_WARNING = 'showWarning';
+  const SHOW_ABORTED = 'showAborted';
   const HIDE = 'hide';
   const COUNTDOWN_EXPIRED = 'countdownExpired';
   const ABORT_SESSION = 'abortSession';
+  const START_SESSION = 'startSession';
 
   const WARNING_SECONDS = 10;
   const UPDATE_MS = 250;
@@ -64,6 +69,20 @@
     `  background: transparent; color: #b4c8d6; font: 600 15px/1.2 ${FONT}; text-align: left; cursor: pointer; }`,
     '.abort:hover { color: #eef3f6; border-color: #b4c8d6; }',
     '.close:focus-visible, .abort:focus-visible { outline: 2px solid #e3b04b; outline-offset: 3px; }',
+    // Aborted prompt (mock varselvindu.html ?state=aborted): note, gold primary and quiet secondary.
+    '.note { margin: 0; font-size: 14px; color: #b4c8d6; }',
+    '.actions { display: flex; flex-direction: column; gap: 10px; }',
+    '.btn { box-sizing: border-box; width: 100%; margin: 0; padding: 14px 18px; border: 1px solid transparent;',
+    `  border-radius: 10px; font: 600 16px/1.2 ${FONT}; text-align: center; cursor: pointer;`,
+    '  transition: background .2s, border-color .2s, transform .1s; }',
+    '.btn:active { transform: translateY(1px); }',
+    '.btn-primary { background: #e3b04b; color: #16324a; font-size: 17px; padding: 16px 18px; }',
+    '.btn-primary:hover { background: #ecc068; }',
+    '.btn .label, .btn .sub { display: block; }',
+    '.btn-primary .sub { font-size: 13px; font-weight: 500; margin-top: 3px; opacity: .85; }',
+    '.btn-secondary { background: transparent; color: #eef3f6; border-color: #2c5470; }',
+    '.btn-secondary:hover { border-color: #b4c8d6; background: #183650; }',
+    '.btn:focus-visible { outline: 2px solid #e3b04b; outline-offset: 3px; }',
     '.sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;',
     '  clip: rect(0 0 0 0); white-space: nowrap; border: 0; }',
     '@media (max-width: 479.98px) {',
@@ -78,6 +97,7 @@
     '@media (prefers-reduced-motion: reduce) {',
     '  .dialog, .figure.pulse-a, .figure.pulse-b { animation: none; }',
     '  .drain { stroke-dashoffset: 0 !important; transition: none; }',
+    '  .btn { transition: none; }',
     '}',
   ].join('\n');
 
@@ -373,8 +393,11 @@
   // ---------- Window ----------
 
   let host = null;
-  let ui = null; // { root, heading, figure, drain, live, abort, close }
+  let frame = null; // { root, dialog, live }: kept when the window changes mode in place
+  let ui = null; // the current mode's parts: { heading, close, cycle, figure?, drain? }
+  let mode = null; // 'warning' | 'aborted' | null
   let timer = null;
+  let renderSeq = 0; // bumped on every render and removal; a late reply checks it
   let shownDeadline = null;
   let expiredDeadline = null;
   let shownFigure = null;
@@ -397,10 +420,33 @@
     }
   }
 
+  // Sends one intent and resolves to the reply, or undefined if the context is gone, the send
+  // throws or rejects, or nobody answers. Never rejects.
+  function request(type) {
+    try {
+      if (!chrome.runtime?.id) return Promise.resolve(undefined);
+      return Promise.resolve(chrome.runtime.sendMessage({ type })).catch(() => undefined);
+    } catch {
+      return Promise.resolve(undefined);
+    }
+  }
+
+  function stopTimer() {
+    if (timer !== null) clearInterval(timer);
+    timer = null;
+  }
+
+  function resetCountdown() {
+    shownDeadline = null;
+    shownFigure = null;
+    pulseB = false;
+    announced = new Set();
+  }
+
   // The live region is mounted empty and only filled from interval ticks, so a screen reader
   // has seen it before its first announcement.
   function update(announce = false) {
-    if (shownDeadline === null || ui === null) return;
+    if (mode !== 'warning' || shownDeadline === null || ui === null) return;
     const left = secondsLeft(shownDeadline);
     if (left !== shownFigure) {
       shownFigure = left;
@@ -412,7 +458,7 @@
     }
     if (announce && ANNOUNCED_SECONDS.includes(left) && !announced.has(left)) {
       announced.add(left);
-      ui.live.textContent = `${left} sekunder igjen.`;
+      frame.live.textContent = `${left} sekunder igjen.`;
     }
     if (left === 0 && expiredDeadline !== shownDeadline) {
       expiredDeadline = shownDeadline;
@@ -421,36 +467,43 @@
   }
 
   // Capture phase on the window: sees every key before the page and keeps it from the page while shown.
+  // Tab cycles the mode's buttons; Enter/Space act only on a focused button. Esc is ignored in the
+  // warning and closes the aborted prompt locally.
   function onKey(event) {
     if (ui === null) return;
-    const active = ui.root.activeElement;
-    const onButton = active === ui.abort || active === ui.close;
+    const active = frame.root.activeElement;
+    const { cycle } = ui;
+    const at = cycle.indexOf(active);
     if (event.key === 'Escape') {
       event.preventDefault();
-    } else if (event.key === 'Tab') {
+      event.stopImmediatePropagation();
+      if (mode === 'aborted') remove();
+      return;
+    }
+    if (event.key === 'Tab') {
       event.preventDefault();
       let next;
-      if (active === ui.abort) next = ui.close;
-      else if (active === ui.close) next = ui.abort;
-      else next = event.shiftKey ? ui.close : ui.abort;
+      if (at >= 0) next = cycle[(at + (event.shiftKey ? cycle.length - 1 : 1)) % cycle.length];
+      else next = event.shiftKey ? cycle[cycle.length - 1] : cycle[0];
       next.focus();
-    } else if ((event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar') && !onButton) {
+    } else if ((event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar') && at < 0) {
       event.preventDefault();
     }
     event.stopImmediatePropagation();
   }
 
   function remove() {
-    if (timer !== null) clearInterval(timer);
-    timer = null;
-    if (ui !== null) globalThis.removeEventListener('keydown', onKey, true);
-    if (host !== null) host.remove();
+    stopTimer();
+    if (host !== null) {
+      globalThis.removeEventListener('keydown', onKey, true);
+      host.remove();
+    }
     host = null;
+    frame = null;
     ui = null;
-    shownDeadline = null;
-    shownFigure = null;
-    pulseB = false;
-    announced = new Set();
+    mode = null;
+    renderSeq += 1;
+    resetCountdown();
   }
 
   function el(tag, className, text) {
@@ -477,12 +530,34 @@
     return svg;
   }
 
-  function showWarning(message) {
-    const { deadline, hostname, gainMin, buildingName, buildingType, minutes, required } = message;
-    if (!Number.isFinite(deadline)) return;
-    if (host !== null && deadline === shownDeadline) return;
-    remove();
+  function closeButton(label) {
+    const close = el('button', 'close');
+    close.setAttribute('type', 'button');
+    close.setAttribute('aria-label', label);
+    close.setAttribute('title', label);
+    close.append(closeIcon());
+    return close;
+  }
 
+  // The vignette (when its data is valid) beside the heading and its line.
+  function headBlock(title, lineText, { buildingType, minutes, required }) {
+    const withVignette = hasVignette({ buildingType, minutes, required });
+    const head = el('div', withVignette ? 'head has-vignette' : 'head');
+    const titles = el('div', 'titles');
+    const heading = el('h2', 'heading', title);
+    heading.setAttribute('id', 'fa-title');
+    heading.setAttribute('tabindex', '-1');
+    const line = el('p', 'line', lineText);
+    line.setAttribute('id', 'fa-line');
+    titles.append(heading, line);
+    if (withVignette) head.append(vignette(buildingType, minutes, required));
+    head.append(titles);
+    return { head, heading };
+  }
+
+  // The frame shared by every mode: host, closed shadow root, scrim, dialog and live region.
+  // Not yet in the page: mount() attaches it once the mode's contents are in.
+  function buildFrame() {
     host = document.createElement('div');
     // The page's own rules on div must not restyle or hide the host.
     host.setAttribute('style', 'all: initial !important;');
@@ -496,23 +571,43 @@
     dialog.setAttribute('aria-labelledby', 'fa-title');
     dialog.setAttribute('aria-describedby', 'fa-line');
 
-    const close = el('button', 'close');
-    close.setAttribute('type', 'button');
-    close.setAttribute('aria-label', 'Lukk og avbryt økta');
-    close.setAttribute('title', 'Lukk og avbryt økta');
-    close.append(closeIcon());
+    const live = el('p', 'sr');
+    live.setAttribute('aria-live', 'assertive');
 
-    const withVignette = hasVignette({ buildingType, minutes, required });
-    const head = el('div', withVignette ? 'head has-vignette' : 'head');
-    const titles = el('div', 'titles');
-    const heading = el('h2', 'heading', 'Økta di pågår');
-    heading.setAttribute('id', 'fa-title');
-    heading.setAttribute('tabindex', '-1');
-    const line = el('p', 'line', 'Forlat siden innen 10 sekunder, ellers avbrytes økta.');
-    line.setAttribute('id', 'fa-line');
-    titles.append(heading, line);
-    if (withVignette) head.append(vignette(buildingType, minutes, required));
-    head.append(titles);
+    // The page behind must not scroll under the scrim.
+    const block = (event) => event.preventDefault();
+    scrim.addEventListener('wheel', block, { passive: false });
+    scrim.addEventListener('touchmove', block, { passive: false });
+
+    dialog.append(live);
+    scrim.append(dialog);
+    root.append(style, scrim);
+    frame = { root, dialog, live };
+  }
+
+  // Puts a mode's contents into the dialog before the live region. An open window keeps its host,
+  // scrim, dialog and live region and only swaps the contents; otherwise a fresh frame is built.
+  function mount(nodes) {
+    const fresh = host === null;
+    if (fresh) buildFrame();
+    const { dialog, live } = frame;
+    for (const child of [...dialog.children]) if (child !== live) child.remove();
+    for (const node of nodes) dialog.insertBefore(node, live);
+    if (fresh) {
+      document.documentElement.append(host);
+      globalThis.addEventListener('keydown', onKey, true);
+    }
+  }
+
+  function showWarning(message) {
+    const { deadline, hostname, gainMin, buildingName, buildingType, minutes, required } = message;
+    if (!Number.isFinite(deadline)) return;
+    if (mode === 'warning' && deadline === shownDeadline) return;
+    remove();
+
+    const close = closeButton('Lukk og avbryt økta');
+    const { head, heading } = headBlock('Økta di pågår', 'Forlat siden innen 10 sekunder, ellers avbrytes økta.',
+      { buildingType, minutes, required });
 
     const first = secondsLeft(deadline);
     const count = el('div', 'count');
@@ -529,37 +624,88 @@
     const abort = el('button', 'abort', 'Avbryt økt');
     abort.setAttribute('type', 'button');
 
-    const live = el('p', 'sr');
-    live.setAttribute('aria-live', 'assertive');
-
-    // Each click sends once; the reducer decides. No local hide, the countdown goes on.
+    // Each click sends once; the reducer decides (showAborted changes this window in place).
     abort.addEventListener('click', () => send(ABORT_SESSION));
     close.addEventListener('click', () => send(ABORT_SESSION));
 
-    // The page behind must not scroll under the scrim.
-    const block = (event) => event.preventDefault();
-    scrim.addEventListener('wheel', block, { passive: false });
-    scrim.addEventListener('touchmove', block, { passive: false });
+    mount([close, head, count, abort]);
 
-    dialog.append(close, head, count, abort, live);
-    scrim.append(dialog);
-    root.append(style, scrim);
-    document.documentElement.append(host);
-
-    ui = { root, heading, figure, drain, live, abort, close };
+    mode = 'warning';
+    renderSeq += 1;
+    ui = { heading, figure, drain, close, cycle: [abort, close] };
     shownDeadline = deadline;
     shownFigure = first;
     pulseB = false;
-    globalThis.addEventListener('keydown', onKey, true);
     heading.focus({ preventScroll: true });
     update();
     timer = setInterval(() => update(true), UPDATE_MS);
   }
 
+  const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+
+  // The aborted prompt (FR-11, UX-DR13): neutral, no countdown, no red, nothing about loss.
+  function showAborted(message) {
+    const { buildingName, buildingType, minutes, required, lengthMin } = message;
+    stopTimer();
+    resetCountdown();
+    if (frame !== null) frame.live.textContent = '';
+
+    const close = closeButton('Lukk');
+    const { head, heading } = headBlock('Økta ble avbrutt', 'Vil du starte en ny?', { buildingType, minutes, required });
+    const named = typeof buildingName === 'string' && buildingName !== '';
+
+    const nodes = [close, head];
+    if (named && Number.isFinite(minutes) && Number.isFinite(required)) {
+      nodes.push(el('p', 'note', `${capitalize(buildingName)} står som før, med ${minutes} av ${required} min.`));
+    }
+
+    const actions = el('div', 'actions');
+    const start = el('button', 'btn btn-primary');
+    start.setAttribute('type', 'button');
+    start.append(el('span', 'label', 'Start ny økt'));
+    if (named && Number.isFinite(lengthMin)) start.append(el('span', 'sub', `+${lengthMin} min til ${buildingName}`));
+    const no = el('button', 'btn btn-secondary', 'Nei takk');
+    no.setAttribute('type', 'button');
+    actions.append(start, no);
+    nodes.push(actions);
+
+    mount(nodes);
+    mode = 'aborted';
+    renderSeq += 1;
+    const seq = renderSeq;
+
+    // «Start ny økt» sends once. On { ok: true } the prompt stays until the reducer's recheck sends
+    // showWarning; any other reply closes it, unless a newer window has replaced it meanwhile.
+    let waiting = false;
+    start.addEventListener('click', () => {
+      if (waiting) return;
+      waiting = true;
+      request(START_SESSION).then((reply) => {
+        if (reply !== null && typeof reply === 'object' && reply.ok === true) {
+          // Clickable again in case no showWarning follows (the recheck found no blocked page).
+          waiting = false;
+          return;
+        }
+        if (renderSeq === seq) remove();
+      });
+    });
+    no.addEventListener('click', () => remove());
+    close.addEventListener('click', () => remove());
+
+    ui = { heading, close, cycle: [start, no, close] };
+    heading.focus({ preventScroll: true });
+    // Announced on the first tick, like the warning's numbers; then the interval stops.
+    timer = setInterval(() => {
+      stopTimer();
+      if (renderSeq === seq && frame !== null) frame.live.textContent = 'Økta ble avbrutt.';
+    }, UPDATE_MS);
+  }
+
   chrome.runtime.onMessage.addListener((message) => {
     if (message === null || typeof message !== 'object') return false;
     if (message.type === SHOW_WARNING) showWarning(message);
-    else if (message.type === HIDE) remove();
+    else if (message.type === SHOW_ABORTED) showAborted(message);
+    else if (message.type === HIDE && mode !== 'aborted') remove();
     return false;
   });
 })();
