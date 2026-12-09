@@ -935,3 +935,60 @@ Her testes blokkeringen i kanttilfellene: dvale og omstart midt i en nedtelling,
   7. «Ta pause»: klikk «Ta pause · 5 min» i påminnelsen. Åpne `https://www.reddit.com/` i en ny fane.
   8. Les begge storage-områdene i service worker-konsollen med `await chrome.storage.local.get(null)` og `await chrome.storage.session.get(null)`.
 - **Forventet resultat:** Steg 1: forhåndsvisningen viser «Lagres som youtu.be», og youtu.be står i lista i alfabetisk rekkefølge. Steg 2: varselvinduet «Økta di pågår» med 10 vises innen 1 sekund. Steg 3: vinduet forsvinner, økta fortsetter, og gjenstående tid i Byen er uendret. Steg 4: et nytt varsel starter fra 10 på reddit; ved 0 endres vinduet på stedet til «Økta ble avbrutt», og minuttene i Byen er uendret. Steg 5: et nytt varsel med 10 vises straks på reddit (ny økt), og det forsvinner når Wikipedia lastes; Byen viser «Økt pågår». Steg 6: påminnelsen «Økta er ferdig» vises innen 1 sekund, og minuttene har økt med øktlengden. Steg 7: påminnelsen forsvinner, Byen viser pausen, og reddit vises uten vindu. Steg 8: ingen adresse eller vertsnavn som ble besøkt (`www.youtube.com`, `www.reddit.com`, `wikipedia.org`) finnes noe sted; bare oppføringene i `blocklist` er lagret. Service worker-konsollen viser ingen adresser.
+
+## Story 3.1: Alle seks byggene på øya
+
+Øya tegner nå alle seks byggene: stabbur, naust, våningshus, låve, fyr og brygge. Naust står på stranda, det første fyret på fjellknausen og brygga på en strandflis med brygga ut over sin egen grunne vannflis. Resten fyller grønne flis fra midten og utover. Velgeren for neste bygg kommer først i Story 3.2, så byggetypen settes her direkte i lagringen. Lim inn denne i service worker-konsollen for å laste byen med ett bygg av hver type og fyret under bygging:
+
+```js
+const s = await chrome.storage.local.get('progress');
+Object.assign(s.progress.real, { finished: [1, 2, 3, 4, 5, 6], pick: 5, minutes: 90, seen: { finishedCount: 6, minutes: 90 }, pickLocked: true });
+await chrome.storage.local.set(s);
+```
+
+Fasen må være hvile (`idle`) når fiksturen lastes; stopp en eventuell økt først. Lagret tilstand leses med `await chrome.storage.local.get('progress')`.
+
+### MT-3.1-01 — De seks formene
+
+- **Krav:** FR-14, FR-15, UX-DR4, UX-DR5, NFR-6
+- **Steg:**
+  1. Last fiksturen over, og åpne Focus App-fanen (Byen).
+  2. Se på hvert bygg, og zoom Chrome til 200 % (Ctrl + pluss) og tilbake til 100 %.
+  3. Inspiser `#island svg` i DevTools, og søk etter `Gradient` og `class="building"`.
+- **Forventet resultat:** Seks ferdige bygg står på øya: et lite mørkerødt stabbur på stolper, et langt rødt naust med hvit innrammet gavldør, et toetasjes okergult våningshus med opplyste vinduer i andre etasje, en stor rød låve med låvebru opp til låvedøra, et hvitt og rødt fyr med opplyst lanterne, og en plankebrygge på påler. Alle er flate, tretonede former uten konturer eller fargeoverganger, og de ser like ut ved 100 % og 200 %. DevTools finner ingen `Gradient` og nøyaktig seks `class="building"`.
+
+### MT-3.1-02 — Plassering
+
+- **Krav:** FR-15, UX-DR5, UX-DR6
+- **Steg:**
+  1. Med fiksturen lastet, se på hvor byggene står.
+  2. Last fiksturen på nytt med `finished: [1, 1, 1, 1, 1, 1]` og `pick: 1` (resten likt), og deretter med `finished: [2, 2, 2, 5, 5, 6, 6, 6]` og `pick: 3`.
+- **Forventet resultat:** Med fiksturen står stabburet midt på øya, naustet på sandstranda nederst, våningshuset og låven på grønne flis rett ved midten, fyret på den grå fjellknausen øverst til høyre og brygga på sandstranda nede til høyre. Fyret under bygging står på en grønn flis ved siden av midten, løftet med skygge, stillas og stiplet omriss. Trær står bare på flis uten bygg. Med seks stabbur står alle på grønne flis fra midten og utover, og strand, fjell og vann er tomme. I siste variant får det tredje naustet og det andre fyret grønne flis, og hver av de tre bryggene har sin egen vannflis, som alltid ligger på skrå (aldri rett opp eller rett ned på skjermen). Ingen bygg står på vann, og ingen to bygg deler flis. Ingen brygge ligger oppå et tre, et bygg eller en flis som står foran den (lenger ned på skjermen); det som står foran, dekker brygga.
+
+### MT-3.1-03 — Brygga over vannet
+
+- **Krav:** FR-15, UX-DR5
+- **Steg:**
+  1. Med fiksturen lastet, se nøye på brygga.
+  2. Last fiksturen med `finished: [1, 2, 3, 4, 5]` og `pick: 6`, `minutes: 120`, `seen: { finishedCount: 5, minutes: 120 }`.
+  3. Slå på redusert bevegelse (Rendering-panelet i DevTools: `prefers-reduced-motion: reduce`), last siden på nytt, og slå det av igjen.
+- **Forventet resultat:** Brygga ligger ut over den grunne, blågrønne vannflisa til høyre for stranda, og ingen flis bak den (lenger opp på skjermen) dekker noen del av den. I steg 2 er brygga under bygging: strandflisa er løftet med skygge under, brygga står ut over vannflisa med stiplet omriss, en tredjedel ferdig del og stillas, og ringen står midt over brygga. I steg 3 står flisa løftet uten bevegelse.
+
+### MT-3.1-04 — Tekstalternativ og byoppsummering
+
+- **Krav:** UX-DR11, UX-DR24
+- **Steg:**
+  1. Med fiksturen lastet, naviger til øya med en skjermleser, og inspiser `<title id="island-alt">` i DevTools.
+  2. Les byoppsummeringen nede til venstre.
+- **Forventet resultat:** Skjermleseren leser «6 bygg på øya: stabbur, naust, våningshus, låve, fyr, brygge. Fyr under bygging, 90 av 300 min.» Byoppsummeringen viser «6 bygg på øya · 1350 fokusminutter». Tab hopper aldri inn i øya.
+
+### MT-3.1-05 — Bygningsbildet i varselvinduet stemmer med Byen
+
+- **Krav:** AD-20, FR-15, UX-DR4
+- **Forutsetning:** Testlista fra `test-setup/test-blocklist.md` er lastet.
+- **Steg:** Gjør dette for hver byggetype `t` fra 1 til 6:
+  1. Stopp en eventuell økt. I service worker-konsollen: kjør fiksturen med `finished: []`, `pick: t`, `pickLocked: false` og `minutes` lik en tredjedel av kravet (20, 40, 60, 80, 100 eller 120), med `seen` satt til `{ finishedCount: 0, minutes }` med samme tall.
+  2. Se på bygget under bygging i Byen.
+  3. Start en økt i Byen, og åpne `https://www.youtube.com/` i en ny fane.
+  4. Sammenlign bygningsbildet til venstre i varselvinduet med Byen, og gå tilbake til `https://www.wikipedia.org/` i samme fane innen 10 sekunder. Stopp økta.
+- **Forventet resultat:** For hver type viser varselvinduet samme form som Byen (stabbur, naust, våningshus, låve, fyr, brygge), med samme stiplede omriss, samme ferdige tredjedel nedenfra og stillas. Flisa i vinduet er grønn for stabbur, våningshus og låve, sand for naust og brygge, og grå fjell for fyret. Ingen form er beskåret. Brygga kan vises speilvendt på øya sammenlignet med varselvinduet, fordi bare øya snur brygga mot sin egen vannflis; formen, fargene og stillaset er ellers de samme.

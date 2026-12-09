@@ -1,4 +1,5 @@
-// The island renderer (Story 1.6): pure progress math, slot placement, building forms and SVG markup.
+// The island renderer (Story 1.6, Story 3.1): pure progress math, placement, the six building forms,
+// their thumbnails and SVG markup.
 // Everything comes in as arguments (no chrome, no Date.now(), no DOM reads), and the markup has no
 // event handlers, tabindex, links or inline styles, so Story 4.4 (the full-screen window) can reuse it.
 // animateIsland is the only function that touches the DOM, and only through CSSOM.
@@ -15,9 +16,14 @@ const C = Object.freeze({
   shallow: '#4a98b8',
   faluRed: '#b23a2c',
   faluRedShade: '#8e2d22',
+  ochre: '#e3b04b',
+  ochreShade: '#b98a2f',
   houseWhite: '#f4f1ea',
   roof: '#3a3634',
   roofShade: '#2b2827',
+  windowLit: '#f2d48a',
+  windowDark: '#2a3b4c',
+  doorDark: '#5c241b',
   gold: '#e3b04b',
 });
 const GRASS = ['#7fb069', '#78a962', '#86b670'];
@@ -64,7 +70,7 @@ export function islandAltText(finished, pick, minutes) {
   return `${first} ${display} under bygging, ${minutes} av ${requiredMinutes(pick)} min.`;
 }
 
-// ---------- Tiles and slots ----------
+// ---------- Tiles and placement ----------
 
 const R = 58;
 const SQ = 0.56;
@@ -79,9 +85,11 @@ const ISLAND = [
   [1, 2, 'shore'], [-2, 0, 'land'],
 ];
 const TREES = [[0, -2], [-2, 0], [-2, 1], [2, -2], [-1, -1], [2, 0]];
-const RESERVED = '2,1';
 const KIND = new Map(ISLAND.map(([q, r, k]) => [`${q},${r}`, k]));
 const DIRS = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
+const SOLID_GROUND = new Set(['land', 'shore', 'rock']);
+// Pier directions: diagonal on screen only (dq ≠ 0), so a pier never reaches straight up or down.
+const PIER_DIRS = DIRS.filter(([dq]) => dq !== 0);
 
 // Hex ring k around the centre in a fixed order (starts at [-k, k], walks the six sides).
 function ring(k) {
@@ -99,20 +107,60 @@ function ring(k) {
   return out;
 }
 
-// Land slots from the centre outward: [0,0], ring 1, ring-2 land; then new land tiles ring by ring (3, 4, …),
-// skipping existing tiles and the reserved water tile [2,1]. Returns `count` distinct [q, r] pairs.
-export function slotsFor(count) {
-  const slots = [];
-  for (let k = 0; k <= 2; k += 1) {
-    for (const [q, r] of ring(k)) if (KIND.get(`${q},${r}`) === 'land') slots.push([q, r]);
+// ISLAND land slots from the centre outward: [0,0], ring 1, ring-2 land.
+const LAND_SLOTS = [0, 1, 2].flatMap((k) => ring(k).filter(([q, r]) => KIND.get(`${q},${r}`) === 'land'));
+
+// Land-slot order, then expansion tiles ring by ring (k ≥ 3, never an ISLAND key). Endless: callers stop at
+// the first free tile, which always exists because each ring adds new tiles and only finitely many are taken.
+function* landOrder() {
+  yield* LAND_SLOTS;
+  for (let k = 3; ; k += 1) {
+    for (const [q, r] of ring(k)) if (!KIND.has(`${q},${r}`)) yield [q, r];
   }
-  for (let k = 3; slots.length < count; k += 1) {
-    for (const [q, r] of ring(k)) {
-      const key = `${q},${r}`;
-      if (!KIND.has(key) && key !== RESERVED) slots.push([q, r]);
+}
+
+// One tile per finished building in order, then the site of `pick`: [{ q, r, kind, water }]. Each entry
+// depends only on the buildings before it, so a placed building never moves when later ones finish or the
+// pick changes. Naust prefers the shore, the first Fyr the rock point, Brygge a shore tile reaching into its
+// own reserved water tile (always a diagonal neighbour); everything else (and every fallback) fills land
+// slots, then grows the island. A reserved water tile is never used as land.
+export function place(finished, pick) {
+  const list = Array.isArray(finished) ? finished : [];
+  const used = new Set();
+  const reserved = new Set();
+  const keyOf = (q, r) => `${q},${r}`;
+  const free = (q, r) => !used.has(keyOf(q, r)) && !reserved.has(keyOf(q, r));
+  const isWater = (q, r) => !SOLID_GROUND.has(KIND.get(keyOf(q, r))) && free(q, r);
+  const firstLand = () => {
+    for (const [q, r] of landOrder()) if (free(q, r)) return [q, r, null];
+    throw new Error('place: no free land'); // never happens: landOrder is endless
+  };
+  const site = (type) => {
+    if (type === 2) {
+      for (const [q, r] of [[0, 2], [1, 2]]) if (free(q, r)) return [q, r, null];
+      return firstLand();
     }
+    if (type === 5) return free(1, -2) ? [1, -2, null] : firstLand();
+    if (type === 6) {
+      for (const [q, r, w] of [[1, 2, [2, 1]], [0, 2, [-1, 3]]]) if (free(q, r) && isWater(...w)) return [q, r, w];
+      for (const [q, r] of landOrder()) {
+        if (!free(q, r)) continue;
+        const dir = PIER_DIRS.find(([dq, dr]) => isWater(q + dq, r + dr));
+        if (dir) return [q, r, [q + dir[0], r + dir[1]]];
+      }
+      // Never reached: the loop always returns, because each new ring has free diagonal water beyond it.
+      throw new Error('place: no free pier site');
+    }
+    return firstLand();
+  };
+  const out = [];
+  for (const type of [...list, pick]) {
+    const [q, r, water] = site(type);
+    used.add(keyOf(q, r));
+    if (water) reserved.add(keyOf(...water));
+    out.push({ q, r, kind: KIND.get(keyOf(q, r)) ?? 'land', water });
   }
-  return slots.slice(0, Math.max(0, count));
+  return out;
 }
 
 const axial = (q, r) => [1.5 * R * q, Math.sqrt(3) * R * (r + q / 2) * SQ];
@@ -161,6 +209,8 @@ const WAVES =
   `<g stroke="${C.sand}" stroke-width="1.5" fill="none" opacity=".35"><path d="M-330 150q20-9 40 0"/><path d="M260 230q20-9 40 0"/><path d="M-250 -110q20-9 40 0"/><path d="M330 -100q20-9 40 0"/></g>`;
 
 // ---------- Building forms (unit coordinates, slanted projection) ----------
+// The six forms are drawn a second time in overlay/overlay.js for the vignette (the overlay imports nothing).
+// Both copies must change together: same planes, fills and SCAFFOLD sizes (AD-20).
 
 const P = (x, y, z) => [(x - y) * 0.82, (x + y) * 0.47 - z];
 
@@ -189,7 +239,9 @@ function box({ w, d, h, z = 0, l, r, t }) {
   ];
 }
 
-// Stabbur (type 1): posts, floor box, gabled body, door. Palette tokens only.
+const face = (f, u, v, w, h, fill) => ({ pts: quad(f, u, v, w, h), fill });
+
+// 1 Stabbur: posts, floor box, gabled body, door.
 function stabbur() {
   const planes = [];
   for (const [x, y] of [[-9, 9], [9, 9], [9, -9]]) {
@@ -201,18 +253,89 @@ function stabbur() {
   return planes;
 }
 
-const FORMS = Object.freeze({ 1: stabbur() });
-const SCAFFOLD = Object.freeze({ 1: { w: 13, d: 12 } });
-
-function formPlanes(type) {
-  return Object.hasOwn(FORMS, type) ? FORMS[type] : null;
+// 2 Naust: long falu-red boathouse, white-framed gable door (as the mock's naust()).
+function naust() {
+  const R = { side: 'R', k: 24 };
+  return [
+    ...gable({ w: 48, d: 26, h: 16, rh: 13, wl: C.faluRedShade, wr: C.faluRed, roof: C.roof, roofBack: C.roofShade }),
+    face(R, -8, 0, 16, 17, C.houseWhite),
+    face(R, -6.5, 0, 13, 15, C.doorDark),
+  ];
 }
 
-// Analytic bounds of a form in its own projected unit coordinates (no getBBox). null for unknown types.
-// zMax is the form's height above its base in world units.
-export function formBounds(type) {
-  const planes = formPlanes(type);
-  if (!planes) return null;
+// 3 Våningshus: two-storey ochre farmhouse, lit upper windows, dark roof.
+function vaaningshus() {
+  const [back, wl, wr, roof] = gable({ w: 34, d: 20, h: 24, rh: 12, wl: C.ochreShade, wr: C.ochre, roof: C.roof, roofBack: C.roofShade });
+  const L = { side: 'L', k: 10 };
+  const R = { side: 'R', k: 17 };
+  return [
+    back,
+    wl,
+    face(L, -13, 13, 5, 6, C.windowLit), face(L, -2.5, 13, 5, 6, C.windowLit), face(L, 8, 13, 5, 6, C.windowLit),
+    face(L, -13, 3, 5, 6, C.windowDark), face(L, 8, 3, 5, 6, C.windowDark), face(L, -2.5, 0, 5, 9, C.roofShade),
+    wr,
+    face(R, -6, 13, 4, 6, C.windowLit), face(R, 2, 13, 4, 6, C.windowLit), face(R, -2, 3, 4, 6, C.windowDark),
+    roof,
+  ];
+}
+
+// 4 Låve: large falu-red barn with an earth ramp (låvebru) up to the barn door.
+function laave() {
+  const [back, wl, wr, roof] = gable({ w: 44, d: 30, h: 20, rh: 16, wl: C.faluRedShade, wr: C.faluRed, roof: C.roof, roofBack: C.roofShade });
+  const L = { side: 'L', k: 15 };
+  return [
+    back,
+    wl,
+    face(L, -8, 6, 16, 9.5, C.houseWhite),
+    face(L, -6.5, 6, 13, 8, C.roofShade),
+    wr,
+    face({ side: 'R', k: 22 }, -3, 0, 6, 9, C.faluRedShade),
+    roof,
+    { pts: [[-7, 15, 6], [7, 15, 6], [7, 27, 0], [-7, 27, 0]], fill: C.grass },
+    { pts: [[7, 15, 0], [7, 27, 0], [7, 15, 6]], fill: C.grassSide },
+  ];
+}
+
+// 5 Fyr: white and red stacked lighthouse with a gallery and a lit lantern.
+function fyr() {
+  const white = { l: C.sand, r: C.houseWhite, t: C.houseWhite };
+  const red = { l: C.faluRedShade, r: C.faluRed, t: C.faluRed };
+  return [
+    ...box({ w: 16, d: 16, h: 12, z: 0, ...white }),
+    ...box({ w: 14, d: 14, h: 10, z: 12, ...red }),
+    ...box({ w: 12, d: 12, h: 10, z: 22, ...white }),
+    ...box({ w: 14, d: 14, h: 2, z: 32, l: C.roofShade, r: C.roof, t: C.roof }),
+    ...box({ w: 8, d: 8, h: 7, z: 34, l: C.ochre, r: C.windowLit, t: C.windowLit }),
+    { pts: [[-4, 4, 41], [4, 4, 41], [0, 0, 47]], fill: C.roofShade },
+    { pts: [[4, -4, 41], [4, 4, 41], [0, 0, 47]], fill: C.roof },
+  ];
+}
+
+// 6 Brygge: plank pier on piles.
+function brygge() {
+  const planes = [];
+  const pile = (x, y) => ({ pts: [[x - 1.2, y, 0], [x + 1.2, y, 0], [x + 1.2, y, 6], [x - 1.2, y, 6]], fill: C.roofShade });
+  for (const y of [-6, 6]) for (const x of [-18, -6, 6, 18]) planes.push(pile(x, y));
+  planes.push(...box({ w: 46, d: 14, h: 2, z: 6, l: C.roofShade, r: C.roof, t: C.sandSide }));
+  for (let i = 1; i < 8; i += 1) {
+    const x = -23 + (i * 46) / 8;
+    planes.push({ pts: [[x - 0.35, -7, 8], [x + 0.35, -7, 8], [x + 0.35, 7, 8], [x - 0.35, 7, 8]], fill: C.roof });
+  }
+  return planes;
+}
+
+const FORMS = Object.freeze({ 1: stabbur(), 2: naust(), 3: vaaningshus(), 4: laave(), 5: fyr(), 6: brygge() });
+const SCAFFOLD = Object.freeze({
+  1: { w: 13, d: 12 }, 2: { w: 26, d: 15 }, 3: { w: 19, d: 12 }, 4: { w: 24, d: 17 }, 5: { w: 10, d: 10 }, 6: { w: 23, d: 8 },
+});
+
+// swap: the planes with world x and y swapped (a Brygge pier running along world y).
+function formPlanes(type, swap = false) {
+  if (!Number.isInteger(type) || !Object.hasOwn(FORMS, type)) return null;
+  return swap ? FORMS[type].map((pl) => ({ pts: pl.pts.map(([x, y, z]) => [y, x, z]), fill: pl.fill })) : FORMS[type];
+}
+
+function planesBounds(planes) {
   let minX = Infinity;
   let maxX = -Infinity;
   let minY = Infinity;
@@ -231,46 +354,70 @@ export function formBounds(type) {
   return { minX, maxX, minY, maxY, width: maxX - minX, height: maxY - minY, zMax };
 }
 
-const planeMarkup = (pl, withFill) =>
-  `<polygon points="${pointList(pl.pts.map((p) => P(...p)))}"${withFill ? ` fill="${pl.fill}"` : ''}/>`;
-
-function formSolid(type) {
+// Analytic bounds of a form in its own projected unit coordinates (no getBBox). null for unknown types.
+// zMax is the form's height above its base in world units.
+export function formBounds(type) {
   const planes = formPlanes(type);
+  return planes ? planesBounds(planes) : null;
+}
+
+// Form planes keep two decimals (as the overlay copy), so both copies match within 0.05.
+const planeMarkup = (pl, withFill) =>
+  `<polygon points="${pl.pts.map((p) => P(...p).map((n) => num(n)).join(',')).join(' ')}"${withFill ? ` fill="${pl.fill}"` : ''}/>`;
+
+// The finished form: one filled polygon per plane. Shared by the island and buildingThumbnail.
+function formSolid(type, swap = false) {
+  const planes = formPlanes(type, swap);
   return planes ? planes.map((pl) => planeMarkup(pl, true)).join('') : '';
 }
 
-function formGhost(type) {
-  const planes = formPlanes(type);
+function formGhost(type, swap) {
+  const planes = formPlanes(type, swap);
   if (!planes) return '';
   return `<g class="ghost" fill="none" stroke="${C.sand}" stroke-width="1.5" stroke-dasharray="5 5" opacity=".7">${planes.map((pl) => planeMarkup(pl, false)).join('')}</g>`;
 }
 
-function scaffold(type, frac) {
+function scaffold(type, frac, swap) {
   const b = formBounds(type);
   const { w: W, d: D } = SCAFFOLD[type];
   const top = b.zMax * Math.min(1, frac + 0.15);
+  const at = (x, y, z) => (swap ? P(y, x, z) : P(x, y, z));
   const line = (a, c) => `<line x1="${num(a[0])}" y1="${num(a[1])}" x2="${num(c[0])}" y2="${num(c[1])}"/>`;
   let s = '';
-  for (const [x, y] of [[-W, D], [W, D], [W, -D]]) s += line(P(x, y, 0), P(x, y, top));
+  for (const [x, y] of [[-W, D], [W, D], [W, -D]]) s += line(at(x, y, 0), at(x, y, top));
   for (let z = 10; z < top; z += 10) {
-    s += line(P(-W, D, z), P(W, D, z));
-    s += line(P(W, D, z), P(W, -D, z));
+    s += line(at(-W, D, z), at(W, D, z));
+    s += line(at(W, D, z), at(W, -D, z));
   }
   return `<g class="scaffold" stroke="#d8cfb8" stroke-width="1.4" stroke-linecap="round">${s}</g>`;
 }
 
 // The building under construction: ghost, the solid clipped to exactly frac of its height, scaffolding.
-function underConstruction(type, frac) {
-  if (!formPlanes(type)) return '';
-  const b = formBounds(type);
-  let s = formGhost(type);
+function underConstruction(type, frac, swap = false) {
+  const planes = formPlanes(type, swap);
+  if (!planes) return '';
+  const b = planesBounds(planes);
+  let s = formGhost(type, swap);
   if (frac > 0) {
     const h = b.height * frac;
     s +=
       `<defs><clipPath id="island-clip"><rect class="build-clip" x="${num(b.minX, 3)}" y="${num(b.maxY - h, 3)}" width="${num(b.width, 3)}" height="${num(h, 3)}"/></clipPath></defs>` +
-      `<g class="solid" clip-path="url(#island-clip)">${formSolid(type)}</g>`;
+      `<g class="solid" clip-path="url(#island-clip)">${formSolid(type, swap)}</g>`;
   }
-  return s + scaffold(type, frac);
+  return s + scaffold(type, frac, swap);
+}
+
+// A standalone picture of the finished form (the 56px picker thumbnail, Story 3.2). '' for unknown types.
+// No ids, so any number of thumbnails can share a page.
+export function buildingThumbnail(type, size = 56) {
+  const b = formBounds(type);
+  if (!b) return '';
+  const m = 2;
+  const px = Number.isFinite(size) && size > 0 ? size : 56;
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${num(b.minX - m)} ${num(b.minY - m)} ${num(b.width + 2 * m)} ${num(b.height + 2 * m)}"` +
+    ` width="${num(px)}" height="${num(px)}" aria-hidden="true" focusable="false">${formSolid(type)}</svg>`
+  );
 }
 
 // ---------- Ring ----------
@@ -314,39 +461,85 @@ export function islandSvg(data) {
   const oy = H * (narrow ? 0.56 : 0.58);
   const sc = narrow ? Math.min(1.3, W / 560) : Math.min(1.6, W / 960);
 
-  const slots = slotsFor(finished.length + 1);
-  const keyOf = ([q, r]) => `${q},${r}`;
-  const occupied = new Map(finished.map((t, i) => [keyOf(slots[i]), t]));
-  const current = keyOf(slots[finished.length]);
-  const treeKeys = new Set(TREES.map(keyOf));
+  const placed = place(finished, data.pick);
+  const keyOf = (q, r) => `${q},${r}`;
+  const site = placed[finished.length];
+  const siteKey = keyOf(site.q, site.r);
+  const occupied = new Map(finished.map((t, i) => [keyOf(placed[i].q, placed[i].r), t]));
+  const treeKeys = new Set(TREES.map(([q, r]) => keyOf(q, r)));
+  const isBrygge = (type) => type === 6;
 
+  // ISLAND tiles, used expansion tiles as land and Brygge water tiles outside ISLAND as shallow: one y-order,
+  // each tile once.
   const all = ISLAND.map(([q, r, k]) => ({ q, r, k }));
-  for (const [q, r] of slots) if (!KIND.has(`${q},${r}`)) all.push({ q, r, k: 'land' });
+  const seenKeys = new Set(ISLAND.map(([q, r]) => keyOf(q, r)));
+  const add = (q, r, k) => {
+    if (seenKeys.has(keyOf(q, r))) return;
+    seenKeys.add(keyOf(q, r));
+    all.push({ q, r, k });
+  };
+  for (const { q, r } of placed) add(q, r, 'land');
+  for (const { water } of placed) if (water) add(water[0], water[1], 'shallow');
   const tiles = all
-    .map((t) => ({ ...t, key: `${t.q},${t.r}`, v: variant(t.q, t.r), xy: axial(t.q, t.r) }))
+    .map((t) => ({ ...t, key: keyOf(t.q, t.r), v: variant(t.q, t.r), xy: axial(t.q, t.r) }))
     .sort((a, b) => a.xy[1] - b.xy[1] || a.xy[0] - b.xy[0]);
+  const order = new Map(tiles.map((t, i) => [t.key, i]));
+
+  // Each Brygge pier (and the build site when the pick is Brygge) is drawn right after the later-drawn of its
+  // two tiles, so land behind it never covers it, and whatever is drawn later (in front) does. It stands at
+  // the midpoint of the two tile centres, along world x when the screen dx·dy > 0, otherwise along world y.
+  const piersAfter = new Map();
+  placed.forEach((p, i) => {
+    const isSite = i === finished.length;
+    if (!isBrygge(isSite ? data.pick : finished[i]) || !p.water) return;
+    const [x, y] = axial(p.q, p.r);
+    const [wx, wy] = axial(...p.water);
+    const own = keyOf(p.q, p.r);
+    const waterKey = keyOf(...p.water);
+    const anchor = order.get(own) > order.get(waterKey) ? own : waterKey;
+    const pier = { isSite, x, y, fx: (wx - x) / 2, fy: (wy - y) / 2, swap: !((wx - x) * (wy - y) > 0) };
+    piersAfter.set(anchor, [...(piersAfter.get(anchor) ?? []), pier]);
+  });
 
   let out = `<g transform="translate(${num(ox)} ${num(oy)}) scale(${num(sc, 4)})">${MOUNTAINS}${WAVES}`;
   out += narrow ? boat(-215, 175) : boat(-310, 120) + boat(250, 215);
   out += `<ellipse cx="0" cy="40" rx="${num(R * 4.1)}" ry="${num(R * 2.7)}" fill="#3d86a8" opacity=".35"/>`;
   let ring = '';
+
+  // The build site: shadow, then the lifted tile with the form under construction. For a Brygge the form
+  // stands at (fx, fy) relative to the tile centre, over the water tile.
+  const buildSite = (t, fx = 0, fy = 0, swap = false) => {
+    const [x, y] = t.xy;
+    let s = `<ellipse class="tile-lift" cx="${num(x)}" cy="${num(y + THICK * 0.6)}" rx="${num(R * 1.02)}" ry="${num(R * 0.62)}" fill="#0c2233" opacity=".35"/>`;
+    s += `<g class="${reducedMotion ? 'build-site' : 'build-site lift'}" data-x="${num(x)}" data-y="${num(y)}" transform="translate(${num(x)} ${num(y - LIFT)})">`;
+    s += `${tile(t.k, 0, 0, t.v)}<g transform="translate(${num(fx)} ${num(fy)}) scale(1.25)">${underConstruction(data.pick, frac, swap)}</g></g>`;
+    const b = formBounds(data.pick);
+    const cy = y + fy - LIFT + (b ? 1.25 * ((b.minY + b.maxY) / 2) + 8 : -16);
+    if (parts.req) ring = ringMarkup(ox + sc * (x + fx), oy + sc * cy, sc, parts.req, parts, reducedMotion);
+    return s;
+  };
+  const siteTile = tiles[order.get(siteKey)];
+
   for (const t of tiles) {
     const [x, y] = t.xy;
-    if (t.key === current) {
-      out += `<ellipse class="tile-lift" cx="${num(x)}" cy="${num(y + THICK * 0.6)}" rx="${num(R * 1.02)}" ry="${num(R * 0.62)}" fill="#0c2233" opacity=".35"/>`;
-      out += `<g class="${reducedMotion ? 'build-site' : 'build-site lift'}" data-x="${num(x)}" data-y="${num(y)}" transform="translate(${num(x)} ${num(y - LIFT)})">`;
-      out += `${tile(t.k, 0, 0, t.v)}<g transform="scale(1.25)">${underConstruction(data.pick, frac)}</g></g>`;
-      const b = formBounds(data.pick);
-      const cy = y - LIFT + (b ? 1.25 * ((b.minY + b.maxY) / 2) + 8 : -16);
-      if (parts.req) ring = ringMarkup(ox + sc * x, oy + sc * cy, sc, parts.req, parts, reducedMotion);
-      continue;
+    if (t.key === siteKey) {
+      if (!isBrygge(data.pick) || !site.water) out += buildSite(t);
+    } else {
+      out += tile(t.k, x, y, t.v);
+      if (occupied.has(t.key)) {
+        const type = occupied.get(t.key);
+        const solid = isBrygge(type) ? '' : formSolid(type);
+        if (solid) out += `<g class="building" transform="translate(${num(x)} ${num(y)}) scale(1.25)">${solid}</g>`;
+      } else if (t.k === 'land' && treeKeys.has(t.key)) {
+        out += tree(x - 14, y + 4) + tree(x + 10, y - 6) + tree(x + 20, y + 8);
+      }
     }
-    out += tile(t.k, x, y, t.v);
-    if (occupied.has(t.key)) {
-      const solid = formSolid(occupied.get(t.key));
-      if (solid) out += `<g class="building" transform="translate(${num(x)} ${num(y)}) scale(1.25)">${solid}</g>`;
-    } else if (t.k === 'land' && treeKeys.has(t.key)) {
-      out += tree(x - 14, y + 4) + tree(x + 10, y - 6) + tree(x + 20, y + 8);
+    for (const pr of piersAfter.get(t.key) ?? []) {
+      if (pr.isSite) {
+        out += buildSite(siteTile, pr.fx, pr.fy, pr.swap);
+      } else {
+        out += `<g class="building" transform="translate(${num(pr.x + pr.fx)} ${num(pr.y + pr.fy)}) scale(1.25)">${formSolid(6, pr.swap)}</g>`;
+      }
     }
   }
   out += `</g>${ring}`;

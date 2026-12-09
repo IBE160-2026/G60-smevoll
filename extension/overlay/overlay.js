@@ -140,8 +140,9 @@
 
   // ---------- Building forms ----------
   // The six forms are drawn a second time here (the overlay imports nothing); the other copy is
-  // pages/shared/island.js (AD-20). Same slanted projection and plane helpers; Stabbur is copied
-  // plane for plane. Story 3.1 aligns the island with the other five forms below.
+  // pages/shared/island.js (AD-20). Same slanted projection, plane helpers, planes, fills and
+  // SCAFFOLD sizes; both copies must change together. Only the island turns the Brygge pier toward its
+  // reserved water tile (planes with world x and y swapped); the vignette always draws it unturned.
 
   // World palette (DESIGN.md frontmatter): material on the island, not UI state.
   const C = Object.freeze({
@@ -159,6 +160,7 @@
     roofShade: '#2b2827',
     windowLit: '#f2d48a',
     windowDark: '#2a3b4c',
+    doorDark: '#5c241b',
   });
 
   const P = (x, y, z) => [(x - y) * 0.82, (x + y) * 0.47 - z];
@@ -208,7 +210,7 @@
     return [
       ...gable({ w: 48, d: 26, h: 16, rh: 13, wl: C.faluRedShade, wr: C.faluRed, roof: C.roof, roofBack: C.roofShade }),
       face(R, -8, 0, 16, 17, C.houseWhite),
-      face(R, -6.5, 0, 13, 15, '#5c241b'),
+      face(R, -6.5, 0, 13, 15, C.doorDark),
     ];
   }
 

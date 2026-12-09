@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { COMMANDS, INTENTS } from '../extension/shared/messages.js';
-import { formBounds } from '../extension/pages/shared/island.js';
+import { formBounds, buildingThumbnail } from '../extension/pages/shared/island.js';
 
 const FILE = join(dirname(fileURLToPath(import.meta.url)), '..', 'extension', 'overlay', 'overlay.js');
 const SOURCE = readFileSync(FILE, 'utf8');
@@ -947,33 +947,65 @@ test('the host element carries an inline all: initial reset as well as :host', (
   assert.match(page.style(), /:host \{ all: initial; \}/);
 });
 
-test('the Stabbur ghost has the same bounds as island.js formBounds(1)', () => {
-  const page = load();
-  showFull(page, page.now + 10000, { buildingType: 1, minutes: 15, required: 60 });
-  const b = polygonBounds(page.byClass('ghost'));
-  const island = formBounds(1);
-  for (const key of ['minX', 'maxX', 'minY', 'maxY']) {
-    assert.ok(Math.abs(b[key] - island[key]) < 0.05, `${key}: ${b[key]} vs ${island[key]}`);
+test('every ghost (types 1–6) has the same bounds as island.js formBounds(type)', () => {
+  const required = { 1: 60, 2: 120, 3: 180, 4: 240, 5: 300, 6: 360 };
+  for (const type of [1, 2, 3, 4, 5, 6]) {
+    const page = load();
+    showFull(page, page.now + 10000, { buildingType: type, minutes: 15, required: required[type] });
+    const b = polygonBounds(page.byClass('ghost'));
+    const island = formBounds(type);
+    for (const key of ['minX', 'maxX', 'minY', 'maxY']) {
+      assert.ok(Math.abs(b[key] - island[key]) < 0.05, `type ${type} ${key}: ${b[key]} vs ${island[key]}`);
+    }
   }
 });
 
-test('Stabbur scaffolding: posts at the island footprint, top just above the built height', () => {
-  const P = (x, y, z) => [(x - y) * 0.82, (x + y) * 0.47 - z];
-  const zMax = formBounds(1).zMax;
-  for (const minutes of [15, 30]) {
-    const frac = minutes / 60;
+test('every solid (types 1–6) has the same planes and fills as island.js buildingThumbnail(type)', () => {
+  const required = { 1: 60, 2: 120, 3: 180, 4: 240, 5: 300, 6: 360 };
+  const parse = (points) => points.split(' ').map((pair) => pair.split(',').map(Number));
+  for (const type of [1, 2, 3, 4, 5, 6]) {
     const page = load();
-    showFull(page, page.now + 10000, { buildingType: 1, minutes, required: 60 });
-    const lines = page.byClass('scaffold').children;
-    const ys = lines.flatMap((l) => [Number(l.attributes.y1), Number(l.attributes.y2)]);
-    const top = Math.min(...ys);
-    const highestPost = Math.min(...[[-13, 12], [13, 12], [13, -12]].map(([x, y]) => P(x, y, zMax * (frac + 0.15))[1]));
-    assert.ok(Math.abs(top - highestPost) < 0.05, `top ${top} vs ${highestPost}`);
-    assert.ok(top < Number(page.byClass('build-clip').attributes.y));
-    const postXs = lines.slice(0, 3).map((l) => Number(l.attributes.x1));
-    const expected = [P(-13, 12, 0), P(13, 12, 0), P(13, -12, 0)].map(([x]) => x);
-    postXs.forEach((x, i) => assert.ok(Math.abs(x - expected[i]) < 0.05, `post ${i}`));
-    lines.slice(0, 3).forEach((l) => assert.equal(l.attributes.x1, l.attributes.x2));
+    showFull(page, page.now + 10000, { buildingType: type, minutes: 15, required: required[type] });
+    const overlay = page.byClass('solid').children.filter((c) => c.tagName === 'POLYGON');
+    const island = [...buildingThumbnail(type).matchAll(/<polygon points="([^"]+)" fill="([^"]+)"\/>/g)];
+    assert.equal(overlay.length, island.length, `type ${type}: plane count`);
+    overlay.forEach((poly, i) => {
+      assert.equal(poly.attributes.fill, island[i][2], `type ${type} plane ${i}: fill`);
+      const a = parse(poly.attributes.points);
+      const b = parse(island[i][1]);
+      assert.equal(a.length, b.length, `type ${type} plane ${i}: points`);
+      a.forEach(([x, y], j) => {
+        assert.ok(Math.abs(x - b[j][0]) < 0.05 && Math.abs(y - b[j][1]) < 0.05, `type ${type} plane ${i} point ${j}`);
+      });
+    });
+  }
+});
+
+// SCAFFOLD sizes shared by both copies (island.js and overlay.js).
+const SCAFFOLD = { 1: { w: 13, d: 12 }, 2: { w: 26, d: 15 }, 3: { w: 19, d: 12 }, 4: { w: 24, d: 17 }, 5: { w: 10, d: 10 }, 6: { w: 23, d: 8 } };
+
+test('scaffolding (types 1–6): posts at each SCAFFOLD footprint, top just above the built height', () => {
+  const P = (x, y, z) => [(x - y) * 0.82, (x + y) * 0.47 - z];
+  const required = { 1: 60, 2: 120, 3: 180, 4: 240, 5: 300, 6: 360 };
+  for (const type of [1, 2, 3, 4, 5, 6]) {
+    const { w: W, d: D } = SCAFFOLD[type];
+    const zMax = formBounds(type).zMax;
+    for (const frac of [0.25, 0.5]) {
+      const page = load();
+      showFull(page, page.now + 10000, { buildingType: type, minutes: required[type] * frac, required: required[type] });
+      const lines = page.byClass('scaffold').children;
+      const ys = lines.flatMap((l) => [Number(l.attributes.y1), Number(l.attributes.y2)]);
+      const top = Math.min(...ys);
+      const highestPost = Math.min(...[[-W, D], [W, D], [W, -D]].map(([x, y]) => P(x, y, zMax * (frac + 0.15))[1]));
+      assert.ok(Math.abs(top - highestPost) < 0.05, `type ${type}: top ${top} vs ${highestPost}`);
+      assert.ok(top < Number(page.byClass('build-clip').attributes.y), `type ${type}: above the built part`);
+      const posts = lines.slice(0, 3).map((l) => [Number(l.attributes.x1), Number(l.attributes.y1)]);
+      const expected = [P(-W, D, 0), P(W, D, 0), P(W, -D, 0)];
+      posts.forEach(([x, y], i) => {
+        assert.ok(Math.abs(x - expected[i][0]) < 0.05 && Math.abs(y - expected[i][1]) < 0.05, `type ${type} post ${i}`);
+      });
+      lines.slice(0, 3).forEach((l) => assert.equal(l.attributes.x1, l.attributes.x2));
+    }
   }
 });
 
