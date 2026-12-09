@@ -81,3 +81,6 @@
 - [ ] 2026-12-09 [story-4-1-okt-og-pauselengde](980-2026-12-09-22-42-49-story-4-1-okt-og-pauselengde.md) — kjør manuelle Chrome-tester MT-4.1-01..05 (særlig toppfeltet med tre faner ved 630–1000 px)
 - [ ] 2026-12-09 [story-4-1-okt-og-pauselengde](980-2026-12-09-22-42-49-story-4-1-okt-og-pauselengde.md) — sett story 4-1 til `done` i sprint-status etter menneskelig gjennomgang
 - [ ] 2026-12-09 [story-4-1-okt-og-pauselengde](980-2026-12-09-22-42-49-story-4-1-okt-og-pauselengde.md) — sjekk med skjermleser at «Lagret» og feilmeldingen i Innstillinger leses opp
+- [ ] 2026-12-09 [story-4-2-lydbrytere](979-2026-12-09-22-49-40-story-4-2-lydbrytere.md) — kjør manuelle Chrome-tester MT-4.2-01..05 (særlig at varseltonen oppleves nøytral, SM-C1)
+- [ ] 2026-12-09 [story-4-2-lydbrytere](979-2026-12-09-22-49-40-story-4-2-lydbrytere.md) — sett story 4-2 til `done` i sprint-status etter menneskelig gjennomgang
+- [ ] 2026-12-09 [story-4-2-lydbrytere](979-2026-12-09-22-49-40-story-4-2-lydbrytere.md) — bryterne i Innstillinger ser ut som vanlige avkrysningsbokser; vurder visuell bryterstil
