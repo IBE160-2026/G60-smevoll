@@ -1,7 +1,7 @@
 // Story 2.1 / UX-DR3: in-place switching between Byen and Blokkeringsliste (pages/app/nav.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createNav, viewForHash, BLOCKLIST_HASH } from '../extension/pages/app/nav.js';
+import { createNav, viewForHash, BLOCKLIST_HASH, SETTINGS_HASH } from '../extension/pages/app/nav.js';
 import { createDoc, fakeElement } from './fakeDom.js';
 
 function setup(hash = '') {
@@ -140,4 +140,62 @@ test('Ctrl/Cmd/Shift/Alt + Enter or Space keep the browser default', () => {
     }
   }
   assertShowing(t, 'byen');
+});
+
+// Story 4.1: the third tab «Innstillinger».
+function setupThree(hash = '') {
+  const doc = createDoc();
+  const byenTab = fakeElement(doc, 'a', { href: 'app.html', 'aria-current': 'page' });
+  const listTab = fakeElement(doc, 'a', { href: BLOCKLIST_HASH });
+  const settingsTab = fakeElement(doc, 'a', { href: SETTINGS_HASH });
+  const panels = {
+    byen: fakeElement(doc, 'main', { id: 'byen' }),
+    blocklist: fakeElement(doc, 'main', { id: 'blocklist', hidden: '' }),
+    settings: fakeElement(doc, 'main', { id: 'settings', hidden: '' }),
+  };
+  const location = { pathname: '/pages/app/app.html', search: '', hash };
+  const replaced = [];
+  const history = {
+    replaceState: (state, title, url) => {
+      replaced.push(url);
+      location.hash = url.startsWith('#') ? url : '';
+    },
+  };
+  const tabs = { byen: byenTab, blocklist: listTab, settings: settingsTab };
+  createNav({
+    links: Object.entries(tabs).map(([view, el]) => ({ el, view, tab: true })),
+    panels,
+    location,
+    history,
+  });
+  const showing = (view) => {
+    for (const [name, el] of Object.entries(panels)) assert.equal(el.hidden, name !== view, `${name} hidden`);
+    for (const [name, el] of Object.entries(tabs)) {
+      assert.equal(el.getAttribute('aria-current'), name === view ? 'page' : null, `${name} aria-current`);
+    }
+  };
+  return { tabs, replaced, showing };
+}
+
+test('viewForHash: #innstillinger opens the settings view', () => {
+  assert.equal(SETTINGS_HASH, '#innstillinger');
+  assert.equal(viewForHash('#innstillinger'), 'settings');
+});
+
+test('#innstillinger on load opens Innstillinger; exactly one view shows', () => {
+  setupThree('#innstillinger').showing('settings');
+});
+
+test('«Innstillinger» switches in place with aria-current and the hash, and back to the others', () => {
+  const t = setupThree();
+  t.showing('byen');
+  t.tabs.settings.dispatch('click');
+  t.showing('settings');
+  t.tabs.blocklist.dispatch('click');
+  t.showing('blocklist');
+  t.tabs.settings.dispatch('keydown', { key: 'Enter' });
+  t.showing('settings');
+  t.tabs.byen.dispatch('click');
+  t.showing('byen');
+  assert.deepEqual(t.replaced, ['#innstillinger', '#blokkeringsliste', '#innstillinger', '/pages/app/app.html']);
 });

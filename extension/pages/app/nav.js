@@ -1,15 +1,20 @@
-// Top-bar navigation (Story 2.1, UX-DR3): «Byen» and «Blokkeringsliste» switch the view in place, without a
-// reload. Exactly one view is visible; the current tab carries aria-current="page"; the URL hash follows
-// through history.replaceState, and #blokkeringsliste on load opens the Blokkeringsliste view.
+// Top-bar navigation (Story 2.1, Story 4.1, UX-DR3): «Byen», «Blokkeringsliste» and «Innstillinger» switch
+// the view in place, without a reload. Exactly one view is visible; the current tab carries
+// aria-current="page"; the URL hash follows through history.replaceState, and #blokkeringsliste or
+// #innstillinger on load opens that view. Byen has no hash.
 
 export const BLOCKLIST_HASH = '#blokkeringsliste';
+export const SETTINGS_HASH = '#innstillinger';
+
+const HASHES = Object.freeze({ blocklist: BLOCKLIST_HASH, settings: SETTINGS_HASH });
 
 export function viewForHash(hash) {
-  return hash === BLOCKLIST_HASH ? 'blocklist' : 'byen';
+  for (const [view, viewHash] of Object.entries(HASHES)) if (hash === viewHash) return view;
+  return 'byen';
 }
 
 // links: [{ el, view, tab }] (tab: true for the nav tabs that carry aria-current; the wordmark is not one).
-// panels: { byen: el, blocklist: el }. onChange(view) runs after every switch to another view.
+// panels: { byen: el, blocklist: el, settings: el }. onChange(view) runs after every switch to another view.
 export function createNav({ links, panels, location, history, win = null, onChange = () => {} }) {
   let current = null;
 
@@ -29,7 +34,7 @@ export function createNav({ links, panels, location, history, win = null, onChan
 
   function navigate(view) {
     show(view);
-    const hash = view === 'blocklist' ? BLOCKLIST_HASH : '';
+    const hash = HASHES[view] ?? '';
     if ((location.hash || '') !== hash) {
       history.replaceState(null, '', hash || `${location.pathname}${location.search}`);
     }

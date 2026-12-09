@@ -141,7 +141,6 @@ test('malformed and unknown events are rejected unknownEvent, never throwing', (
 
 test('intents whose story is not built are rejected unknownEvent in every phase', () => {
   assert.deepEqual([...NOT_BUILT], [
-    'updateSettings',
     'setDemoMode', 'resetDemo',
   ]);
   for (const type of NOT_BUILT) {
@@ -151,8 +150,8 @@ test('intents whose story is not built are rejected unknownEvent in every phase'
 });
 
 test('unknownEvent beats wrongPhase and invalidPayload', () => {
-  // updateSettings is not built: unknownEvent, whatever its payload or the phase.
-  assertRejected(stateIn('running'), { type: 'updateSettings', extra: 1 }, 'unknownEvent');
+  // setDemoMode is not built: unknownEvent, whatever its payload or the phase.
+  assertRejected(stateIn('running'), { type: 'setDemoMode', extra: 1 }, 'unknownEvent');
   assertRejected(stateIn('running'), { type: 'bogus', extra: 1 }, 'unknownEvent');
 });
 
@@ -1972,4 +1971,113 @@ test('Story 3.3: nothing finished keeps the lock and finishedTypes []', () => {
   assert.deepEqual(out.state.lastChoice.finishedTypes, []);
   assert.equal(out.state.progress.real.pickLocked, true);
   assertRejected(out.state, { type: 'pickBuilding', buildingType: 2 }, 'wrongPhase', T0 + 26 * MIN);
+});
+
+// --- updateSettings (Story 4.1, FR-2, AD-15) ---------------------------------
+
+const SETTING_VALUES = Object.freeze({
+  lengthMin: [10, 45, 240],
+  breakMin: [1, 10, 60],
+  timerDisplay: ['corner', 'fullscreen', 'hidden'],
+  sound: [false, true],
+  warningSound: [true, false],
+});
+
+// Every key but settings is the same; settings equals the input's merged with `merged`.
+function assertOnlySettings(before, after, merged) {
+  for (const key of Object.keys(before)) {
+    if (key === 'settings') continue;
+    assert.deepEqual(after[key], before[key], `${key} unchanged`);
+  }
+  assert.deepEqual(Object.keys(after).sort(), Object.keys(before).sort());
+  assert.deepEqual(after.settings, { ...before.settings, ...merged });
+}
+
+test('updateSettings: each field, each value, in every phase (incl. boundaries) is merged alone, no effects', () => {
+  for (const phase of PHASES) {
+    for (const [field, values] of Object.entries(SETTING_VALUES)) {
+      for (const value of values) {
+        const s = stateIn(phase);
+        const out = run(s, { type: 'updateSettings', [field]: value }, T0);
+        assert.deepEqual(out.result, { ok: true }, `${field}=${value} in ${phase}`);
+        assert.deepEqual(out.effects, []);
+        assertOnlySettings(s, out.state, { [field]: value });
+      }
+    }
+  }
+});
+
+test('updateSettings: several fields at once are merged together; demo mode shares settings', () => {
+  const s = stateIn('idle', { mode: 'demo' });
+  const payload = { lengthMin: 30, breakMin: 15, timerDisplay: 'hidden', sound: false, warningSound: true };
+  const out = run(s, { type: 'updateSettings', ...payload }, T0);
+  assert.deepEqual(out.result, { ok: true });
+  assertOnlySettings(s, out.state, payload);
+});
+
+test('updateSettings: well-typed values outside their set are outOfRange in every phase', () => {
+  const cases = [
+    { lengthMin: 5 }, { lengthMin: 9 }, { lengthMin: 241 }, { lengthMin: 300 }, { lengthMin: 12.5 },
+    { lengthMin: -25 }, { lengthMin: Infinity }, { breakMin: 0 }, { breakMin: 61 }, { breakMin: 2.5 },
+    { timerDisplay: 'diagonal' }, { timerDisplay: '' }, { timerDisplay: 'Corner' },
+  ];
+  for (const phase of PHASES) {
+    for (const payload of cases) assertRejected(stateIn(phase), { type: 'updateSettings', ...payload }, 'outOfRange');
+  }
+});
+
+test('updateSettings: wrong type, missing value, unknown field or empty payload is invalidPayload', () => {
+  const cases = [
+    { lengthMin: '45' }, { lengthMin: NaN }, { lengthMin: undefined }, { lengthMin: null }, { breakMin: '' },
+    { timerDisplay: 5 }, { sound: 'yes' }, { sound: 1 }, { warningSound: 1 }, { warningSound: null },
+    { colour: 'red' }, { lengthMin: 45, colour: 'red' }, {},
+  ];
+  for (const phase of PHASES) {
+    for (const payload of cases) assertRejected(stateIn(phase), { type: 'updateSettings', ...payload }, 'invalidPayload');
+  }
+});
+
+test('updateSettings is all or nothing; a type error beats a range error; never wrongPhase', () => {
+  assertRejected(stateIn('idle'), { type: 'updateSettings', lengthMin: 45, breakMin: 0 }, 'outOfRange');
+  assertRejected(stateIn('idle'), { type: 'updateSettings', breakMin: 0, lengthMin: 45 }, 'outOfRange');
+  assertRejected(stateIn('idle'), { type: 'updateSettings', lengthMin: 45, sound: 'yes' }, 'invalidPayload');
+  assertRejected(stateIn('idle'), { type: 'updateSettings', lengthMin: 5, sound: 'yes' }, 'invalidPayload');
+  for (const phase of PHASES) {
+    const out = run(stateIn(phase), { type: 'updateSettings', lengthMin: 45 }, T0);
+    assert.notEqual(out.result.reason, 'wrongPhase');
+  }
+});
+
+test('updateSettings while running: the session keeps its length, end and gain; the next session uses the new one', () => {
+  const s = stateIn('running');
+  const changed = run(s, { type: 'updateSettings', lengthMin: 45 }, T0 + 5 * MIN).state;
+  assert.deepEqual(changed.session, s.session);
+  // The heartbeat kept lastSeen fresh, so there is no gap.
+  const done = run({ ...changed, lastSeen: T0 + 25 * MIN - 30000 }, { type: 'tick' }, T0 + 25 * MIN).state;
+  assert.equal(done.phase, 'choice');
+  assert.equal(done.progress.real.minutes, 25);
+  assert.deepEqual(done.lastChoice, { gainMin: 25, finishedTypes: [] });
+  const next = run(done, { type: 'startSession' }, T0 + 26 * MIN).state;
+  assert.equal(next.session.lengthMin, 45);
+  assert.equal(next.session.endsAt, T0 + 26 * MIN + 45 * MIN);
+});
+
+test('updateSettings: the next startSession from idle, choice and break uses the new lengthMin', () => {
+  for (const phase of ['idle', 'choice', 'break']) {
+    const changed = run(stateIn(phase), { type: 'updateSettings', lengthMin: 45 }, T0).state;
+    const out = run(changed, { type: 'startSession' }, T0 + MIN);
+    assert.equal(out.state.session.lengthMin, 45, phase);
+    assert.equal(out.state.session.endsAt, T0 + MIN + 45 * MIN, phase);
+  }
+});
+
+test('updateSettings during a break: breakEndsAt stays; the next chooseBreak uses the new breakMin (real and demo)', () => {
+  const s = stateIn('break');
+  const changed = run(s, { type: 'updateSettings', breakMin: 10 }, T0 + MIN).state;
+  assert.equal(changed.breakEndsAt, s.breakEndsAt);
+  for (const [mode, unit] of [['real', MIN], ['demo', 1000]]) {
+    const choice = run(stateIn('choice', { mode }), { type: 'updateSettings', breakMin: 10 }, T0).state;
+    const out = run(choice, { type: 'chooseBreak' }, T0 + MIN);
+    assert.equal(out.state.breakEndsAt, T0 + MIN + 10 * unit, mode);
+  }
 });

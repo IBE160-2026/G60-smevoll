@@ -1,7 +1,8 @@
 // Loads the real Focus App tab entry (pages/app/app.js) with fake chrome and document globals:
 // the HUD view is registered on #hud, the island on #island and #summary; both render the first snapshot,
 // redraw on visibilitychange and (debounced) resize, and send intents. The Blokkeringsliste view (Story 2.1)
-// is registered on #blocklist, and the top-bar tabs switch between it and Byen (#byen) in place.
+// is registered on #blocklist and the Innstillinger view (Story 4.1) on #settings, and the top-bar tabs switch
+// between them and Byen (#byen) in place.
 import { test, mock, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { initialState } from '../extension/core/state.js';
@@ -55,10 +56,13 @@ const blocklistRoot = fakeElement(fakeDoc, 'main', { class: 'blocklist-page', id
 const wordmark = fakeElement(fakeDoc, 'a', { class: 'wordmark', href: 'app.html' });
 const byenTab = fakeElement(fakeDoc, 'a', { href: 'app.html', 'aria-current': 'page' });
 const listTab = fakeElement(fakeDoc, 'a', { href: '#blokkeringsliste' });
+const settingsRoot = fakeElement(fakeDoc, 'main', { class: 'settings-page', id: 'settings', hidden: '' });
+const settingsTab = fakeElement(fakeDoc, 'a', { href: '#innstillinger' });
 const selectors = {
   '.wordmark': wordmark,
   '.tabs a[href="app.html"]': byenTab,
   '.tabs a[href="#blokkeringsliste"]': listTab,
+  '.tabs a[href="#innstillinger"]': settingsTab,
 };
 const location = { pathname: '/pages/app/app.html', search: '', hash: '' };
 const replaced = [];
@@ -70,7 +74,7 @@ globalThis.document = {
   visibilityState: 'visible',
   getElementById: (id) => {
     requestedIds.push(id);
-    return { hud: hudRoot, island: islandRoot, summary: summaryRoot, byen: byenRoot, blocklist: blocklistRoot, streak: streakRoot }[id] ?? null;
+    return { hud: hudRoot, island: islandRoot, summary: summaryRoot, byen: byenRoot, blocklist: blocklistRoot, settings: settingsRoot, streak: streakRoot }[id] ?? null;
   },
   querySelector: (selector) => selectors[selector] ?? null,
   addEventListener: (type, fn) => {
@@ -269,4 +273,39 @@ test('no markSeen while Blokkeringsliste hides Byen; switching back to Byen send
   mock.timers.tick(1900);
   await flush();
   assert.deepEqual(markSeens(), [{ type: 'markSeen', finishedCount: 0, minutes: 40 }]);
+});
+
+// --- Story 4.1: Innstillinger ---------------------------------------------------
+
+test('app.js renders the Innstillinger view into #settings, filled from the stored settings', () => {
+  assert.ok(requestedIds.includes('settings'));
+  assert.equal(settingsRoot.querySelector('[data-field="lengthMin"]').value, '25');
+  assert.equal(settingsRoot.querySelector('[data-field="breakMin"]').value, '5');
+});
+
+test('the «Innstillinger» tab switches in place; a committed field sends updateSettings; onChanged refills it', async () => {
+  settingsTab.dispatch('click');
+  assert.equal(settingsRoot.hidden, false);
+  assert.equal(byenRoot.hidden, true);
+  assert.equal(blocklistRoot.hidden, true);
+  assert.equal(settingsTab.getAttribute('aria-current'), 'page');
+  assert.equal(replaced.at(-1), '#innstillinger');
+
+  sent.length = 0;
+  const field = settingsRoot.querySelector('[data-field="lengthMin"]');
+  field.value = '45';
+  field.dispatch('change');
+  await flush();
+  assert.deepEqual(sent, [{ type: 'updateSettings', lengthMin: 45 }]);
+  assert.equal(settingsRoot.querySelector('[data-saved="lengthMin"]').textContent, 'Lagret');
+
+  stored = initialState();
+  stored.settings.breakMin = 12;
+  for (const fn of changeListeners) fn();
+  await flush();
+  assert.equal(settingsRoot.querySelector('[data-field="breakMin"]').value, '12');
+
+  byenTab.dispatch('click');
+  assert.equal(settingsRoot.hidden, true);
+  assert.equal(byenRoot.hidden, false);
 });

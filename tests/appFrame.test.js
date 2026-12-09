@@ -27,17 +27,37 @@ test('the wordmark reads «Focus App» and links to app.html', () => {
   assert.match(match[1], /<svg width="26" height="26"[^>]*aria-hidden="true"/);
 });
 
-test('the nav has two tabs: «Byen» (current page) then «Blokkeringsliste»', () => {
+test('the nav has three tabs: «Byen» (current page), «Blokkeringsliste», «Innstillinger» (Story 4.1)', () => {
   const nav = html.match(/<nav class="tabs">([\s\S]*?)<\/nav>/);
   assert.ok(nav, 'nav exists');
   const links = [...nav[1].matchAll(/<a ([^>]*)>([\s\S]*?)<\/a>/g)];
-  assert.equal(links.length, 2);
+  assert.equal(links.length, 3);
   assert.equal(textOf(links[0][2]), 'Byen');
   assert.match(links[0][1], /href="app\.html"/);
   assert.match(links[0][1], /aria-current="page"/);
   assert.equal(textOf(links[1][2]), 'Blokkeringsliste');
   assert.match(links[1][1], /href="#blokkeringsliste"/);
   assert.doesNotMatch(links[1][1], /aria-current/);
+  assert.equal(textOf(links[2][2]), 'Innstillinger');
+  assert.match(links[2][1], /href="#innstillinger"/);
+  assert.doesNotMatch(links[2][1], /aria-current/);
+});
+
+test('the Innstillinger view slot (Story 4.1) is a sibling of the world, hidden at first', () => {
+  assert.match(html, /<main class="settings-page" id="settings" hidden><\/main>/);
+  const rules = cssRules(readFileSync(join(APP, 'app.css'), 'utf8'));
+  assert.equal(findRule(rules, '.settings-page[hidden]').decls.get('display'), 'none');
+});
+
+test('between 620 and 1000px the top bar may wrap instead of overflowing (three tabs and the streak)', () => {
+  const rules = cssRules(readFileSync(join(APP, 'app.css'), 'utf8'));
+  // The second .topbar rule is the one inside @media (max-width: 1000px).
+  const topbars = rules.filter((rule) => rule.selector === '.topbar');
+  assert.ok(topbars.length >= 2);
+  const medium = topbars[1].decls;
+  assert.equal(medium.get('flex-wrap'), 'wrap');
+  assert.equal(medium.get('min-height'), '64px');
+  assert.equal(medium.get('height'), 'auto');
 });
 
 test('the Blokkeringsliste view slot is a sibling of the world, hidden at first', () => {
@@ -68,7 +88,7 @@ test('the streak slot (Story 3.4) sits in the top bar after the nav, empty and n
 });
 
 test('no later-story content in the frame', () => {
-  for (const text of [/Innstillinger/, /demo/i, /aria-label/]) {
+  for (const text of [/demo/i, /Tidtaker/, /Lyd når/, /aria-label/]) {
     assert.doesNotMatch(html, text);
   }
 });

@@ -1,0 +1,271 @@
+// Story 4.1 (FR-2, UX-DR19/22/24): the Innstillinger view in pages/app/settings.js.
+import { test, mock, afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  createSettingsView,
+  viewHtml,
+  errorText,
+  parseMinutes,
+  LENGTH_FIELDS,
+  SAVED_MS,
+} from '../extension/pages/app/settings.js';
+import { initialState } from '../extension/core/state.js';
+import { createDoc, fakeElement, textOf } from './fakeDom.js';
+
+const flush = () => new Promise((resolve) => setImmediate(resolve));
+
+afterEach(() => {
+  mock.timers.reset();
+});
+
+const snapshot = (settings = {}) => {
+  const s = initialState();
+  return { ...s, settings: { ...s.settings, ...settings } };
+};
+
+// Builds the view on a fake root. reply(message) gives the shell's reply for each sent intent.
+function setup({ reply = () => ({ ok: true }), settings = {} } = {}) {
+  mock.timers.reset();
+  mock.timers.enable({ apis: ['setTimeout'] });
+  const doc = createDoc();
+  const root = fakeElement(doc, 'main', { id: 'settings' });
+  const sent = [];
+  const log = mock.fn();
+  const view = createSettingsView({
+    root,
+    doc,
+    send: async (message) => {
+      sent.push(message);
+      return reply(message);
+    },
+    log,
+  });
+  const part = (key) => ({
+    input: root.querySelector(`[data-field="${key}"]`),
+    saved: root.querySelector(`[data-saved="${key}"]`),
+    message: root.querySelector(`[data-message="${key}"]`),
+  });
+  view(snapshot(settings));
+  // Types a value into a focused field and commits it with `change`.
+  const change = async (key, value, { blur = false } = {}) => {
+    const { input } = part(key);
+    input.focus();
+    input.value = value;
+    input.dispatch('change');
+    if (blur) leave(key);
+    await flush();
+  };
+  const leave = (key) => {
+    doc.activeElement = null;
+    part(key).input.dispatch('blur');
+  };
+  return { doc, root, sent, log, view, part, change, leave };
+}
+
+// Pure helpers
+
+test('errorText names each field\'s whole-minute range', () => {
+  assert.equal(errorText(LENGTH_FIELDS[0]), 'Velg et helt tall fra 10 til 240.');
+  assert.equal(errorText(LENGTH_FIELDS[1]), 'Velg et helt tall fra 1 til 60.');
+});
+
+test('parseMinutes: numbers, a decimal comma, and \'\' for an empty field', () => {
+  assert.equal(parseMinutes('45'), 45);
+  assert.equal(parseMinutes(' 5 '), 5);
+  assert.equal(parseMinutes('12,5'), 12.5);
+  assert.equal(parseMinutes('12.5'), 12.5);
+  assert.equal(parseMinutes(''), '');
+  assert.equal(parseMinutes('  '), '');
+  for (const odd of ['abc', '1e2', '0x1e', '+45', '-5', '4 5', '12,5,0']) assert.equal(parseMinutes(odd), '', odd);
+});
+
+test('viewHtml: heading, «Øktlengde» and «Pauselengde» as whole-minute number inputs with unit and linked message', () => {
+  const html = viewHtml();
+  assert.match(html, /<h1 id="settings-title" class="t-headline">Innstillinger<\/h1>/);
+  assert.match(html, /<label class="settings-label" for="settings-lengthMin">Øktlengde<\/label>/);
+  assert.match(html, /<label class="settings-label" for="settings-breakMin">Pauselengde<\/label>/);
+  assert.match(html, /id="settings-lengthMin"[^>]*type="number"[^>]*min="10" max="240" step="1"[^>]*aria-describedby="settings-lengthMin-unit settings-lengthMin-message"/);
+  assert.match(html, /id="settings-breakMin"[^>]*type="number"[^>]*min="1" max="60" step="1"[^>]*aria-describedby="settings-breakMin-unit settings-breakMin-message"/);
+  assert.match(html, /<span id="settings-lengthMin-unit" class="settings-unit">min<\/span>/);
+  assert.match(html, /<p id="settings-lengthMin-message" class="settings-message" data-message="lengthMin" aria-live="polite"><\/p>/);
+  assert.match(html, /data-saved="lengthMin" role="status"/);
+  assert.match(textOf(html), /Endringer gjelder fra neste økt eller pause\./);
+  // No Save button, no confirmation, nothing from later stories yet.
+  assert.doesNotMatch(html, /<button|<form|Lagre\b|role="switch"|type="radio"/);
+  assert.doesNotMatch(html, /!/);
+});
+
+// Binder
+
+test('the fields are filled from the snapshot and follow later snapshots', () => {
+  const t = setup({ settings: { lengthMin: 30, breakMin: 7 } });
+  assert.equal(t.part('lengthMin').input.value, '30');
+  assert.equal(t.part('breakMin').input.value, '7');
+  t.view(snapshot({ lengthMin: 45, breakMin: 10 }));
+  assert.equal(t.part('lengthMin').input.value, '45');
+  assert.equal(t.part('breakMin').input.value, '10');
+});
+
+test('a snapshot does not overwrite the field Ida is typing in', () => {
+  const t = setup();
+  const { input } = t.part('lengthMin');
+  input.focus();
+  input.value = '4';
+  t.view(snapshot({ lengthMin: 30 }));
+  assert.equal(input.value, '4');
+  assert.equal(t.part('breakMin').input.value, '5');
+});
+
+test('change sends updateSettings with the number; ok shows «Lagret» for about 2 s; nothing else is sent', async () => {
+  const t = setup();
+  await t.change('lengthMin', '45');
+  assert.deepEqual(t.sent, [{ type: 'updateSettings', lengthMin: 45 }]);
+  const { saved, message, input } = t.part('lengthMin');
+  assert.equal(saved.textContent, 'Lagret');
+  assert.equal(message.textContent, '');
+  assert.equal(input.hasAttribute('aria-invalid'), false);
+  assert.equal(t.part('breakMin').saved.textContent, '');
+  mock.timers.tick(SAVED_MS - 1);
+  assert.equal(saved.textContent, 'Lagret');
+  mock.timers.tick(1);
+  assert.equal(saved.textContent, '');
+  await t.change('breakMin', '10');
+  assert.deepEqual(t.sent[1], { type: 'updateSettings', breakMin: 10 });
+  assert.equal(t.part('breakMin').saved.textContent, 'Lagret');
+});
+
+test('Enter commits once; the change that follows for the same text is not sent again', async () => {
+  const t = setup();
+  const { input } = t.part('lengthMin');
+  input.focus();
+  input.value = '50';
+  input.dispatch('keydown', { key: 'Enter' });
+  input.dispatch('change');
+  await flush();
+  assert.deepEqual(t.sent, [{ type: 'updateSettings', lengthMin: 50 }]);
+});
+
+test('rejected values show the inline message, no «Lagret», and the last valid value on blur', async () => {
+  const cases = [
+    ['lengthMin', '5', 'outOfRange', 'Velg et helt tall fra 10 til 240.', 5],
+    ['lengthMin', '300', 'outOfRange', 'Velg et helt tall fra 10 til 240.', 300],
+    ['lengthMin', '12,5', 'outOfRange', 'Velg et helt tall fra 10 til 240.', 12.5],
+    ['lengthMin', '', 'invalidPayload', 'Velg et helt tall fra 10 til 240.', ''],
+    ['breakMin', '0', 'outOfRange', 'Velg et helt tall fra 1 til 60.', 0],
+    ['breakMin', '', 'invalidPayload', 'Velg et helt tall fra 1 til 60.', ''],
+  ];
+  for (const [key, value, reason, text, sentValue] of cases) {
+    const t = setup({ reply: () => ({ ok: false, reason }) });
+    await t.change(key, value);
+    assert.deepEqual(t.sent, [{ type: 'updateSettings', [key]: sentValue }], `${key} ${value}`);
+    const { input, saved, message } = t.part(key);
+    assert.equal(message.textContent, text);
+    assert.equal(input.getAttribute('aria-invalid'), 'true');
+    assert.equal(saved.textContent, '');
+    assert.equal(input.value, value, 'kept while focused');
+    t.leave(key);
+    assert.equal(input.value, key === 'lengthMin' ? '25' : '5', 'last valid value on blur');
+    assert.equal(message.textContent, text, 'message stays after blur');
+  }
+});
+
+test('a rejection that arrives after Ida left the field restores the last valid value at once', async () => {
+  const t = setup({ reply: () => ({ ok: false, reason: 'outOfRange' }) });
+  await t.change('lengthMin', '5', { blur: true });
+  assert.equal(t.part('lengthMin').input.value, '25');
+  assert.equal(t.part('lengthMin').message.textContent, 'Velg et helt tall fra 10 til 240.');
+});
+
+test('the message goes away at the next accepted change', async () => {
+  let ok = false;
+  const t = setup({ reply: () => (ok ? { ok: true } : { ok: false, reason: 'outOfRange' }) });
+  await t.change('lengthMin', '5');
+  ok = true;
+  await t.change('lengthMin', '45');
+  const { input, message, saved } = t.part('lengthMin');
+  assert.equal(message.textContent, '');
+  assert.equal(input.hasAttribute('aria-invalid'), false);
+  assert.equal(saved.textContent, 'Lagret');
+});
+
+test('leaving with a pending valid change after an error keeps the typed value', async () => {
+  let ok = false;
+  let release;
+  const t = setup({
+    reply: () => (ok ? new Promise((resolve) => { release = () => resolve({ ok: true }); }) : { ok: false, reason: 'outOfRange' }),
+  });
+  await t.change('lengthMin', '5');
+  ok = true;
+  const { input } = t.part('lengthMin');
+  input.focus();
+  input.value = '45';
+  input.dispatch('change');
+  t.leave('lengthMin');
+  assert.equal(input.value, '45', 'not reset while the reply is pending');
+  release();
+  await flush();
+  assert.equal(t.part('lengthMin').saved.textContent, 'Lagret');
+});
+
+test('a failed send or an unexpected reply only logs and shows no «Lagret»', async () => {
+  for (const reply of [() => undefined, () => ({ ok: false, reason: 'unknownEvent' }), () => { throw new Error('gone'); }]) {
+    const t = setup({ reply });
+    await t.change('lengthMin', '45', { blur: true });
+    assert.equal(t.part('lengthMin').saved.textContent, '');
+    assert.equal(t.part('lengthMin').message.textContent, '');
+    assert.equal(t.part('lengthMin').input.value, '25');
+    assert.ok(t.log.mock.callCount() >= 1);
+  }
+});
+
+test('the view only sends updateSettings and never touches chrome.storage (AD-1)', () => {
+  const source = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'extension', 'pages', 'app', 'settings.js'), 'utf8');
+  assert.doesNotMatch(source, /chrome\./);
+  assert.doesNotMatch(source, /INTENTS\.(?!updateSettings)/);
+});
+
+test('a failed send while the field keeps focus: Enter retries the same text, and blur shows the stored value', async () => {
+  let fail = true;
+  const t = setup({ reply: () => (fail ? undefined : { ok: true }) });
+  await t.change('lengthMin', '45');
+  const { input, saved } = t.part('lengthMin');
+  assert.equal(saved.textContent, '');
+  assert.equal(input.value, '45');
+  fail = false;
+  input.dispatch('keydown', { key: 'Enter' });
+  await flush();
+  assert.deepEqual(t.sent, [{ type: 'updateSettings', lengthMin: 45 }, { type: 'updateSettings', lengthMin: 45 }]);
+  assert.equal(saved.textContent, 'Lagret');
+
+  const u = setup({ reply: () => undefined });
+  await u.change('lengthMin', '45');
+  u.leave('lengthMin');
+  assert.equal(u.part('lengthMin').input.value, '25', 'the unsaved value is not left showing');
+});
+
+test('a change from another tab while the field had focus shows when Ida leaves it', () => {
+  const t = setup();
+  const { input } = t.part('lengthMin');
+  input.focus();
+  t.view(snapshot({ lengthMin: 35 }));
+  assert.equal(input.value, '25');
+  t.leave('lengthMin');
+  assert.equal(input.value, '35');
+});
+
+test('an accepted value stays on blur while its snapshot is on the way, then a newer change from elsewhere wins', async () => {
+  const t = setup();
+  await t.change('lengthMin', '45');
+  const { input } = t.part('lengthMin');
+  t.leave('lengthMin');
+  assert.equal(input.value, '45', 'not reset to the old stored 25');
+  t.view(snapshot({ lengthMin: 45 }));
+  assert.equal(input.value, '45');
+  input.focus();
+  t.view(snapshot({ lengthMin: 30 }));
+  t.leave('lengthMin');
+  assert.equal(input.value, '30');
+});

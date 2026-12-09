@@ -1187,3 +1187,56 @@ await chrome.storage.local.set(s);
   1. Gjør vinduet smalere enn 620 px.
   2. Gjør vinduet bredt igjen og zoom til 200 % (Ctrl + +).
 - **Forventet resultat:** Steg 1: toppfeltet brytes, og «N dager på rad» står på en egen rad under ordmerket og fanene. Steg 2: teksten er hel og lesbar, ikke kuttet eller over fanene. Zoom tilbake til 100 % etterpå.
+
+## Story 4.1: Økt- og pauselengde
+
+Toppfeltet har en tredje fane, «Innstillinger», som bytter visning i samme fane. Der står «Øktlengde» (10–240 min) og «Pauselengde» (1–60 min) som tallfelt i hele minutter. En endring lagres når feltet sender `change` (Enter, når du forlater feltet, eller pilene i feltet), og «Lagret» vises ved feltet i omtrent 2 sekunder. Det finnes ingen Lagre-knapp og ingen bekreftelse. Lagrede verdier kan leses i service worker-konsollen med `(await chrome.storage.local.get('settings')).settings`.
+
+### MT-4.1-01 — Endre begge lengdene og se «Lagret»
+
+- **Krav:** FR-2, UX-DR3, UX-DR19, UX-DR24
+- **Steg:**
+  1. Åpne Focus App og klikk «Innstillinger» i toppfeltet. Trykk deretter Tab fra «Blokkeringsliste» og Enter på «Innstillinger» for å se at tastaturet virker.
+  2. Skriv 45 i «Øktlengde» og trykk Enter.
+  3. Skriv 10 i «Pauselengde» og trykk Tab ut av feltet.
+  4. Gå til Byen.
+- **Forventet resultat:** Steg 1: «Innstillinger» har gull bakgrunn og `aria-current="page"`, adressen slutter på `#innstillinger`, feltene viser 25 og 5 med «min» bak. Steg 2 og 3: «Lagret» vises ved feltet du endret i omtrent 2 sekunder og forsvinner, ingen dialog vises, og `settings` i konsollen viser `lengthMin: 45` og `breakMin: 10`. Steg 4: «Start økt» har undertekst «+45 min til ‹bygget›».
+
+### MT-4.1-02 — Verdier utenfor området beholder den gamle verdien
+
+- **Krav:** FR-2, UX-DR19, UX-DR22
+- **Steg:**
+  1. Skriv 5 i «Øktlengde» og trykk Enter. Trykk Tab ut av feltet.
+  2. Gjenta med 300, 12,5 og et tomt felt.
+  3. Skriv 0 og deretter 61 i «Pauselengde» og trykk Enter for hver.
+  4. Skriv 30 i «Øktlengde» og trykk Enter.
+- **Forventet resultat:** Steg 1–2: under feltet står «Velg et helt tall fra 10 til 240.», feltet får rød kant, ingen «Lagret» vises, og når feltet mister fokus viser det den forrige gyldige verdien igjen. Steg 3: «Velg et helt tall fra 1 til 60.». `settings` i konsollen er uendret etter hvert forsøk. Steg 4: meldingen forsvinner og «Lagret» vises.
+
+### MT-4.1-03 — Endringen gjelder fra neste økt og neste pause
+
+- **Krav:** FR-2, AD-15
+- **Steg:**
+  1. Sett øktlengden til 25 og pauselengden til 5. Start en økt i Byen.
+  2. Mens økta går, sett «Øktlengde» til 45 i Innstillinger, og gå tilbake til Byen.
+  3. Stopp økta og start en ny.
+  4. Sett øktlengden til 10, start en økt og vent til den er ferdig. Klikk «Ta pause · 5 min». Sett så «Pauselengde» til 10 i Innstillinger.
+  5. Start en økt, vent til den er ferdig, og klikk «Ta pause».
+- **Forventet resultat:** Steg 2: nedtellingen og den ventende buen i Byen er uendret (25-minuttersøkta). Steg 3: den nye økta teller ned fra 45:00. Steg 4: pausen teller fortsatt ned fra 5 minutter. Steg 5: valget etter økta viser «Ta pause · 10 min», og pausen teller ned fra 10:00. Sett lengdene tilbake til 25 og 5 etterpå.
+
+### MT-4.1-04 — Verdien overlever at Chrome startes på nytt, og følger andre faner
+
+- **Krav:** FR-2, NFR-2, NFR-3
+- **Steg:**
+  1. Sett «Øktlengde» til 40 og «Pauselengde» til 8.
+  2. Åpne `app.html#innstillinger` i en ekstra fane ved siden av, og sett «Øktlengde» til 35 der. Se på den første fanen.
+  3. Lukk Chrome helt og åpne den igjen. Åpne Focus App og gå til Innstillinger.
+- **Forventet resultat:** Steg 2: den første fanen viser 35 uten omlasting, og Byen der viser «+35 min til ‹bygget›». Steg 3: feltene viser 35 og 8. Sett lengdene tilbake til 25 og 5 etterpå.
+
+### MT-4.1-05 — Toppfeltet med tre faner mellom 620 og 1000 px
+
+- **Krav:** UX-DR3, UX-DR23
+- **Steg:**
+  1. Gjør vinduet omtrent 1000 px bredt, deretter 700 px og 630 px, og se på toppfeltet i hver bredde.
+  2. Gjør vinduet smalere enn 620 px.
+  3. Zoom til 200 % i et bredt vindu.
+- **Forventet resultat:** Steg 1: ordmerket, de tre fanene og «N dager på rad» står på én rad når de får plass; hvis de ikke får plass, står «N dager på rad» på en egen rad under, uten at noe overlapper eller kuttes. Steg 2: som i MT-3.4-05, rekka på egen rad. Steg 3: alt er lesbart og fanene kan nås med Tab. Zoom tilbake til 100 % etterpå.

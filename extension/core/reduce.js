@@ -21,7 +21,6 @@ export const REASONS = Object.freeze({
 
 // Intents whose story is not built yet: rejected with unknownEvent.
 export const NOT_BUILT = Object.freeze([
-  'updateSettings',
   'setDemoMode',
   'resetDemo',
 ]);
@@ -48,6 +47,7 @@ const ACCEPTED_IN = Object.freeze({
   removeBlocked: ['idle', 'running', 'choice', 'break'],
   countdownExpired: ['running'],
   pickBuilding: ['idle', 'running', 'choice', 'break'],
+  updateSettings: ['idle', 'running', 'choice', 'break'],
 });
 
 // Allowed payload fields besides `type`, all required.
@@ -62,6 +62,20 @@ const PAYLOAD_FIELDS = Object.freeze({
   removeBlocked: ['domain'],
   countdownExpired: [],
   pickBuilding: ['buildingType'],
+});
+
+// updateSettings (FR-2, AD-15, Story 4.1): the five settings fields. Each check takes a value of the
+// right type and says whether it is inside its set; isType decides invalidPayload, inSet outOfRange.
+const isNumber = (value) => typeof value === 'number' && !Number.isNaN(value);
+const isBoolean = (value) => typeof value === 'boolean';
+const wholeIn = (min, max) => (value) => Number.isInteger(value) && value >= min && value <= max;
+const TIMER_DISPLAYS = Object.freeze(['corner', 'fullscreen', 'hidden']);
+const SETTINGS_RULES = Object.freeze({
+  lengthMin: { isType: isNumber, inSet: wholeIn(10, 240) },
+  breakMin: { isType: isNumber, inSet: wholeIn(1, 60) },
+  timerDisplay: { isType: (value) => typeof value === 'string', inSet: (value) => TIMER_DISPLAYS.includes(value) },
+  sound: { isType: isBoolean, inSet: () => true },
+  warningSound: { isType: isBoolean, inSet: () => true },
 });
 
 function reject(state, reason) {
@@ -230,10 +244,31 @@ function reducePick(input, event) {
   return accept(state, []);
 }
 
+// updateSettings (FR-2, AD-15): any phase, a partial payload of known fields merged into settings, all
+// or nothing. Checks in order: empty payload, unknown field or wrong type in any field → invalidPayload;
+// then a value outside its set in any field → outOfRange. Never touches session, breakEndsAt or anything
+// but settings, so a running session or break keeps its length; the next startSession/chooseBreak reads
+// the new value. No effects in this story (Story 4.3 adds checkActiveTab for timerDisplay).
+function reduceSettings(input, event) {
+  const fields = Object.keys(event).filter((key) => key !== 'type');
+  if (fields.length === 0) return reject(input, REASONS.invalidPayload);
+  for (const field of fields) {
+    const rule = Object.hasOwn(SETTINGS_RULES, field) ? SETTINGS_RULES[field] : null;
+    if (rule === null || !rule.isType(event[field])) return reject(input, REASONS.invalidPayload);
+  }
+  for (const field of fields) {
+    if (!SETTINGS_RULES[field].inSet(event[field])) return reject(input, REASONS.outOfRange);
+  }
+  const state = structuredClone(input);
+  for (const field of fields) state.settings[field] = event[field];
+  return accept(state, []);
+}
+
 function reduceIntent(input, event, now) {
   const { type } = event;
   if (!ACCEPTED_IN[type].includes(input.phase)) return reject(input, REASONS.wrongPhase);
   if (type === 'pickBuilding') return reducePick(input, event);
+  if (type === 'updateSettings') return reduceSettings(input, event);
   if (!hasExactFields(event, PAYLOAD_FIELDS[type])) return reject(input, REASONS.invalidPayload);
 
   if (type === 'openApp') return accept(input, [focusApp()]);

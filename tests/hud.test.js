@@ -947,3 +947,17 @@ test('AC: idle after unseen finishes [1,1], 15 min, seen {0, 50}: bar gold is al
   assert.equal(model.gainNote, '+85 min siden sist');
   assert.deepEqual(segments(hudHtml(model)), [['bar-new', 0, 25]]);
 });
+
+test('Story 4.1: changed lengths show in idle and choice labels; a running HUD keeps the session length', () => {
+  const idle = state({}, { minutes: 25 });
+  idle.settings.lengthMin = 45;
+  assert.match(text(render(idle)), /Start økt \+45 min til stabburet/);
+  const choice = state({ phase: 'choice', lastChoice: { gainMin: 25, finishedTypes: [] } }, { minutes: 25 });
+  choice.settings.lengthMin = 45;
+  choice.settings.breakMin = 10;
+  assert.match(text(render(choice)), /Ny økt \+45 min til stabburet Ta pause · 10 min/);
+  const before = running(600000);
+  const after = running(600000);
+  after.settings.lengthMin = 45;
+  assert.equal(render(after), render(before));
+});
