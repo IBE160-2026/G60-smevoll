@@ -92,3 +92,7 @@
 - [ ] 2026-12-10 [story-4-4-fullskjermvindu](977-2026-12-10-03-05-13-story-4-4-fullskjermvindu.md) — fullskjermvinduet lukkes aldri av utvidelsen; står åpent etter bytte bort fra «Fullskjerm», og minimert vindu gjenopprettes ikke
 - [ ] 2026-12-10 [story-5-1-demotid-og-demoby](976-2026-12-10-03-11-14-story-5-1-demotid-og-demoby.md) — sett story 5-1 til `done` i sprint-status etter menneskelig gjennomgang
 - [ ] 2026-12-10 [story-5-1-demotid-og-demoby](976-2026-12-10-03-11-14-story-5-1-demotid-og-demoby.md) — bekreft autonom beslutning: `hideAll` ved modusbytte og `resetDemo`
+- [ ] 2026-12-10 [story-5-2-demomodus-i-appen](975-2026-12-10-03-18-44-story-5-2-demomodus-i-appen.md) — kjør manuelle Chrome-tester MT-5.2-01..05 (særlig Flow 5 alene og låst bryter under økt/valg/pause)
+- [ ] 2026-12-10 [story-5-2-demomodus-i-appen](975-2026-12-10-03-18-44-story-5-2-demomodus-i-appen.md) — sett story 5-2 til `done` i sprint-status etter menneskelig gjennomgang
+- [ ] 2026-12-10 [story-5-2-demomodus-i-appen](975-2026-12-10-03-18-44-story-5-2-demomodus-i-appen.md) — bekreft autonome beslutninger: Enter veksler bryteren, ingen «Lagret» for demokontrollene, intet merke i fullskjermvinduet
+- [ ] 2026-12-10 [story-5-2-demomodus-i-appen](975-2026-12-10-03-18-44-story-5-2-demomodus-i-appen.md) — fokus faller til body hvis demobryteren/-knappen har fokus når en økt startes fra en annen fane
