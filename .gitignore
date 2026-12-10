@@ -70,3 +70,7 @@ Thumbs.db
 
 # Impeccable review screenshots (regenerable tool output)
 **/.impeccable/review/
+
+# Packed extension output (Pack extension in chrome://extensions, MT-5.4-01); the .pem is a private key
+*.crx
+*.pem

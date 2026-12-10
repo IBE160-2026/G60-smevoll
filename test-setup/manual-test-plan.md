@@ -1,10 +1,57 @@
 # Manuell testplan — Focus App
 
-Tester som krever Chrome og ikke kan kjøres som enhetstester. Planen vokser med hver story.
+Tester som krever Chrome og ikke kan kjøres som enhetstester. Planen er ferdig for v1.0.0 (Story 5.4): den dekker FR-1, FR-2, FR-3, FR-5 og FR-8 til FR-13, og har en resultattabell for SM-1 nederst.
 
 **Oppsett:** Chrome 158 eller nyere. Last inn `extension/` som utpakket utvidelse (se README). Fest ikonet til verktøylinjen.
 
 **Format:** hver test har ID, krav, steg og forventet resultat. Noter dato, Chrome-versjon og bestått/feilet når testen kjøres.
+
+## Slik brukes planen
+
+1. Les README-en og installer utvidelsen fra `extension/`.
+2. Start fra en ren tilstand (under), og legg inn testsidene fra `test-setup/test-blocklist.md`.
+3. Kjør testene i rekkefølge. Noen tester ber deg forkorte en økt; bruk da snarveien i innledningen til «Story 1.5» (service worker-konsollen), eller sett øktlengden til 10 minutter i «Innstillinger» når testen ikke sier noe om lengden.
+4. Fyll inn tabellen «Resultater (SM-1)» nederst for hver test.
+
+**Ren tilstand:** fjern utvidelsen på `chrome://extensions` («Fjern») og last inn `extension/` på nytt med «Load unpacked». Det sletter all lagret tilstand: byen, dagene på rad, innstillingene og blokkeringslista er tilbake til en ny installasjon. Oppdateringsknappen («Last inn på nytt») beholder lagret tilstand. Se også «Slik nullstilles lista (ren tilstand)» i `test-setup/test-blocklist.md`.
+
+**Kanttilfeller som allerede er dekket:** sider uten varselvindu (MT-2.8-03, MT-2.8-04), utvidelsen lastes inn på nytt (MT-2.8-05), økta fortsetter etter at Chrome er lukket (MT-1.8-01), rutebytte i en enkeltsideapp (MT-2.5-07) og Flow 5 (MT-5.2-01).
+
+## Dekning: manuelle tester (NFR-6)
+
+Blokkering og innstillinger testes for hånd. Tabellen viser hvilke tester som har kravet på «Krav»-linja si.
+
+| Krav | Hva | Tester |
+|------|-----|--------|
+| FR-1 | Starte en økt | MT-1.1-01, MT-1.1-02, MT-1.1-04, MT-1.5-01, MT-5.4-02 |
+| FR-2 | Økt- og pauselengde | MT-4.1-01, MT-4.1-02, MT-4.1-03, MT-4.1-04, MT-4.3-01 |
+| FR-3 | Visning av tidtakeren | MT-4.2-03, MT-4.3-01, MT-4.3-02, MT-4.3-03, MT-4.3-04, MT-4.3-05, MT-4.3-06, MT-4.4-01, MT-4.4-02, MT-4.4-03, MT-4.4-04, MT-4.4-05 |
+| FR-5 | Lyd når økta er ferdig | MT-1.7-01, MT-1.7-02, MT-1.7-03, MT-4.2-01, MT-4.2-02, MT-4.2-03 |
+| FR-8 | Redigere blokkeringslista | MT-2.1-01, MT-2.1-02, MT-2.1-03, MT-2.1-04, MT-2.1-05, MT-2.1-06, MT-2.1-07, MT-2.5-08, MT-2.8-07 |
+| FR-9 | Varselvinduet | MT-2.2-01, MT-2.2-02, MT-2.2-03, MT-2.3-01, MT-2.3-02, MT-2.4-01, MT-2.4-02, MT-2.4-03, MT-2.4-06, MT-2.5-04, MT-2.5-05, MT-2.5-06, MT-2.5-07, MT-2.6-06, MT-2.7-02, MT-2.8-01, MT-2.8-02, MT-2.8-03, MT-2.8-04, MT-2.8-07 |
+| FR-10 | Beholde økta ved å forlate siden | MT-2.5-01, MT-2.5-02, MT-2.5-03, MT-2.5-04, MT-2.5-05, MT-2.5-06, MT-2.5-07, MT-2.5-08, MT-2.8-06, MT-2.8-07, MT-4.4-06 |
+| FR-11 | Avbryte økta | MT-2.2-05, MT-2.6-01, MT-2.6-02, MT-2.6-03, MT-2.6-04, MT-2.6-05, MT-2.6-06, MT-2.6-07, MT-2.8-03, MT-2.8-04, MT-2.8-07, MT-5.4-03 |
+| FR-12 | Påminnelsen | MT-2.7-01, MT-2.7-02, MT-2.7-03, MT-2.7-04, MT-2.8-06, MT-2.8-07 |
+| FR-13 | Ingen blokkering utenfor økter | MT-2.2-04, MT-2.6-01, MT-2.6-02, MT-2.6-03, MT-2.7-03, MT-2.7-05, MT-2.7-06, MT-2.8-06, MT-2.8-07 |
+
+## Dekning: enhetstester (NFR-6)
+
+Reglene for økter, byen, dagene på rad og demomodus dekkes av enhetstester med fast `now` (`node:test`, tidssone Europe/Oslo fra `tests/setup.js`). Kjør dem med `npm test`.
+
+| Krav | Hva | Testfiler |
+|------|-----|-----------|
+| FR-4 | Fullføre en økt | `tests/reduce.test.js`, `tests/demo.test.js` |
+| FR-6 | Valget etter økta | `tests/reduce.test.js`, `tests/hud.test.js`, `tests/timers.test.js` |
+| FR-7 | Pause og fortsette når Chrome lukkes | `tests/reduce.test.js`, `tests/demo.test.js`, `tests/hud.test.js`, `tests/background.test.js` |
+| FR-14 | Vise byen | `tests/island.test.js`, `tests/islandView.test.js` |
+| FR-15 | Fullføre et bygg | `tests/reduce.test.js`, `tests/buildings.test.js`, `tests/island.test.js` |
+| FR-16 | Velge neste bygg | `tests/reduce.test.js`, `tests/hud.test.js`, `tests/demo.test.js` |
+| FR-17 | Telle dager på rad | `tests/streak.test.js`, `tests/reduce.test.js`, `tests/time.test.js` |
+| FR-18 | Vise dager på rad | `tests/streakView.test.js` |
+| FR-19 | Slå demomodus av og på | `tests/demo.test.js`, `tests/settingsView.test.js`, `tests/demoBadge.test.js` |
+| FR-20 | Raskere tid i demomodus | `tests/demo.test.js`, `tests/time.test.js`, `tests/demoBadge.test.js` |
+| FR-21 | Egne demodata | `tests/demo.test.js`, `tests/streakView.test.js` |
+| FR-22 | Stoppe en økt tidlig | `tests/reduce.test.js`, `tests/hud.test.js` |
 
 ## Story 1.1: Installer og åpne Focus App-fanen
 
@@ -1483,3 +1530,220 @@ Når utvidelsen startes, sammenligner service workeren lagret `schemaVersion` me
   2. Åpne `chrome://extensions` og trykk «Last inn på nytt» (oppdater-pilen) på Focus App. Åpne Focus App-fanen igjen.
   3. Last inn utvidelsen på nytt én gang til. Åpne så service workerens konsoll («Inspiser visninger: service worker») på nytt, siden omlastingen lukker den gamle, og kjør `await chrome.storage.local.get(null)`.
 - **Forventet resultat:** Steg 2: byen, rekka, øktlengden og blokklista er som før omlastingen. Steg 3: `schemaVersion` er 1, og `progress.real` har samme fremgang som i steg 1.
+
+## Story 5.4: Klar til innlevering
+
+Testene her sjekker det som bare kan sjekkes i Chrome før innleveringen: demotiden i en pakket utvidelse (PRD §8 spørsmål 5), en presentasjon på to klikk (SM-3), at ingenting belønner varselvinduet (SM-C1), og at README-en holder på en PC som aldri har hatt prosjektet (NFR-8).
+
+### MT-5.4-01 — Demotiden i en pakket utvidelse
+
+- **Krav:** FR-20, SM-3, PRD §8 spørsmål 5
+- **Forutsetning:** demomodus er av, og standardinnstillingene gjelder (25 min økt, 5 min pause, lyd på). Steg 2 fjerner den utpakkede utvidelsen, og da slettes all lagret tilstand (byen, dagene på rad, innstillingene og blokkeringslista). Kjør derfor testen sist, eller start fra en ren tilstand etterpå. Slett gamle `extension.crx` og `extension.pem` ved siden av `extension/` før steg 1, ellers nekter Chrome å pakke uten nøkkel. Filene skal ikke sjekkes inn (de står i `.gitignore`).
+- **Merk:** Chrome på Windows og Mac nekter ofte å installere en `.crx` som ikke kommer fra Chrome Nettmarked. Da gjelder avsnittet «Hvis Chrome ikke vil installere den pakkede utvidelsen» under, og det er et vanlig utfall, ikke en feil i testen.
+- **Steg:**
+  1. Åpne `chrome://extensions` med utviklermodus på. Klikk **Pack extension** (Pakk utvidelse), velg mappen `extension/` som rotmappe, la feltet for privat nøkkel stå tomt, og klikk **Pack extension**. Chrome lager `extension.crx` og `extension.pem` ved siden av mappen.
+  2. Fjern den utpakkede Focus App («Fjern»). Dra `extension.crx` inn på `chrome://extensions` og godta installasjonen. Kontroller at Focus App står som slått på, uten feil.
+  3. Åpne Focus App-fanen → «Innstillinger» → «For presentasjon», og slå på «Demomodus».
+  4. Åpne service workerens konsoll («Inspiser visninger: service worker») og lim inn: `chrome.storage.onChanged.addListener((c) => { if (c.phase) console.log(Date.now(), c.phase.newValue); });`
+  5. Gå til Byen og klikk «Start økt». Vent til Byen viser «Økta er ferdig».
+  6. Klikk «Ta pause · 5 min». Vent til pausen er over og Byen viser «Start økt» igjen.
+  7. Regn ut tidene fra konsollen: økta = tallet ved `choice` minus tallet ved `running`; pausen = tallet ved `idle` minus tallet ved `break`. Skriv dem inn under.
+  8. Fjern den pakkede utvidelsen og last inn `extension/` på nytt med «Load unpacked».
+- **Forventet resultat:** Økta slutter 25 s ± 2 s etter start (24 000–27 000 ms), og pausen 5 s ± 2 s etter at den startet (3 000–7 000 ms). Sluttlyden spilles begge gangene.
+- **Hvis Chrome ikke vil installere den pakkede utvidelsen** (for eksempel «Apps, extensions, and user scripts cannot be added from this website», eller den blir slått av fordi den ikke er fra Chrome Nettmarked): skriv ned feilmeldingen og Chrome-versjonen, fjern det som ble installert, last inn `extension/` på nytt med «Load unpacked», kjør steg 3–7 på den utpakkede utvidelsen i stedet, og skriv i resultatet at målingen er gjort på den utpakkede utvidelsen og hvorfor. Testen er ikke bestått uten en målt tid. Ligger en målt tid utenfor grensene (for eksempel fordi Chrome venter minst 30 sekunder på alarmer i en pakket utvidelse), er testen «Feilet»: skriv ned begge tidene og hvilket bygg som ble målt, slik at gruppen kan avgjøre PRD §8 spørsmål 5.
+- **Målt:**
+
+  | | Verdi |
+  |---|---|
+  | Bygg som ble målt (pakket / utpakket, og hvorfor) | |
+  | Økta: `running` → `choice` (ms) | |
+  | Pausen: `break` → `idle` (ms) | |
+  | Chrome-versjon og dato | |
+
+### MT-5.4-02 — To klikk til en økt, og et ferdig bygg i demomodus (SM-3)
+
+- **Krav:** FR-1, FR-15, FR-20, SM-3
+- **Forutsetning:** demomodus er på, demobyen er nullstilt med «Nullstill demobyen», og standardinnstillingene gjelder. Lukk alle Focus App-faner.
+- **Steg:**
+  1. Klikk Focus App-ikonet i verktøylinjen (klikk 1).
+  2. Klikk «Start økt» i Byen (klikk 2).
+  3. La økta bli ferdig. Klikk «Ny økt» to ganger til, og la hver økt bli ferdig.
+- **Forventet resultat:** Steg 1: Focus App-fanen åpnes i Byen (eller den åpne fanen får fokus), med merket «Demomodus · 1 sek = 1 min». Steg 2: økta går, og nedtellingen starter på «0:25 igjen»; ingen annen klikk eller innstilling trengs. Steg 3: etter den tredje økta (omtrent 75 sekunder til sammen) står stabburet ferdig på øya (75 ≥ 60), og 15 minutter går videre til neste bygg. Den vanlige byen er uendret når demomodus slås av.
+
+### MT-5.4-03 — Ingenting belønner varselvinduet (SM-C1)
+
+- **Krav:** SM-C1, FR-11, NFR-5
+- **Steg:**
+  1. Med standardinnstillingene: start en økt, åpne `https://www.youtube.com/`, og vent til økta avbrytes. Les teksten i vinduet. Klikk «Nei takk».
+  2. Gå gjennom Byen, Blokkeringsliste og Innstillinger, topplinjen og Focus App-ikonet i verktøylinjen.
+  3. Se i Innstillinger hva «Lyd når varselvinduet vises» står på. Slå den på, start en ny økt i Byen, åpne `https://www.youtube.com/` igjen og lytt. Lukk fanen før nedtellingen når 0, stopp økta med «Stopp økt», og slå lyden av igjen.
+  4. Les lagret tilstand i service workerens konsoll med `await chrome.storage.local.get(null)` og `await chrome.storage.session.get(null)`.
+- **Forventet resultat:** Kryss av hvert punkt i lista under. Testen er bestått bare hvis alle punktene stemmer.
+  - [ ] Ingen tall for hvor mange varsler som er vist, finnes noe sted (ikke i Byen, i topplinjen, i Innstillinger eller i lagret tilstand).
+  - [ ] Et varsel endrer ikke byen eller rekka utover selve avbruddet: økta gir 0 minutter, og rekka er som før.
+  - [ ] «Lyd når varselvinduet vises» er av som standard, og lyden er en kort nøytral tone, ikke en feiring.
+  - [ ] Ingen systemvarsler (Windows-varsler) vises, og Focus App-ikonet får ikke noe merke med tall eller farge.
+  - [ ] Ingen konfetti, ingen animasjon som feirer, og ingen merker eller prestasjoner for varsler.
+  - [ ] Teksten etter avbruddet («Økta ble avbrutt», «Vil du starte en ny?») sier ingenting om tap.
+
+### MT-5.4-04 — README på en ny PC
+
+- **Krav:** NFR-8, NFR-4, NFR-7, SM-2
+- **Forutsetning:** en PC som aldri har hatt prosjektet, med en ny Chrome-profil (Chrome → profilikonet → «Legg til») og Node.js 26 LTS. Testeren følger bare `README.md`, uten hjelp.
+- **Steg:**
+  1. Følg «Installer utvidelsen» i README-en steg for steg.
+  2. Se på Focus App på `chrome://extensions`.
+  3. Klikk Focus App-ikonet og mål som i MT-1.1-03.
+  4. Følg «Kjør enhetstestene» i README-en.
+- **Forventet resultat:** Steg 2: utvidelsen er slått på, uten feil. Steg 3: Focus App-fanen åpnes i Byen og kan brukes innen 1 sekund. Steg 4: `npm test` består uten feil. Mangler et steg i README-en, skriv det ned og rett README-en før taggen.
+
+## Resultater (SM-1)
+
+SM-1 er nådd når alle testene i planen er bestått. Fyll inn én rad per test når planen kjøres. Skriv «Bestått» eller «Feilet»; ved «Feilet», skriv hva som skjedde i kommentaren. MT-5.4-01 har i tillegg sin egen tabell for målte tider.
+
+| Test | Resultat | Dato | Chrome-versjon | Tester | Kommentar |
+|------|----------|------|----------------|--------|-----------|
+| MT-1.1-01 | | | | | |
+| MT-1.1-02 | | | | | |
+| MT-1.1-03 | | | | | |
+| MT-1.1-04 | | | | | |
+| MT-1.3-01 | | | | | |
+| MT-1.3-02 | | | | | |
+| MT-1.3-03 | | | | | |
+| MT-1.3-04 | | | | | |
+| MT-1.4-01 | | | | | |
+| MT-1.4-02 | | | | | |
+| MT-1.4-03 | | | | | |
+| MT-1.4-04 | | | | | |
+| MT-1.5-01 | | | | | |
+| MT-1.5-02 | | | | | |
+| MT-1.5-03 | | | | | |
+| MT-1.5-04 | | | | | |
+| MT-1.5-05 | | | | | |
+| MT-1.5-06 | | | | | |
+| MT-1.6-01 | | | | | |
+| MT-1.6-02 | | | | | |
+| MT-1.6-03 | | | | | |
+| MT-1.6-04 | | | | | |
+| MT-1.6-05 | | | | | |
+| MT-1.6-06 | | | | | |
+| MT-1.7-01 | | | | | |
+| MT-1.7-02 | | | | | |
+| MT-1.7-03 | | | | | |
+| MT-1.7-04 | | | | | |
+| MT-1.7-05 | | | | | |
+| MT-1.8-01 | | | | | |
+| MT-1.8-02 | | | | | |
+| MT-1.8-03 | | | | | |
+| MT-1.8-04 | | | | | |
+| MT-2.1-01 | | | | | |
+| MT-2.1-02 | | | | | |
+| MT-2.1-03 | | | | | |
+| MT-2.1-04 | | | | | |
+| MT-2.1-05 | | | | | |
+| MT-2.1-06 | | | | | |
+| MT-2.1-07 | | | | | |
+| MT-2.2-01 | | | | | |
+| MT-2.2-02 | | | | | |
+| MT-2.2-03 | | | | | |
+| MT-2.2-04 | | | | | |
+| MT-2.2-05 | | | | | |
+| MT-2.3-01 | | | | | |
+| MT-2.3-02 | | | | | |
+| MT-2.3-03 | | | | | |
+| MT-2.3-04 | | | | | |
+| MT-2.3-05 | | | | | |
+| MT-2.3-06 | | | | | |
+| MT-2.4-01 | | | | | |
+| MT-2.4-02 | | | | | |
+| MT-2.4-03 | | | | | |
+| MT-2.4-04 | | | | | |
+| MT-2.4-05 | | | | | |
+| MT-2.4-06 | | | | | |
+| MT-2.5-01 | | | | | |
+| MT-2.5-02 | | | | | |
+| MT-2.5-03 | | | | | |
+| MT-2.5-04 | | | | | |
+| MT-2.5-05 | | | | | |
+| MT-2.5-06 | | | | | |
+| MT-2.5-07 | | | | | |
+| MT-2.5-08 | | | | | |
+| MT-2.6-01 | | | | | |
+| MT-2.6-02 | | | | | |
+| MT-2.6-03 | | | | | |
+| MT-2.6-04 | | | | | |
+| MT-2.6-05 | | | | | |
+| MT-2.6-06 | | | | | |
+| MT-2.6-07 | | | | | |
+| MT-2.6-08 | | | | | |
+| MT-2.6-09 | | | | | |
+| MT-2.7-01 | | | | | |
+| MT-2.7-02 | | | | | |
+| MT-2.7-03 | | | | | |
+| MT-2.7-04 | | | | | |
+| MT-2.7-05 | | | | | |
+| MT-2.7-06 | | | | | |
+| MT-2.7-07 | | | | | |
+| MT-2.7-08 | | | | | |
+| MT-2.8-01 | | | | | |
+| MT-2.8-02 | | | | | |
+| MT-2.8-03 | | | | | |
+| MT-2.8-04 | | | | | |
+| MT-2.8-05 | | | | | |
+| MT-2.8-06 | | | | | |
+| MT-2.8-07 | | | | | |
+| MT-3.1-01 | | | | | |
+| MT-3.1-02 | | | | | |
+| MT-3.1-03 | | | | | |
+| MT-3.1-04 | | | | | |
+| MT-3.1-05 | | | | | |
+| MT-3.2-01 | | | | | |
+| MT-3.2-02 | | | | | |
+| MT-3.2-03 | | | | | |
+| MT-3.2-04 | | | | | |
+| MT-3.2-05 | | | | | |
+| MT-3.2-06 | | | | | |
+| MT-3.3-01 | | | | | |
+| MT-3.3-02 | | | | | |
+| MT-3.3-03 | | | | | |
+| MT-3.3-04 | | | | | |
+| MT-3.3-05 | | | | | |
+| MT-3.3-06 | | | | | |
+| MT-3.4-01 | | | | | |
+| MT-3.4-02 | | | | | |
+| MT-3.4-03 | | | | | |
+| MT-3.4-04 | | | | | |
+| MT-3.4-05 | | | | | |
+| MT-4.1-01 | | | | | |
+| MT-4.1-02 | | | | | |
+| MT-4.1-03 | | | | | |
+| MT-4.1-04 | | | | | |
+| MT-4.1-05 | | | | | |
+| MT-4.2-01 | | | | | |
+| MT-4.2-02 | | | | | |
+| MT-4.2-03 | | | | | |
+| MT-4.2-04 | | | | | |
+| MT-4.2-05 | | | | | |
+| MT-4.3-01 | | | | | |
+| MT-4.3-02 | | | | | |
+| MT-4.3-03 | | | | | |
+| MT-4.3-04 | | | | | |
+| MT-4.3-05 | | | | | |
+| MT-4.3-06 | | | | | |
+| MT-4.4-01 | | | | | |
+| MT-4.4-02 | | | | | |
+| MT-4.4-03 | | | | | |
+| MT-4.4-04 | | | | | |
+| MT-4.4-05 | | | | | |
+| MT-4.4-06 | | | | | |
+| MT-4.4-07 | | | | | |
+| MT-5.2-01 | | | | | |
+| MT-5.2-02 | | | | | |
+| MT-5.2-03 | | | | | |
+| MT-5.2-04 | | | | | |
+| MT-5.2-05 | | | | | |
+| MT-5.3-01 | | | | | |
+| MT-5.4-01 | | | | | |
+| MT-5.4-02 | | | | | |
+| MT-5.4-03 | | | | | |
+| MT-5.4-04 | | | | | |
