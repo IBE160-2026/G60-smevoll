@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 12-08-2026 18:31
-last_updated: 12-10-2026 02:54
+last_updated: 12-10-2026 03:04
 project: FocusApp
 project_key: NOKEY
 tracking_system: file-system
@@ -68,7 +68,7 @@ development_status:
   4-1-set-session-and-break-lengths: review
   4-2-sound-switches: review
   4-3-the-corner-timer: review
-  4-4-the-full-screen-timer-window: backlog
+  4-4-the-full-screen-timer-window: review
   epic-4-retrospective: optional
 
   epic-5: backlog
