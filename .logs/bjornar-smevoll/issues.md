@@ -52,57 +52,58 @@
 - [ ] 2026-12-08 [epic-1-autonom-kjoring](989-2026-12-08-22-43-27-epic-1-autonom-kjoring.md) — Epic 3: sjekk at «+N min til …» navngir valgt bygg
 - [ ] 2026-12-08 [epic-1-autonom-kjoring](989-2026-12-08-22-43-27-epic-1-autonom-kjoring.md) — nedtelling kan vise uforskjøvet tid i opptil 30 s etter at maskinen våkner
 - [ ] 2026-12-09 [story-2-6-avbryt-og-ny-okt](988-2026-12-09-16-57-31-story-2-6-avbryt-og-ny-okt.md) — kjør manuelle Chrome-tester MT-2.6-01..09
-- [ ] 2026-12-09 [story-2-6-avbryt-og-ny-okt](988-2026-12-09-16-57-31-story-2-6-avbryt-og-ny-okt.md) — sett story 2-6 til `done` i sprint-status etter menneskelig gjennomgang
+- [x] 2026-12-09 [story-2-6-avbryt-og-ny-okt](988-2026-12-09-16-57-31-story-2-6-avbryt-og-ny-okt.md) — sett story 2-6 til `done` i sprint-status etter menneskelig gjennomgang (løst 2026-12-10)
 - [ ] 2026-12-09 [story-2-7-paaminnelse-etter-okt](987-2026-12-09-18-47-08-story-2-7-paaminnelse-etter-okt.md) — kjør manuelle Chrome-tester MT-2.7-01..08
-- [ ] 2026-12-09 [story-2-7-paaminnelse-etter-okt](987-2026-12-09-18-47-08-story-2-7-paaminnelse-etter-okt.md) — sett story 2-7 til `done` i sprint-status etter menneskelig gjennomgang
+- [x] 2026-12-09 [story-2-7-paaminnelse-etter-okt](987-2026-12-09-18-47-08-story-2-7-paaminnelse-etter-okt.md) — sett story 2-7 til `done` i sprint-status etter menneskelig gjennomgang (løst 2026-12-10)
 - [ ] 2026-12-09 [story-2-7-paaminnelse-etter-okt](987-2026-12-09-18-47-08-story-2-7-paaminnelse-etter-okt.md) — påminnelseslinjen gir hele øktgevinsten til siste ferdige bygg; vurder ordlyd med gruppen
 - [x] 2026-12-09 [story-2-7-paaminnelse-etter-okt](987-2026-12-09-18-47-08-story-2-7-paaminnelse-etter-okt.md) — sjekk om bfcache-/forkastede faner beholder gammel påminnelse (story 2.8) (løst 2026-12-09 i story 2.8; bekreftes med MT-2.8-06)
 - [ ] 2026-12-09 [story-2-8-blokkering-i-kantene](986-2026-12-09-19-34-33-story-2-8-blokkering-i-kantene.md) — kjør manuelle Chrome-tester MT-2.8-01..07 (særlig positive tilfeller i MT-2.8-06)
-- [ ] 2026-12-09 [story-2-8-blokkering-i-kantene](986-2026-12-09-19-34-33-story-2-8-blokkering-i-kantene.md) — sett story 2-8 til `done` i sprint-status etter menneskelig gjennomgang
+- [x] 2026-12-09 [story-2-8-blokkering-i-kantene](986-2026-12-09-19-34-33-story-2-8-blokkering-i-kantene.md) — sett story 2-8 til `done` i sprint-status etter menneskelig gjennomgang (løst 2026-12-10)
 - [ ] 2026-12-09 [story-3-1-alle-seks-byggene](985-2026-12-09-21-54-05-story-3-1-alle-seks-byggene.md) — kjør manuelle Chrome-tester MT-3.1-01..05
-- [ ] 2026-12-09 [story-3-1-alle-seks-byggene](985-2026-12-09-21-54-05-story-3-1-alle-seks-byggene.md) — sett story 3-1 til `done` i sprint-status etter menneskelig gjennomgang
+- [x] 2026-12-09 [story-3-1-alle-seks-byggene](985-2026-12-09-21-54-05-story-3-1-alle-seks-byggene.md) — sett story 3-1 til `done` i sprint-status etter menneskelig gjennomgang (løst 2026-12-10)
 - [ ] 2026-12-09 [story-3-1-alle-seks-byggene](985-2026-12-09-21-54-05-story-3-1-alle-seks-byggene.md) — brygge nr. 3+ under bygging kan dekke trær eller bygg foran seg; krever en endring i den frosne specen
 - [ ] 2026-12-09 [story-3-1-alle-seks-byggene](985-2026-12-09-21-54-05-story-3-1-alle-seks-byggene.md) — flisa i varselvinduet stemmer ikke med øya for naust nr. 2, fyr nr. 2 og reservebrygger
 - [ ] 2026-12-09 [story-3-1-alle-seks-byggene](985-2026-12-09-21-54-05-story-3-1-alle-seks-byggene.md) — oppdater UX-DR5 i `epics.md`: brygga dybdesorteres i stedet for å tegnes sist
 - [ ] 2026-12-09 [story-3-1-alle-seks-byggene](985-2026-12-09-21-54-05-story-3-1-alle-seks-byggene.md) — story 3.2: miniatyrbildet av brygga kan være speilvendt sammenlignet med øya
 - [ ] 2026-12-09 [git-push-tillatelse](984-2026-12-09-22-03-26-git-push-tillatelse.md) — informer gruppen om at `git push` nå er `ask` i stedet for `deny` i `.claude/settings.json`
 - [ ] 2026-12-09 [story-3-2-velg-neste-bygg](983-2026-12-09-22-17-27-story-3-2-velg-neste-bygg.md) — kjør manuelle Chrome-tester MT-3.2-01..06 (særlig piltaster/fokus i MT-3.2-03)
-- [ ] 2026-12-09 [story-3-2-velg-neste-bygg](983-2026-12-09-22-17-27-story-3-2-velg-neste-bygg.md) — sett story 3-2 til `done` i sprint-status etter menneskelig gjennomgang
+- [x] 2026-12-09 [story-3-2-velg-neste-bygg](983-2026-12-09-22-17-27-story-3-2-velg-neste-bygg.md) — sett story 3-2 til `done` i sprint-status etter menneskelig gjennomgang (løst 2026-12-10)
 - [x] 2026-12-09 [story-3-2-velg-neste-bygg](983-2026-12-09-22-17-27-story-3-2-velg-neste-bygg.md) — choice-leaden «… til du har valgt» kan misforstås ved siden av velgeren; vurder i story 3.3 (løst 2026-12-09 i story 3.3, D2: linja står sist under knappene)
 - [ ] 2026-12-09 [story-3-2-velg-neste-bygg](983-2026-12-09-22-17-27-story-3-2-velg-neste-bygg.md) — sjekk med skjermleser om aria-live-HUD-en leses opp på nytt ved hvert valg
 - [ ] 2026-12-09 [story-3-2-velg-neste-bygg](983-2026-12-09-22-17-27-story-3-2-velg-neste-bygg.md) — sjekk at det høye HUD-panelet med velgeren får plass på lave skjermer
 - [ ] 2026-12-09 [story-3-3-ferdig-bygg-paa-oya](982-2026-12-09-22-26-39-story-3-3-ferdig-bygg-paa-oya.md) — kjør manuelle Chrome-tester MT-3.3-01..06, og sjekk størrelsen på gullomrisset mot mockupen
-- [ ] 2026-12-09 [story-3-3-ferdig-bygg-paa-oya](982-2026-12-09-22-26-39-story-3-3-ferdig-bygg-paa-oya.md) — sett story 3-3 til `done` i sprint-status etter menneskelig gjennomgang
+- [x] 2026-12-09 [story-3-3-ferdig-bygg-paa-oya](982-2026-12-09-22-26-39-story-3-3-ferdig-bygg-paa-oya.md) — sett story 3-3 til `done` i sprint-status etter menneskelig gjennomgang (løst 2026-12-10)
 - [ ] 2026-12-09 [story-3-3-ferdig-bygg-paa-oya](982-2026-12-09-22-26-39-story-3-3-ferdig-bygg-paa-oya.md) — «Det har fått plass på øya.» står i entall også når flere bygg er ferdige; endring krever endret epic-AC
 - [ ] 2026-12-09 [story-3-3-ferdig-bygg-paa-oya](982-2026-12-09-22-26-39-story-3-3-ferdig-bygg-paa-oya.md) — fanetittelen er «Økta er ferdig · Focus App» også i «Bygg ferdig»-tilstanden; vurder å følge overskriften
 - [ ] 2026-12-09 [story-3-4-dager-paa-rad](981-2026-12-09-22-33-37-story-3-4-dager-paa-rad.md) — kjør manuelle Chrome-tester MT-3.4-01..05 (midnatt med fanen åpen, 200 % zoom)
-- [ ] 2026-12-09 [story-3-4-dager-paa-rad](981-2026-12-09-22-33-37-story-3-4-dager-paa-rad.md) — sett story 3-4 til `done` i sprint-status etter menneskelig gjennomgang
+- [x] 2026-12-09 [story-3-4-dager-paa-rad](981-2026-12-09-22-33-37-story-3-4-dager-paa-rad.md) — sett story 3-4 til `done` i sprint-status etter menneskelig gjennomgang (løst 2026-12-10)
 - [x] 2026-12-09 [story-3-4-dager-paa-rad](981-2026-12-09-22-33-37-story-3-4-dager-paa-rad.md) — Epic 4 («Innstillinger»-fanen): sjekk at toppfeltet med rekka får plass mellom 620 og 1000 px (løst 2026-12-09 i story 4.1: toppfeltet brytes i stedet for å flyte over; verifiseres i MT-4.1-05)
 - [ ] 2026-12-09 [story-4-1-okt-og-pauselengde](980-2026-12-09-22-42-49-story-4-1-okt-og-pauselengde.md) — kjør manuelle Chrome-tester MT-4.1-01..05 (særlig toppfeltet med tre faner ved 630–1000 px)
-- [ ] 2026-12-09 [story-4-1-okt-og-pauselengde](980-2026-12-09-22-42-49-story-4-1-okt-og-pauselengde.md) — sett story 4-1 til `done` i sprint-status etter menneskelig gjennomgang
+- [x] 2026-12-09 [story-4-1-okt-og-pauselengde](980-2026-12-09-22-42-49-story-4-1-okt-og-pauselengde.md) — sett story 4-1 til `done` i sprint-status etter menneskelig gjennomgang (løst 2026-12-10)
 - [ ] 2026-12-09 [story-4-1-okt-og-pauselengde](980-2026-12-09-22-42-49-story-4-1-okt-og-pauselengde.md) — sjekk med skjermleser at «Lagret» og feilmeldingen i Innstillinger leses opp
 - [ ] 2026-12-09 [story-4-2-lydbrytere](979-2026-12-09-22-49-40-story-4-2-lydbrytere.md) — kjør manuelle Chrome-tester MT-4.2-01..05 (særlig at varseltonen oppleves nøytral, SM-C1)
-- [ ] 2026-12-09 [story-4-2-lydbrytere](979-2026-12-09-22-49-40-story-4-2-lydbrytere.md) — sett story 4-2 til `done` i sprint-status etter menneskelig gjennomgang
+- [x] 2026-12-09 [story-4-2-lydbrytere](979-2026-12-09-22-49-40-story-4-2-lydbrytere.md) — sett story 4-2 til `done` i sprint-status etter menneskelig gjennomgang (løst 2026-12-10)
 - [ ] 2026-12-09 [story-4-2-lydbrytere](979-2026-12-09-22-49-40-story-4-2-lydbrytere.md) — bryterne i Innstillinger ser ut som vanlige avkrysningsbokser; vurder visuell bryterstil
 - [ ] 2026-12-10 [story-4-3-hjornetidtaker](978-2026-12-10-02-54-11-story-4-3-hjornetidtaker.md) — kjør manuelle Chrome-tester MT-4.3-01..06 (særlig at platen ikke vises på chrome://extensions, Nettmarked og PDF)
-- [ ] 2026-12-10 [story-4-3-hjornetidtaker](978-2026-12-10-02-54-11-story-4-3-hjornetidtaker.md) — sett story 4-3 til `done` i sprint-status etter menneskelig gjennomgang
+- [x] 2026-12-10 [story-4-3-hjornetidtaker](978-2026-12-10-02-54-11-story-4-3-hjornetidtaker.md) — sett story 4-3 til `done` i sprint-status etter menneskelig gjennomgang (løst 2026-12-10)
 - [ ] 2026-12-10 [story-4-3-hjornetidtaker](978-2026-12-10-02-54-11-story-4-3-hjornetidtaker.md) — endring av tidtakervisning eller gap oppdaterer bare aktiv fane i sist brukte vindu; plater i andre vinduer henger til fanen aktiveres
 - [ ] 2026-12-10 [story-4-4-fullskjermvindu](977-2026-12-10-03-05-13-story-4-4-fullskjermvindu.md) — kjør manuelle Chrome-tester MT-4.4-01..07 (særlig fokus under varselnedtelling)
-- [ ] 2026-12-10 [story-4-4-fullskjermvindu](977-2026-12-10-03-05-13-story-4-4-fullskjermvindu.md) — sett story 4-4 til `done` i sprint-status etter menneskelig gjennomgang
+- [x] 2026-12-10 [story-4-4-fullskjermvindu](977-2026-12-10-03-05-13-story-4-4-fullskjermvindu.md) — sett story 4-4 til `done` i sprint-status etter menneskelig gjennomgang (løst 2026-12-10)
 - [ ] 2026-12-10 [story-4-4-fullskjermvindu](977-2026-12-10-03-05-13-story-4-4-fullskjermvindu.md) — fullskjermvinduet lukkes aldri av utvidelsen; står åpent etter bytte bort fra «Fullskjerm», og minimert vindu gjenopprettes ikke
-- [ ] 2026-12-10 [story-5-1-demotid-og-demoby](976-2026-12-10-03-11-14-story-5-1-demotid-og-demoby.md) — sett story 5-1 til `done` i sprint-status etter menneskelig gjennomgang
-- [ ] 2026-12-10 [story-5-1-demotid-og-demoby](976-2026-12-10-03-11-14-story-5-1-demotid-og-demoby.md) — bekreft autonom beslutning: `hideAll` ved modusbytte og `resetDemo`
+- [x] 2026-12-10 [story-5-1-demotid-og-demoby](976-2026-12-10-03-11-14-story-5-1-demotid-og-demoby.md) — sett story 5-1 til `done` i sprint-status etter menneskelig gjennomgang (løst 2026-12-10)
+- [x] 2026-12-10 [story-5-1-demotid-og-demoby](976-2026-12-10-03-11-14-story-5-1-demotid-og-demoby.md) — bekreft autonom beslutning: `hideAll` ved modusbytte og `resetDemo` (løst 2026-12-10)
 - [ ] 2026-12-10 [story-5-2-demomodus-i-appen](975-2026-12-10-03-18-44-story-5-2-demomodus-i-appen.md) — kjør manuelle Chrome-tester MT-5.2-01..05 (særlig Flow 5 alene og låst bryter under økt/valg/pause)
-- [ ] 2026-12-10 [story-5-2-demomodus-i-appen](975-2026-12-10-03-18-44-story-5-2-demomodus-i-appen.md) — sett story 5-2 til `done` i sprint-status etter menneskelig gjennomgang
-- [ ] 2026-12-10 [story-5-2-demomodus-i-appen](975-2026-12-10-03-18-44-story-5-2-demomodus-i-appen.md) — bekreft autonome beslutninger: Enter veksler bryteren, ingen «Lagret» for demokontrollene, intet merke i fullskjermvinduet
+- [x] 2026-12-10 [story-5-2-demomodus-i-appen](975-2026-12-10-03-18-44-story-5-2-demomodus-i-appen.md) — sett story 5-2 til `done` i sprint-status etter menneskelig gjennomgang (løst 2026-12-10)
+- [x] 2026-12-10 [story-5-2-demomodus-i-appen](975-2026-12-10-03-18-44-story-5-2-demomodus-i-appen.md) — bekreft autonome beslutninger: Enter veksler bryteren, ingen «Lagret» for demokontrollene, intet merke i fullskjermvinduet (løst 2026-12-10)
 - [ ] 2026-12-10 [story-5-2-demomodus-i-appen](975-2026-12-10-03-18-44-story-5-2-demomodus-i-appen.md) — fokus faller til body hvis demobryteren/-knappen har fokus når en økt startes fra en annen fane
 - [ ] 2026-12-10 [story-5-3-lagret-tilstand-overlever-oppdateringer](974-2026-12-10-03-27-10-story-5-3-lagret-tilstand-overlever-oppdateringer.md) — kjør manuell Chrome-test MT-5.3-01 (omlasting beholder by, rekke, innstillinger og blokkliste)
-- [ ] 2026-12-10 [story-5-3-lagret-tilstand-overlever-oppdateringer](974-2026-12-10-03-27-10-story-5-3-lagret-tilstand-overlever-oppdateringer.md) — sett story 5-3 til `done` i sprint-status etter menneskelig gjennomgang
-- [ ] 2026-12-10 [story-5-3-lagret-tilstand-overlever-oppdateringer](974-2026-12-10-03-27-10-story-5-3-lagret-tilstand-overlever-oppdateringer.md) — bekreft autonome beslutninger: shellen kaller `tryMigrate` (ikke `migrate` direkte) og formsjekk av migrert tilstand
+- [x] 2026-12-10 [story-5-3-lagret-tilstand-overlever-oppdateringer](974-2026-12-10-03-27-10-story-5-3-lagret-tilstand-overlever-oppdateringer.md) — sett story 5-3 til `done` i sprint-status etter menneskelig gjennomgang (løst 2026-12-10)
+- [x] 2026-12-10 [story-5-3-lagret-tilstand-overlever-oppdateringer](974-2026-12-10-03-27-10-story-5-3-lagret-tilstand-overlever-oppdateringer.md) — bekreft autonome beslutninger: shellen kaller `tryMigrate` (ikke `migrate` direkte) og formsjekk av migrert tilstand (løst 2026-12-10)
 - [ ] 2026-12-10 [story-5-3-lagret-tilstand-overlever-oppdateringer](974-2026-12-10-03-27-10-story-5-3-lagret-tilstand-overlever-oppdateringer.md) — vurder sikkerhetskopi av lagret tilstand før nullstilling ved feilet migreringssteg eller nedgradering
 - [ ] 2026-12-10 [story-5-4-klar-til-innlevering](973-2026-12-10-03-36-22-story-5-4-klar-til-innlevering.md) — kjør hele manuell testplan i Chrome og fyll inn «Resultater (SM-1)», inkl. MT-5.4-01 med målte tider for pakket build
 - [ ] 2026-12-10 [story-5-4-klar-til-innlevering](973-2026-12-10-03-36-22-story-5-4-klar-til-innlevering.md) — MT-5.4-04: følg bare README-en på en ny PC/Chrome-profil, rett README før taggen
 - [ ] 2026-12-10 [story-5-4-klar-til-innlevering](973-2026-12-10-03-36-22-story-5-4-klar-til-innlevering.md) — slå sammen focusapp-v1 til main og lag/push taggen for hånd: `git tag -a v1.0.0 -m "Focus App v1.0.0 (SCHEMA_VERSION 1)" && git push origin v1.0.0`
-- [ ] 2026-12-10 [story-5-4-klar-til-innlevering](973-2026-12-10-03-36-22-story-5-4-klar-til-innlevering.md) — sett story 5-4 til `done` i sprint-status etter menneskelig gjennomgang
+- [x] 2026-12-10 [story-5-4-klar-til-innlevering](973-2026-12-10-03-36-22-story-5-4-klar-til-innlevering.md) — sett story 5-4 til `done` i sprint-status etter menneskelig gjennomgang (løst 2026-12-10)
 - [ ] 2026-12-10 [story-5-4-klar-til-innlevering](973-2026-12-10-03-36-22-story-5-4-klar-til-innlevering.md) — handIn.test.js sjekker ikke domener i ren tekst (uten backticks/URL) i testplanen
 - [ ] 2026-12-10 [epic-3-5-autonom-kjoring](972-2026-12-10-03-37-03-epic-3-5-autonom-kjoring.md) — avgjør om Epic 6 (valgfri stretch, ferdighetstre) skal bygges etter at v1.0.0 er tagget
+- [ ] 2026-12-10 [menneskelig-gjennomgang](971-2026-12-10-17-18-20-menneskelig-gjennomgang.md) — 2-7: X lukker påminnelsen på alle faner, og årsaken er ukjent (koden fjerner bare lokalt, og aktivering av en fane skal sende ny `showReminder`). Brukeren vil ha det slik, men MT-2.7-04 venter fortsatt at påminnelsen kommer tilbake. Finn årsaken, og gjør oppførselen bevisst eller oppdater MT-2.7-04
