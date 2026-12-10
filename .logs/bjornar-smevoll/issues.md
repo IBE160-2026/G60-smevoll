@@ -90,3 +90,5 @@
 - [ ] 2026-12-10 [story-4-4-fullskjermvindu](977-2026-12-10-03-05-13-story-4-4-fullskjermvindu.md) — kjør manuelle Chrome-tester MT-4.4-01..07 (særlig fokus under varselnedtelling)
 - [ ] 2026-12-10 [story-4-4-fullskjermvindu](977-2026-12-10-03-05-13-story-4-4-fullskjermvindu.md) — sett story 4-4 til `done` i sprint-status etter menneskelig gjennomgang
 - [ ] 2026-12-10 [story-4-4-fullskjermvindu](977-2026-12-10-03-05-13-story-4-4-fullskjermvindu.md) — fullskjermvinduet lukkes aldri av utvidelsen; står åpent etter bytte bort fra «Fullskjerm», og minimert vindu gjenopprettes ikke
+- [ ] 2026-12-10 [story-5-1-demotid-og-demoby](976-2026-12-10-03-11-14-story-5-1-demotid-og-demoby.md) — sett story 5-1 til `done` i sprint-status etter menneskelig gjennomgang
+- [ ] 2026-12-10 [story-5-1-demotid-og-demoby](976-2026-12-10-03-11-14-story-5-1-demotid-og-demoby.md) — bekreft autonom beslutning: `hideAll` ved modusbytte og `resetDemo`
