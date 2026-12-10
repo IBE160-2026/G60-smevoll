@@ -105,3 +105,4 @@
 - [ ] 2026-12-10 [story-5-4-klar-til-innlevering](973-2026-12-10-03-36-22-story-5-4-klar-til-innlevering.md) — slå sammen focusapp-v1 til main og lag/push taggen for hånd: `git tag -a v1.0.0 -m "Focus App v1.0.0 (SCHEMA_VERSION 1)" && git push origin v1.0.0`
 - [ ] 2026-12-10 [story-5-4-klar-til-innlevering](973-2026-12-10-03-36-22-story-5-4-klar-til-innlevering.md) — sett story 5-4 til `done` i sprint-status etter menneskelig gjennomgang
 - [ ] 2026-12-10 [story-5-4-klar-til-innlevering](973-2026-12-10-03-36-22-story-5-4-klar-til-innlevering.md) — handIn.test.js sjekker ikke domener i ren tekst (uten backticks/URL) i testplanen
+- [ ] 2026-12-10 [epic-3-5-autonom-kjoring](972-2026-12-10-03-37-03-epic-3-5-autonom-kjoring.md) — avgjør om Epic 6 (valgfri stretch, ferdighetstre) skal bygges etter at v1.0.0 er tagget
