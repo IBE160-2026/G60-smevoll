@@ -140,19 +140,17 @@ test('malformed and unknown events are rejected unknownEvent, never throwing', (
 });
 
 test('intents whose story is not built are rejected unknownEvent in every phase', () => {
-  assert.deepEqual([...NOT_BUILT], [
-    'setDemoMode', 'resetDemo',
-  ]);
+  // Empty since Story 5.1 (setDemoMode, resetDemo); kept for later stories.
+  assert.deepEqual([...NOT_BUILT], []);
   for (const type of NOT_BUILT) {
     assert.ok(Object.hasOwn(EVENTS, type));
     for (const phase of PHASES) assertRejected(stateIn(phase), { type }, 'unknownEvent');
   }
 });
 
-test('unknownEvent beats wrongPhase and invalidPayload', () => {
-  // setDemoMode is not built: unknownEvent, whatever its payload or the phase.
-  assertRejected(stateIn('running'), { type: 'setDemoMode', extra: 1 }, 'unknownEvent');
+test('an unknown type is rejected unknownEvent whatever its payload or the phase', () => {
   assertRejected(stateIn('running'), { type: 'bogus', extra: 1 }, 'unknownEvent');
+  assertRejected(stateIn('idle'), { type: 'bogus', mode: 'demo' }, 'unknownEvent');
 });
 
 // --- pageShown / tabRemoved -----------------------------------------------

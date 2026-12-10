@@ -7,6 +7,7 @@ import { COMMANDS, overlay, hide, hideAll, checkActiveTab, playSound, openFullsc
 import { requiredMinutes, availableTypes } from './buildings.js';
 import { unitMs, localDate } from './time.js';
 import { normalize, matches, matchingEntry } from './blocklist.js';
+import { initialState } from './state.js';
 
 // Copy of the reason strings in shared/messages.js (core may not import shared/);
 // tests/reduce.test.js checks every returned reason is one of them.
@@ -19,11 +20,11 @@ export const REASONS = Object.freeze({
   notFound: 'notFound',
 });
 
-// Intents whose story is not built yet: rejected with unknownEvent.
-export const NOT_BUILT = Object.freeze([
-  'setDemoMode',
-  'resetDemo',
-]);
+// Intents whose story is not built yet: rejected with unknownEvent. Empty since Story 5.1.
+export const NOT_BUILT = Object.freeze([]);
+
+// setDemoMode payload values (FR-19, AD-7).
+const MODES = Object.freeze(['real', 'demo']);
 
 // A sound is played only if the end is detected within this many ms of the end time (AD-12).
 const SOUND_LATE_LIMIT_MS = 45000;
@@ -48,6 +49,8 @@ const ACCEPTED_IN = Object.freeze({
   countdownExpired: ['running'],
   pickBuilding: ['idle', 'running', 'choice', 'break'],
   updateSettings: ['idle', 'running', 'choice', 'break'],
+  setDemoMode: ['idle'],
+  resetDemo: ['idle'],
 });
 
 // Allowed payload fields besides `type`, all required.
@@ -62,6 +65,8 @@ const PAYLOAD_FIELDS = Object.freeze({
   removeBlocked: ['domain'],
   countdownExpired: [],
   pickBuilding: ['buildingType'],
+  setDemoMode: ['mode'],
+  resetDemo: [],
 });
 
 // updateSettings (FR-2, AD-15, Story 4.1): the five settings fields. Each check takes a value of the
@@ -284,6 +289,25 @@ function reduceIntent(input, event, now) {
   if (!hasExactFields(event, PAYLOAD_FIELDS[type])) return reject(input, REASONS.invalidPayload);
 
   if (type === 'openApp') return accept(input, [focusApp()]);
+
+  // Demo mode (FR-19, FR-21, AD-7, Story 5.1): idle only (checked above). Switching mode changes only
+  // activeMode; both progresses, settings and blocklist stay. Setting the mode that is already active
+  // returns the input object unchanged. resetDemo empties only progress.demo and only while demo mode is
+  // on; «demo off» reuses wrongPhase (no reason of its own). A real change emits hideAll, so an aborted
+  // prompt left open in idle never shows the other city's numbers; views follow through storage.onChanged.
+  if (type === 'setDemoMode') {
+    if (!MODES.includes(event.mode)) return reject(input, REASONS.invalidPayload);
+    if (event.mode === input.activeMode) return accept(input, []);
+    const state = structuredClone(input);
+    state.activeMode = event.mode;
+    return accept(state, [hideAll()]);
+  }
+  if (type === 'resetDemo') {
+    if (input.activeMode !== 'demo') return reject(input, REASONS.wrongPhase);
+    const state = structuredClone(input);
+    state.progress.demo = initialState().progress.demo;
+    return accept(state, [hideAll()]);
+  }
 
   // Blocklist edits (FR-8, AD-14): any phase; never touch warning, phase, progress or session.
   if (type === 'addBlocked' || type === 'removeBlocked') {
