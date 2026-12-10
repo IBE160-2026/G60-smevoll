@@ -10,6 +10,7 @@ import { createBlocklistView } from './blocklist.js';
 import { createSettingsView } from './settings.js';
 import { createNav } from './nav.js';
 import { createStreakView } from './streak.js';
+import { createDemoBadgeView } from './demoBadge.js';
 
 const RESIZE_DEBOUNCE_MS = 120;
 
@@ -51,6 +52,10 @@ if (settingsRoot) views.push(createSettingsView({ root: settingsRoot, doc: docum
 // The streak (Story 3.4) sits in the top bar, so it shows in both views.
 const streakRoot = document.getElementById('streak');
 if (streakRoot) views.push(createStreakView({ root: streakRoot }));
+
+// The demo badge (Story 5.2) sits in the top bar before the streak, so it also shows on every view.
+const badgeRoot = document.getElementById('demo-badge');
+if (badgeRoot) views.push(createDemoBadgeView({ root: badgeRoot }));
 
 let latest = null;
 

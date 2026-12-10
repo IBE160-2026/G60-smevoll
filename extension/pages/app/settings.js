@@ -1,10 +1,11 @@
 // Innstillinger view (Story 4.1, FR-2; Story 4.2, FR-5/FR-6; Story 4.3, FR-3; UX-DR19/22/24): pure markup helpers
 // plus a DOM binder.
 // The view keeps no copy of the settings beyond the latest snapshot and never writes storage (AD-1): each
-// committed field, chosen timer display or toggled switch sends updateSettings and «Lagret» shows on { ok: true }.
+// committed field, chosen timer display or toggled sound switch sends updateSettings and «Lagret» shows on
+// { ok: true }. The demo controls send setDemoMode / resetDemo and show no «Lagret»: the badge and city are the feedback.
 // A rejected length shows an inline message; a display choice or switch that was not saved shows the stored value
 // again. Fixed order: length fields, the timer display radios, the two sound switches, and last «For presentasjon»
-// (Story 5.2).
+// (Story 5.2: the «Demomodus» switch and «Nullstill demobyen», usable only in idle).
 import { INTENTS, REASONS } from '../../shared/messages.js';
 
 export const SAVED_MS = 2000;
@@ -26,6 +27,12 @@ export const SOUND_SWITCHES = Object.freeze([
   Object.freeze({ key: 'sound', label: 'Lyd når økta eller pausen er ferdig' }),
   Object.freeze({ key: 'warningSound', label: 'Lyd når varselvinduet vises' }),
 ]);
+
+// «For presentasjon» (Story 5.2, FR-19, FR-21, UX-DR20): the explanation above the switch, and the reason
+// shown next to both controls while a session, break or choice is in progress.
+export const DEMO_TEXT =
+  'I demomodus teller 1 sekund som 1 minutt. Demomodus bruker en egen demoby. Når du slår den av, får du den vanlige byen og dagene på rad tilbake som de var.';
+export const DEMO_LOCKED = 'Kan endres når ingen økt eller pause pågår.';
 
 // The inline message for a rejected value of this field.
 export function errorText(field) {
@@ -102,6 +109,16 @@ export function viewHtml() {
     '<div class="settings-group" role="group" aria-labelledby="settings-sounds-title">',
     '<h2 id="settings-sounds-title" class="t-title settings-group-title">Lyd</h2>',
     ...SOUND_SWITCHES.map(switchHtml),
+    '</div>',
+    '<div class="settings-group settings-demo" role="group" aria-labelledby="settings-demo-title">',
+    '<h2 id="settings-demo-title" class="t-title settings-group-title">For presentasjon</h2>',
+    `<p id="settings-demo-text" class="settings-demo-text">${DEMO_TEXT}</p>`,
+    '<div class="settings-switch-row">',
+    '<input id="settings-demoMode" class="settings-switch" data-demo-switch type="checkbox" role="switch" aria-describedby="settings-demo-text settings-demo-reason" disabled>',
+    '<label class="settings-switch-label" for="settings-demoMode">Demomodus</label>',
+    '</div>',
+    '<p id="settings-demo-reason" class="settings-demo-reason" data-demo-reason></p>',
+    '<button type="button" class="btn btn-secondary settings-demo-reset" data-demo-reset aria-describedby="settings-demo-reason" disabled hidden>Nullstill demobyen</button>',
     '</div>',
     '</section>',
   ].join('');
@@ -312,10 +329,90 @@ export function createSettingsView({
     };
   })();
 
+  // «For presentasjon» (Story 5.2): the switch sends setDemoMode at once and the button resetDemo, both with no
+  // confirmation and only in idle. The page never writes activeMode itself (AD-1): the switch follows the stored
+  // mode, except while its own change is on its way. Anything but { ok: true } (a stale click gets wrongPhase)
+  // shows the stored mode again with no dialog; only unexpected replies are logged.
+  const demo = (() => {
+    const input = root.querySelector('[data-demo-switch]');
+    const reason = root.querySelector('[data-demo-reason]');
+    const reset = root.querySelector('[data-demo-reset]');
+    let seq = 0;
+    let pending = false;
+    const storedMode = () => (latest?.activeMode === 'demo' ? 'demo' : 'real');
+    const idle = () => latest?.phase === 'idle';
+    const setDisabled = (el, disabled) => {
+      if (disabled) el.setAttribute('disabled', '');
+      else el.removeAttribute('disabled');
+    };
+    const restore = () => {
+      if (latest !== null) input.checked = storedMode() === 'demo';
+    };
+    const logUnexpected = (what, reply) => {
+      if (reply?.reason !== REASONS.wrongPhase) log(`Focus App: ${what} was not accepted`, reply);
+    };
+
+    async function commit() {
+      const mine = ++seq;
+      pending = true;
+      let reply;
+      let failed = false;
+      try {
+        reply = await send({ type: INTENTS.setDemoMode, mode: input.checked === true ? 'demo' : 'real' });
+      } catch (error) {
+        failed = true;
+        log('Focus App: setDemoMode failed', error);
+      }
+      // A later change is on its way: its reply decides what shows.
+      if (mine !== seq) return;
+      pending = false;
+      if (reply?.ok === true) return;
+      if (!failed) logUnexpected('setDemoMode', reply);
+      restore();
+    }
+
+    input.addEventListener('change', () => {
+      commit();
+    });
+    // Space toggles a checkbox natively; Enter does the same here (UX-DR24), with one send.
+    input.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' || event.repeat || input.hasAttribute('disabled')) return;
+      event.preventDefault?.();
+      input.checked = !input.checked;
+      commit();
+    });
+
+    reset.addEventListener('click', async () => {
+      if (reset.hasAttribute('disabled')) return;
+      let reply;
+      try {
+        reply = await send({ type: INTENTS.resetDemo });
+      } catch (error) {
+        log('Focus App: resetDemo failed', error);
+        return;
+      }
+      if (reply?.ok !== true) logUnexpected('resetDemo', reply);
+    });
+
+    return {
+      render() {
+        if (latest === null) return;
+        const locked = !idle();
+        setDisabled(input, locked);
+        setDisabled(reset, locked);
+        reset.hidden = storedMode() !== 'demo';
+        const text = locked ? DEMO_LOCKED : '';
+        if (reason.textContent !== text) reason.textContent = text;
+        if (!pending) restore();
+      },
+    };
+  })();
+
   return function settingsView(snapshot) {
     latest = snapshot;
     for (const b of bindings) b.render();
     display.render();
     for (const s of switches) s.render();
+    demo.render();
   };
 }

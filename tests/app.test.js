@@ -50,6 +50,7 @@ const islandRoot = {
 };
 const summaryRoot = { innerHTML: '' };
 const streakRoot = { innerHTML: '' };
+const badgeRoot = { textContent: '' };
 const fakeDoc = createDoc();
 const byenRoot = fakeElement(fakeDoc, 'main', { class: 'world', id: 'byen' });
 const blocklistRoot = fakeElement(fakeDoc, 'main', { class: 'blocklist-page', id: 'blocklist', hidden: '' });
@@ -74,7 +75,7 @@ globalThis.document = {
   visibilityState: 'visible',
   getElementById: (id) => {
     requestedIds.push(id);
-    return { hud: hudRoot, island: islandRoot, summary: summaryRoot, byen: byenRoot, blocklist: blocklistRoot, settings: settingsRoot, streak: streakRoot }[id] ?? null;
+    return { hud: hudRoot, island: islandRoot, summary: summaryRoot, byen: byenRoot, blocklist: blocklistRoot, settings: settingsRoot, streak: streakRoot, 'demo-badge': badgeRoot }[id] ?? null;
   },
   querySelector: (selector) => selectors[selector] ?? null,
   addEventListener: (type, fn) => {
@@ -187,6 +188,31 @@ test('the streak updates on storage.onChanged without a reload (Story 3.4)', asy
   assert.equal(streakRoot.innerHTML.replace(/<[^>]*>/g, ''), '1 dag på rad');
   await storeProgress({});
   assert.equal(streakRoot.innerHTML.replace(/<[^>]*>/g, ''), '0 dager på rad');
+});
+
+test('demo mode (Story 5.2): the badge shows and the streak reads the demo city (0) on storage.onChanged; real comes back unchanged', async () => {
+  assert.ok(requestedIds.includes('demo-badge'));
+  assert.equal(badgeRoot.textContent, '');
+  const today = localDate(Date.now());
+  stored = initialState();
+  stored.progress.real.streakDates = [today];
+  stored.progress.real.finished = [1];
+  stored.progress.real.minutes = 85;
+  stored.progress.real.pick = 2;
+  stored.activeMode = 'demo';
+  for (const fn of changeListeners) fn();
+  await flush();
+  assert.equal(badgeRoot.textContent, 'Demomodus · 1 sek = 1 min');
+  assert.equal(streakRoot.innerHTML.replace(/<[^>]*>/g, ''), '0 dager på rad');
+  assert.match(hudRoot.innerHTML, /Øya di/, 'the empty demo city shows First use');
+  stored.activeMode = 'real';
+  for (const fn of changeListeners) fn();
+  await flush();
+  assert.equal(badgeRoot.textContent, '');
+  assert.equal(streakRoot.innerHTML.replace(/<[^>]*>/g, ''), '1 dag på rad');
+  assert.match(hudRoot.innerHTML, /85/);
+  assert.match(hudRoot.innerHTML, /\/ 120 min/);
+  await storeProgress({});
 });
 
 test('visibilitychange: hidden sends nothing; hidden → visible alone redraws and sends markSeen after 1900 ms', async () => {

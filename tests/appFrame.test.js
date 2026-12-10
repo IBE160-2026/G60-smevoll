@@ -69,7 +69,7 @@ test('the Blokkeringsliste view slot is a sibling of the world, hidden at first'
 test('the streak slot (Story 3.4) sits in the top bar after the nav, empty and not a control', () => {
   const topbar = html.match(/<header class="topbar">([\s\S]*?)<\/header>/);
   assert.ok(topbar, 'top bar exists');
-  assert.match(topbar[1], /<\/nav>\s*<p class="streak" id="streak"><\/p>\s*$/);
+  assert.match(topbar[1], /<\/nav>\s*<p class="demo-badge" id="demo-badge"><\/p>\s*<p class="streak" id="streak"><\/p>\s*$/);
   const rules = cssRules(readFileSync(join(APP, 'app.css'), 'utf8'));
   const streak = findRule(rules, '.streak');
   assert.equal(streak.decls.get('margin-left'), 'auto');
@@ -87,10 +87,28 @@ test('the streak slot (Story 3.4) sits in the top bar after the nav, empty and n
   assert.equal(narrow.decls.get('margin-left'), '0');
 });
 
-test('no later-story content in the frame', () => {
-  for (const text of [/demo/i, /Tidtaker/, /Lyd når/, /aria-label/]) {
+test('no later-story content in the frame; the only demo markup is the empty badge slot', () => {
+  for (const text of [/Tidtaker/, /Lyd når/, /aria-label/, /Demomodus/, /presentasjon/]) {
     assert.doesNotMatch(html, text);
   }
+  // The badge slot is empty in the markup; demoBadge.js fills it in demo mode.
+  assert.match(html, /<p class="demo-badge" id="demo-badge"><\/p>/);
+});
+
+test('the demo badge (Story 5.2) follows DESIGN.md demo-badge and hides while empty', () => {
+  const rules = cssRules(readFileSync(join(APP, 'app.css'), 'utf8'));
+  const badges = rules.filter((rule) => rule.selector === '.demo-badge');
+  assert.equal(badges.length, 2, 'base rule and the narrow (620px) rule');
+  const badge = badges[0].decls;
+  assert.equal(badge.get('background'), 'transparent');
+  assert.equal(badge.get('color'), 'var(--color-gold)');
+  assert.equal(badge.get('border-radius'), 'var(--radius-pill)');
+  assert.equal(badge.get('padding'), '4px 12px');
+  assert.equal(badge.get('margin-left'), 'auto');
+  assert.equal(badge.get('white-space'), 'nowrap');
+  assert.equal(badges[1].decls.get('margin-left'), '0');
+  assert.equal(findRule(rules, '.demo-badge:empty').decls.get('display'), 'none');
+  assert.equal(findRule(rules, '.demo-badge:not(:empty) + .streak').decls.get('margin-left'), '0');
 });
 
 test('the world holds the island, HUD and summary slots', () => {

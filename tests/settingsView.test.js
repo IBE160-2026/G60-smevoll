@@ -13,6 +13,8 @@ import {
   SOUND_SWITCHES,
   TIMER_DISPLAYS,
   SAVED_MS,
+  DEMO_TEXT,
+  DEMO_LOCKED,
 } from '../extension/pages/app/settings.js';
 import { initialState } from '../extension/core/state.js';
 import { createDoc, fakeElement, textOf } from './fakeDom.js';
@@ -96,8 +98,9 @@ test('viewHtml: heading, «Øktlengde» and «Pauselengde» as whole-minute numb
   assert.match(html, /<p id="settings-lengthMin-message" class="settings-message" data-message="lengthMin" aria-live="polite"><\/p>/);
   assert.match(html, /data-saved="lengthMin" role="status"/);
   assert.match(textOf(html), /Endringer gjelder fra neste økt eller pause\./);
-  // No Save button, no confirmation, nothing from Epic 5 yet.
-  assert.doesNotMatch(html, /<button|<form|Lagre\b|presentasjon/);
+  // No Save button and no confirmation; the only button is «Nullstill demobyen» (Story 5.2).
+  assert.equal([...html.matchAll(/<button/g)].length, 1);
+  assert.doesNotMatch(html, /<form|Lagre\b|<dialog|confirm/);
   assert.doesNotMatch(html, /!/);
 });
 
@@ -224,10 +227,10 @@ test('a failed send or an unexpected reply only logs and shows no «Lagret»', a
   }
 });
 
-test('the view only sends updateSettings and never touches chrome.storage (AD-1)', () => {
+test('the view only sends updateSettings, setDemoMode and resetDemo and never touches chrome.storage (AD-1)', () => {
   const source = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'extension', 'pages', 'app', 'settings.js'), 'utf8');
   assert.doesNotMatch(source, /chrome\./);
-  assert.doesNotMatch(source, /INTENTS\.(?!updateSettings)/);
+  assert.doesNotMatch(source, /INTENTS\.(?!updateSettings|setDemoMode|resetDemo)/);
 });
 
 test('a failed send while the field keeps focus: Enter retries the same text, and blur shows the stored value', async () => {
@@ -506,4 +509,183 @@ test('timer display styles: fieldset without frame, gold accent, 24px radios, ro
   assert.equal(box.get('width'), '24px');
   assert.equal(findRule(rules, '.settings-radio-row').decls.get('min-height'), '48px');
   assert.doesNotMatch(css, /settings-radio[^{]*\{[^}]*outline:\s*none/);
+});
+
+// --- Story 5.2: «For presentasjon» (FR-19, FR-21, UX-DR20, UX-DR24) ---------------------
+
+const demoSnap = ({ activeMode = 'real', phase = 'idle' } = {}) => ({ ...snapshot(), activeMode, phase });
+const demo = (t) => ({
+  input: t.root.querySelector('[data-demo-switch]'),
+  reason: t.root.querySelector('[data-demo-reason]'),
+  reset: t.root.querySelector('[data-demo-reset]'),
+});
+const disabled = (el) => el.hasAttribute('disabled');
+
+async function toggleDemo(t) {
+  const { input } = demo(t);
+  input.checked = !input.checked;
+  input.dispatch('change');
+  await flush();
+}
+
+test('viewHtml: «For presentasjon» is the last group: text, then the «Demomodus» switch, then the reason and «Nullstill demobyen»', () => {
+  const html = viewHtml();
+  assert.equal(
+    DEMO_TEXT,
+    'I demomodus teller 1 sekund som 1 minutt. Demomodus bruker en egen demoby. Når du slår den av, får du den vanlige byen og dagene på rad tilbake som de var.',
+  );
+  assert.equal(DEMO_LOCKED, 'Kan endres når ingen økt eller pause pågår.');
+  const order = ['>Lyd når varselvinduet vises</label>', '>For presentasjon</h2>', DEMO_TEXT, '>Demomodus</label>', 'data-demo-reason', '>Nullstill demobyen</button>']
+    .map((part) => html.indexOf(part));
+  assert.ok(order.every((i) => i > 0), 'all parts present');
+  assert.deepEqual([...order].sort((a, b) => a - b), order, 'fixed order');
+  assert.ok(html.endsWith('>Nullstill demobyen</button></div></section>'), 'the group is the last one in the panel');
+  assert.match(html, /<div class="settings-group settings-demo" role="group" aria-labelledby="settings-demo-title">/);
+  assert.match(html, /<input id="settings-demoMode" class="settings-switch" data-demo-switch type="checkbox" role="switch" aria-describedby="settings-demo-text settings-demo-reason" disabled>/);
+  assert.match(html, /<label class="settings-switch-label" for="settings-demoMode">Demomodus<\/label>/);
+  assert.match(html, /<p id="settings-demo-reason" class="settings-demo-reason" data-demo-reason><\/p>/);
+  assert.match(html, /<button type="button" class="btn btn-secondary settings-demo-reset" data-demo-reset aria-describedby="settings-demo-reason" disabled hidden>/);
+  assert.doesNotMatch(textOf(html), /!/);
+});
+
+test('demo switch: disabled until the first snapshot, then follows activeMode; reset shown only in demo mode', () => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  const doc = createDoc();
+  const root = fakeElement(doc, 'main', { id: 'settings' });
+  const view = createSettingsView({ root, doc, send: async () => ({ ok: true }), log: () => {} });
+  const t = { root };
+  assert.equal(disabled(demo(t).input), true);
+  assert.equal(demo(t).reset.hidden, true);
+  view(demoSnap({ activeMode: 'demo' }));
+  assert.equal(disabled(demo(t).input), false);
+  assert.equal(demo(t).input.checked, true);
+  assert.equal(demo(t).reset.hidden, false);
+  assert.equal(disabled(demo(t).reset), false);
+  view(demoSnap({ activeMode: 'real' }));
+  assert.equal(demo(t).input.checked, false);
+  assert.equal(demo(t).reset.hidden, true);
+  view({ ...demoSnap(), activeMode: undefined });
+  assert.equal(demo(t).input.checked, false, 'a missing mode reads as real');
+  assert.equal(demo(t).reset.hidden, true);
+});
+
+test('demo switch: turning it on sends setDemoMode { mode: demo } once, off sends mode real; no «Lagret», nothing logged', async () => {
+  const t = setup();
+  t.view(demoSnap());
+  await toggleDemo(t);
+  assert.deepEqual(t.sent, [{ type: 'setDemoMode', mode: 'demo' }]);
+  assert.equal(demo(t).input.checked, true, 'stays on before its snapshot arrives');
+  t.view(demoSnap({ activeMode: 'demo' }));
+  await toggleDemo(t);
+  assert.deepEqual(t.sent[1], { type: 'setDemoMode', mode: 'real' });
+  assert.equal(t.sent.length, 2);
+  assert.equal(t.log.mock.callCount(), 0);
+});
+
+test('demo switch: Enter toggles it with one send; Enter while disabled does nothing', async () => {
+  const t = setup();
+  t.view(demoSnap());
+  const event = demo(t).input.dispatch('keydown', { key: 'Enter' });
+  await flush();
+  assert.equal(event.defaultPrevented, true);
+  assert.deepEqual(t.sent, [{ type: 'setDemoMode', mode: 'demo' }]);
+  assert.equal(demo(t).input.checked, true);
+  demo(t).input.dispatch('keydown', { key: 'Enter', repeat: true });
+  demo(t).input.dispatch('keydown', { key: 'a' });
+  await flush();
+  assert.equal(t.sent.length, 1, 'a held Enter (auto-repeat) and other keys send nothing');
+  t.view(demoSnap({ activeMode: 'demo', phase: 'running' }));
+  demo(t).input.dispatch('keydown', { key: 'Enter' });
+  await flush();
+  assert.equal(t.sent.length, 1);
+  assert.equal(demo(t).input.checked, true);
+});
+
+test('demo controls: locked in running, choice and break with the reason; enabled again in idle without a reload', () => {
+  const t = setup();
+  for (const phase of ['running', 'choice', 'break']) {
+    t.view(demoSnap({ activeMode: 'demo', phase }));
+    assert.equal(disabled(demo(t).input), true, phase);
+    assert.equal(disabled(demo(t).reset), true, phase);
+    assert.equal(demo(t).reset.hidden, false, phase);
+    assert.equal(demo(t).reason.textContent, DEMO_LOCKED, phase);
+  }
+  t.view(demoSnap({ activeMode: 'demo', phase: 'idle' }));
+  assert.equal(disabled(demo(t).input), false);
+  assert.equal(disabled(demo(t).reset), false);
+  assert.equal(demo(t).reason.textContent, '');
+  t.view(demoSnap({ activeMode: 'real', phase: 'break' }));
+  assert.equal(disabled(demo(t).input), true);
+  assert.equal(demo(t).reason.textContent, DEMO_LOCKED);
+});
+
+test('demo switch: a stale click answered wrongPhase shows the stored mode again and logs nothing', async () => {
+  const t = setup({ reply: () => ({ ok: false, reason: 'wrongPhase' }) });
+  t.view(demoSnap());
+  await toggleDemo(t);
+  assert.deepEqual(t.sent, [{ type: 'setDemoMode', mode: 'demo' }]);
+  assert.equal(demo(t).input.checked, false);
+  assert.equal(t.log.mock.callCount(), 0);
+});
+
+test('demo switch: a failed send, no reply or another reason shows the stored mode again and logs once', async () => {
+  for (const reply of [() => undefined, () => ({ ok: false, reason: 'invalidPayload' }), () => { throw new Error('gone'); }]) {
+    const u = setup({ reply });
+    u.view(demoSnap({ activeMode: 'demo' }));
+    await toggleDemo(u);
+    assert.deepEqual(u.sent, [{ type: 'setDemoMode', mode: 'real' }]);
+    assert.equal(demo(u).input.checked, true);
+    assert.equal(u.log.mock.callCount(), 1, 'logged once');
+  }
+});
+
+test('demo switch: a snapshot does not move it while its change is pending; the latest reply decides', async () => {
+  const releases = [];
+  const t = setup({ reply: () => new Promise((resolve) => releases.push(resolve)) });
+  t.view(demoSnap());
+  const { input } = demo(t);
+  input.checked = true;
+  input.dispatch('change');
+  t.view(demoSnap());
+  assert.equal(input.checked, true, 'an older snapshot does not flip it back');
+  input.checked = false;
+  input.dispatch('change');
+  releases[0]({ ok: true });
+  await flush();
+  assert.equal(input.checked, false, 'the first reply is superseded');
+  releases[1]({ ok: false, reason: 'wrongPhase' });
+  await flush();
+  assert.equal(input.checked, false, 'stored mode real');
+  t.view(demoSnap({ activeMode: 'demo' }));
+  assert.equal(input.checked, true, 'not pending any more: a change from another tab moves it');
+});
+
+test('«Nullstill demobyen»: one click sends resetDemo at once; a failure only logs; a disabled button sends nothing', async () => {
+  const t = setup();
+  t.view(demoSnap({ activeMode: 'demo' }));
+  demo(t).reset.dispatch('click');
+  await flush();
+  assert.deepEqual(t.sent, [{ type: 'resetDemo' }]);
+  assert.equal(t.log.mock.callCount(), 0);
+  t.view(demoSnap({ activeMode: 'demo', phase: 'choice' }));
+  demo(t).reset.dispatch('click');
+  await flush();
+  assert.equal(t.sent.length, 1);
+  for (const [reply, logs] of [[() => ({ ok: false, reason: 'wrongPhase' }), 0], [() => undefined, 1], [() => { throw new Error('gone'); }, 1]]) {
+    const u = setup({ reply });
+    u.view(demoSnap({ activeMode: 'demo' }));
+    demo(u).reset.dispatch('click');
+    await flush();
+    assert.deepEqual(u.sent, [{ type: 'resetDemo' }]);
+    assert.equal(u.log.mock.callCount(), logs);
+  }
+});
+
+test('demo styles: the reason hides while empty, the reset button keeps its width and hides with [hidden]', () => {
+  const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'extension', 'pages', 'app', 'app.css'), 'utf8');
+  const rules = cssRules(css);
+  assert.equal(findRule(rules, '.settings-demo-reason:empty').decls.get('display'), 'none');
+  assert.equal(findRule(rules, '.settings-demo-reset').decls.get('align-self'), 'flex-start');
+  assert.equal(findRule(rules, '.settings-demo-reset[hidden]').decls.get('display'), 'none');
+  assert.doesNotMatch(css, /settings-demo[^{]*\{[^}]*outline:\s*none/);
 });

@@ -1414,3 +1414,59 @@ Med «Fullskjerm» i «Tidtaker under økta» åpner en økt et eget Chrome-vind
   2. Slå på «Reduser bevegelse» i operativsystemet, og åpne vinduet på nytt (start en økt). La en økt bli ferdig.
 - **Forventet resultat:** Steg 1: øya og HUD-en er lesbare; under 1000 px ligger HUD-en under øya og siden kan rulles, i et lavt, bredt vindu blir HUD-en kompakt og kan rulles. «Lukk» kan alltid nås med Tab. Steg 2: ingen løfteanimasjon og ingen animert gull bue ved «Økta er ferdig»; sluttilstanden vises med en gang. Den ventende buen vokser fortsatt ett steg per minutt (det er tilstand, ikke animasjon).
 
+
+## Story 5.2: Demomodus i appen
+
+«For presentasjon» er siste del av Innstillinger: en forklaring, bryteren «Demomodus» og, bare mens demomodus er på, knappen «Nullstill demobyen». I demomodus teller 1 sekund som 1 minutt, demobyen er egen, og topplinjen viser merket «Demomodus · 1 sek = 1 min» i alle tre visningene. Begge kontrollene kan bare brukes når ingen økt, pause eller valg pågår. Ingen av dem spør om bekreftelse. Bruk standardinnstillingene (25 min økt, 5 min pause) og sidene i `test-setup/test-blocklist.md`.
+
+### MT-5.2-01 — Flow 5: sensoren prøver demomodus alene (SM-3)
+
+- **Krav:** FR-19, FR-20, FR-21, UX-DR3, UX-DR20, SM-3
+- **Forberedelse:** en vanlig by med noe fremgang og dager på rad (for eksempel et ferdig stabbur, 85 / 120 min på naustet og noen dager på rad). Noter tallene i Byen og topplinjen.
+- **Steg:**
+  1. Last inn `extension/` som utpakket utvidelse (se README), eller bruk den som er installert. Åpne Focus App-fanen, klikk «Innstillinger» og rull ned til «For presentasjon».
+  2. Les teksten over bryteren. Slå på «Demomodus» med et klikk.
+  3. Gå til Byen. Klikk «Start økt».
+  4. Åpne `https://www.youtube.com/` i en ny fane mens økta går. Se på nedtellingen, og lukk fanen før den når 0.
+  5. La økta bli ferdig (omtrent 25 sekunder). Velg «Ny økt» to ganger til, og la hver økt bli ferdig.
+  6. Velg «Ta pause · 5 min», og vent til pausen er over.
+  7. Gå til Innstillinger og slå av «Demomodus». Gå til Byen.
+- **Forventet resultat:** Steg 1: «For presentasjon» er den siste delen, under lydbryterne. Steg 2: teksten sier at 1 sekund teller som 1 minutt, at demomodus bruker en egen demoby, og at den vanlige byen og dagene på rad kommer tilbake når du slår den av; ingen spørsmål om bekreftelse. Merket «Demomodus · 1 sek = 1 min» (gull tekst, pilleform) vises i topplinjen i Innstillinger, Blokkeringsliste og Byen, og rekka viser «0 dager på rad». Steg 3: Byen viser demobyen: tom øy («Øya di», «0 / 60 min») før start; knappen sier «Start økt» / «+25 min til stabburet». Nedtellingen starter på «0:25 igjen», fanetittelen viser «25 sek igjen · Focus App», og økta slutter etter omtrent 25 sekunder. Steg 4: varselvinduet teller 10 ekte sekunder og viser stabburet og demobyens minutter; å lukke fanen beholder økta. Steg 5: etter tredje økt står stabburet ferdig (75 ≥ 60) med én gull ring, og 15 minutter går videre til neste bygg. Steg 6: pausen varer omtrent 5 sekunder, og bryteren er låst til den er over. Steg 7: merket forsvinner, og Byen, bysammendraget og rekka viser den vanlige byen nøyaktig som før (samme bygg, samme minutter, samme antall dager på rad).
+
+### MT-5.2-02 — Låst under økt, pause og valg
+
+- **Krav:** FR-19, UX-DR20, UX-DR24
+- **Steg:**
+  1. Med demomodus på: start en økt i Byen og gå til Innstillinger mens den går.
+  2. La økta bli ferdig og se på Innstillinger mens valget venter.
+  3. Velg «Ta pause» og se på Innstillinger under pausen. Vent til pausen er over uten å laste siden på nytt.
+  4. Med en skjermleser (for eksempel NVDA eller Skjermleser i Windows): gå til bryteren mens den er låst.
+- **Forventet resultat:** Steg 1–3: både «Demomodus» og «Nullstill demobyen» er grået ut og kan ikke klikkes eller nås med Tab, og «Kan endres når ingen økt eller pause pågår.» står rett under bryteren. Ingen feilmelding eller dialog. Når pausen er over, blir begge kontrollene brukbare igjen av seg selv, og grunnen forsvinner. Steg 4: skjermleseren leser grunnen som beskrivelse av bryteren.
+
+### MT-5.2-03 — «Nullstill demobyen»
+
+- **Krav:** FR-21
+- **Steg:**
+  1. Med demomodus av: se på «For presentasjon».
+  2. Slå på demomodus. Gi demobyen litt fremgang (minst én fullført økt), og vent til den står i ro (velg pause og vent den ut).
+  3. Klikk «Nullstill demobyen». Gå til Byen.
+  4. Slå av demomodus.
+- **Forventet resultat:** Steg 1: «Nullstill demobyen» vises ikke. Steg 2: knappen vises under bryteren. Steg 3: ingen bekreftelse; Byen viser den tomme demobyen («Øya di», «0 / 60 min»). Steg 4: den vanlige byen og rekka er uendret.
+
+### MT-5.2-04 — Demomodus overlever at Chrome startes på nytt
+
+- **Krav:** FR-21, AD-6
+- **Steg:**
+  1. Slå på demomodus og fullfør én demoøkt. Velg pause og vent den ut.
+  2. Lukk Chrome helt, og åpne Chrome og Focus App-fanen igjen.
+- **Forventet resultat:** Demomodus er fortsatt på, merket vises, og demobyen har samme fremgang som før omstarten. Bryteren i Innstillinger står på.
+
+### MT-5.2-05 — Bare tastatur og 200 % zoom
+
+- **Krav:** UX-DR24
+- **Steg:**
+  1. Sett zoom til 200 %. Åpne Innstillinger og gå med Tab gjennom hele siden.
+  2. Når «Demomodus» har fokus: trykk Mellomrom. Trykk så Enter.
+  3. Med demomodus på: Tab til «Nullstill demobyen» og trykk Enter.
+  4. Med demomodus på: gjør vinduet smalere enn 1000 px og så smalere enn 620 px, og se på topplinjen i alle tre visningene.
+- **Forventet resultat:** Steg 1: rekkefølgen er feltene, radioknappene, lydbryterne, «Demomodus» og (bare i demomodus) «Nullstill demobyen». Hver kontroll har gull fokusring på 2 px og er minst 24×24 px; ingenting er kuttet av. Steg 2: Mellomrom slår demomodus på, Enter slår den av igjen; merket kommer og går. Steg 3: demobyen tømmes. Demomodus vises alltid med tekst i merket, ikke bare med farge. Steg 4: merket og rekka er lesbare og går over til en ny linje i stedet for å flyte over; merket er aldri kuttet av.

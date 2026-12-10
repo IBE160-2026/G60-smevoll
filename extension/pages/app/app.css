@@ -70,6 +70,29 @@ body {
   background: var(--color-gold);
 }
 
+/* Demo badge (Story 5.2, DESIGN.md demo-badge, UX-DR3): transparent pill with gold text and a gold hairline,
+   shown only while it has text. It takes the free space before the streak, which then sits right after it. */
+.demo-badge {
+  margin-left: auto;
+  flex: none;
+  padding: 4px 12px;
+  border: 1px solid var(--color-gold);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-gold);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.demo-badge:empty {
+  display: none;
+}
+
+.demo-badge:not(:empty) + .streak {
+  margin-left: 0;
+}
+
 /* Streak (Story 3.4, UX-DR3, UX-DR22): plain text on the right, not a control and not gold. */
 .streak {
   margin-left: auto;
@@ -565,6 +588,35 @@ body {
   cursor: pointer;
 }
 
+/* «For presentasjon» (Story 5.2, UX-DR20, UX-DR24): the explanation, the switch row, the lock reason (shown
+   only while it has text) and «Nullstill demobyen», which keeps its own width. */
+.settings-demo-text {
+  color: var(--color-text-muted);
+}
+
+.settings-demo-reason {
+  margin-top: calc(-1 * var(--space-xs));
+  font-size: var(--type-label-size);
+  color: var(--color-text-muted);
+}
+
+.settings-demo-reason:empty {
+  display: none;
+}
+
+.settings-demo-reset {
+  align-self: flex-start;
+}
+
+.settings-demo-reset[hidden] {
+  display: none;
+}
+
+.settings-switch:disabled,
+.settings-switch:disabled + .settings-switch-label {
+  cursor: not-allowed;
+}
+
 @media (max-width: 1000px) {
   /* Three tabs and the streak may not fit on one 64px row just above 620px: the streak then wraps to its
      own row instead of overflowing (Story 4.1). When it all fits the bar stays one 64px row. */
@@ -626,6 +678,10 @@ body {
     flex-wrap: wrap;
     row-gap: var(--space-xs);
     padding: var(--space-sm) var(--space-md);
+  }
+
+  .demo-badge {
+    margin-left: 0;
   }
 
   .streak {
