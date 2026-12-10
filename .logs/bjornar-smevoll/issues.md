@@ -107,7 +107,9 @@
 - [ ] 2026-12-10 [story-5-4-klar-til-innlevering](973-2026-12-10-03-36-22-story-5-4-klar-til-innlevering.md) — handIn.test.js sjekker ikke domener i ren tekst (uten backticks/URL) i testplanen
 - [ ] 2026-12-10 [epic-3-5-autonom-kjoring](972-2026-12-10-03-37-03-epic-3-5-autonom-kjoring.md) — avgjør om Epic 6 (valgfri stretch, ferdighetstre) skal bygges etter at v1.0.0 er tagget
 - [ ] 2026-12-10 [menneskelig-gjennomgang](971-2026-12-10-17-18-20-menneskelig-gjennomgang.md) — 2-7: X lukker påminnelsen på alle faner, og årsaken er ukjent (koden fjerner bare lokalt, og aktivering av en fane skal sende ny `showReminder`). Brukeren vil ha det slik, men MT-2.7-04 venter fortsatt at påminnelsen kommer tilbake. Finn årsaken, og gjør oppførselen bevisst eller oppdater MT-2.7-04
-- [ ] 2026-12-10 [roeyktest-v1](970-2026-12-10-18-00-58-roeyktest-v1.md) — kjør røyktesten (13 tester) i Chrome og fyll inn radene i «Resultater (SM-1)», inkl. målte tider for MT-5.4-01
+- [x] 2026-12-10 [roeyktest-v1](970-2026-12-10-18-00-58-roeyktest-v1.md) — kjør røyktesten (13 tester) i Chrome og fyll inn radene i «Resultater (SM-1)», inkl. målte tider for MT-5.4-01 (løst 2026-12-10: 11 av 13 bestått; MT-5.4-01 og -04 gjenstår)
 - [ ] 2026-12-10 [roeyktest-v1](970-2026-12-10-18-00-58-roeyktest-v1.md) — SM-1 i PRD-en (alle testene bestått) er ikke nådd for v1.0.0; avklar med faglærer/gruppen, og oppdater PRD-en eller nevn avviket i rapporten
 - [ ] 2026-12-10 [roeyktest-v1](970-2026-12-10-18-00-58-roeyktest-v1.md) — 131 manuelle tester er ikke kjørt; kanttilfellene (søvn/lukket Chrome, tastatur, skjermleser, zoom, smale vinduer) er ikke sjekket i Chrome
-- [ ] 2026-12-10 [roeyktest-v1](970-2026-12-10-18-00-58-roeyktest-v1.md) — resultatene fra røyktesten er ikke lagret i test-setup/manual-test-plan.md; lagre eller send dem
+- [x] 2026-12-10 [roeyktest-v1](970-2026-12-10-18-00-58-roeyktest-v1.md) — resultatene fra røyktesten er ikke lagret i test-setup/manual-test-plan.md; lagre eller send dem (løst 2026-12-10)
+- [ ] 2026-12-10 [roeyktest-v1](970-2026-12-10-18-00-58-roeyktest-v1.md) — MT-5.4-01: mål demotiden på den utpakkede utvidelsen (Chrome nektet .crx) og fyll inn «Målt»-tabellen
+- [ ] 2026-12-10 [roeyktest-v1](970-2026-12-10-18-00-58-roeyktest-v1.md) — MT-5.4-04: kjør README-testen i en ny Chrome-profil på denne PC-en, eller begrunn at den er utelatt
