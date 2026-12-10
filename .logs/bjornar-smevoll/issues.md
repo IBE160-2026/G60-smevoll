@@ -111,5 +111,5 @@
 - [ ] 2026-12-10 [roeyktest-v1](970-2026-12-10-18-00-58-roeyktest-v1.md) — SM-1 i PRD-en (alle testene bestått) er ikke nådd for v1.0.0; avklar med faglærer/gruppen, og oppdater PRD-en eller nevn avviket i rapporten
 - [ ] 2026-12-10 [roeyktest-v1](970-2026-12-10-18-00-58-roeyktest-v1.md) — 131 manuelle tester er ikke kjørt; kanttilfellene (søvn/lukket Chrome, tastatur, skjermleser, zoom, smale vinduer) er ikke sjekket i Chrome
 - [x] 2026-12-10 [roeyktest-v1](970-2026-12-10-18-00-58-roeyktest-v1.md) — resultatene fra røyktesten er ikke lagret i test-setup/manual-test-plan.md; lagre eller send dem (løst 2026-12-10)
-- [ ] 2026-12-10 [roeyktest-v1](970-2026-12-10-18-00-58-roeyktest-v1.md) — MT-5.4-01: mål demotiden på den utpakkede utvidelsen (Chrome nektet .crx) og fyll inn «Målt»-tabellen
+- [x] 2026-12-10 [roeyktest-v1](970-2026-12-10-18-00-58-roeyktest-v1.md) — MT-5.4-01: mål demotiden på den utpakkede utvidelsen (Chrome nektet .crx) og fyll inn «Målt»-tabellen (løst 2026-12-10: 25 010 ms / 5 013 ms, bestått)
 - [ ] 2026-12-10 [roeyktest-v1](970-2026-12-10-18-00-58-roeyktest-v1.md) — MT-5.4-04: kjør README-testen i en ny Chrome-profil på denne PC-en, eller begrunn at den er utelatt
