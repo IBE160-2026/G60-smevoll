@@ -84,3 +84,6 @@
 - [ ] 2026-12-09 [story-4-2-lydbrytere](979-2026-12-09-22-49-40-story-4-2-lydbrytere.md) — kjør manuelle Chrome-tester MT-4.2-01..05 (særlig at varseltonen oppleves nøytral, SM-C1)
 - [ ] 2026-12-09 [story-4-2-lydbrytere](979-2026-12-09-22-49-40-story-4-2-lydbrytere.md) — sett story 4-2 til `done` i sprint-status etter menneskelig gjennomgang
 - [ ] 2026-12-09 [story-4-2-lydbrytere](979-2026-12-09-22-49-40-story-4-2-lydbrytere.md) — bryterne i Innstillinger ser ut som vanlige avkrysningsbokser; vurder visuell bryterstil
+- [ ] 2026-12-10 [story-4-3-hjornetidtaker](978-2026-12-10-02-54-11-story-4-3-hjornetidtaker.md) — kjør manuelle Chrome-tester MT-4.3-01..06 (særlig at platen ikke vises på chrome://extensions, Nettmarked og PDF)
+- [ ] 2026-12-10 [story-4-3-hjornetidtaker](978-2026-12-10-02-54-11-story-4-3-hjornetidtaker.md) — sett story 4-3 til `done` i sprint-status etter menneskelig gjennomgang
+- [ ] 2026-12-10 [story-4-3-hjornetidtaker](978-2026-12-10-02-54-11-story-4-3-hjornetidtaker.md) — endring av tidtakervisning eller gap oppdaterer bare aktiv fane i sist brukte vindu; plater i andre vinduer henger til fanen aktiveres
