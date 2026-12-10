@@ -101,7 +101,7 @@
 - [x] 2026-12-10 [story-5-3-lagret-tilstand-overlever-oppdateringer](974-2026-12-10-03-27-10-story-5-3-lagret-tilstand-overlever-oppdateringer.md) — bekreft autonome beslutninger: shellen kaller `tryMigrate` (ikke `migrate` direkte) og formsjekk av migrert tilstand (løst 2026-12-10)
 - [ ] 2026-12-10 [story-5-3-lagret-tilstand-overlever-oppdateringer](974-2026-12-10-03-27-10-story-5-3-lagret-tilstand-overlever-oppdateringer.md) — vurder sikkerhetskopi av lagret tilstand før nullstilling ved feilet migreringssteg eller nedgradering
 - [x] 2026-12-10 [story-5-4-klar-til-innlevering](973-2026-12-10-03-36-22-story-5-4-klar-til-innlevering.md) — kjør hele manuell testplan i Chrome og fyll inn «Resultater (SM-1)», inkl. MT-5.4-01 med målte tider for pakket build (løst 2026-12-10: erstattet av røyktest, se roeyktest-v1)
-- [ ] 2026-12-10 [story-5-4-klar-til-innlevering](973-2026-12-10-03-36-22-story-5-4-klar-til-innlevering.md) — MT-5.4-04: følg bare README-en på en ny PC/Chrome-profil, rett README før taggen
+- [x] 2026-12-10 [story-5-4-klar-til-innlevering](973-2026-12-10-03-36-22-story-5-4-klar-til-innlevering.md) — MT-5.4-04: følg bare README-en på en ny PC/Chrome-profil, rett README før taggen (løst 2026-12-10: bestått i røyktesten)
 - [ ] 2026-12-10 [story-5-4-klar-til-innlevering](973-2026-12-10-03-36-22-story-5-4-klar-til-innlevering.md) — slå sammen focusapp-v1 til main og lag/push taggen for hånd: `git tag -a v1.0.0 -m "Focus App v1.0.0 (SCHEMA_VERSION 1)" && git push origin v1.0.0`
 - [x] 2026-12-10 [story-5-4-klar-til-innlevering](973-2026-12-10-03-36-22-story-5-4-klar-til-innlevering.md) — sett story 5-4 til `done` i sprint-status etter menneskelig gjennomgang (løst 2026-12-10)
 - [ ] 2026-12-10 [story-5-4-klar-til-innlevering](973-2026-12-10-03-36-22-story-5-4-klar-til-innlevering.md) — handIn.test.js sjekker ikke domener i ren tekst (uten backticks/URL) i testplanen
@@ -112,4 +112,4 @@
 - [ ] 2026-12-10 [roeyktest-v1](970-2026-12-10-18-00-58-roeyktest-v1.md) — 131 manuelle tester er ikke kjørt; kanttilfellene (søvn/lukket Chrome, tastatur, skjermleser, zoom, smale vinduer) er ikke sjekket i Chrome
 - [x] 2026-12-10 [roeyktest-v1](970-2026-12-10-18-00-58-roeyktest-v1.md) — resultatene fra røyktesten er ikke lagret i test-setup/manual-test-plan.md; lagre eller send dem (løst 2026-12-10)
 - [x] 2026-12-10 [roeyktest-v1](970-2026-12-10-18-00-58-roeyktest-v1.md) — MT-5.4-01: mål demotiden på den utpakkede utvidelsen (Chrome nektet .crx) og fyll inn «Målt»-tabellen (løst 2026-12-10: 25 010 ms / 5 013 ms, bestått)
-- [ ] 2026-12-10 [roeyktest-v1](970-2026-12-10-18-00-58-roeyktest-v1.md) — MT-5.4-04: kjør README-testen i en ny Chrome-profil på denne PC-en, eller begrunn at den er utelatt
+- [x] 2026-12-10 [roeyktest-v1](970-2026-12-10-18-00-58-roeyktest-v1.md) — MT-5.4-04: kjør README-testen i en ny Chrome-profil på denne PC-en, eller begrunn at den er utelatt (løst 2026-12-10: bestått)
