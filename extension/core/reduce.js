@@ -3,7 +3,7 @@
 // The current time arrives as `now`; new Date(now) is used only via localDate.
 
 import { EVENTS } from './events.js';
-import { COMMANDS, overlay, hide, hideAll, checkActiveTab, playSound, focusApp } from './effects.js';
+import { COMMANDS, overlay, hide, hideAll, checkActiveTab, playSound, openFullscreen, focusApp } from './effects.js';
 import { requiredMinutes, availableTypes } from './buildings.js';
 import { unitMs, localDate } from './time.js';
 import { normalize, matches, matchingEntry } from './blocklist.js';
@@ -255,7 +255,8 @@ function reducePick(input, event) {
 // then a value outside its set in any field → outOfRange. Never touches session, breakEndsAt or anything
 // but settings, so a running session or break keeps its length; the next startSession/chooseBreak reads
 // the new value. A real timerDisplay change while running emits checkActiveTab (AD-15, Story 4.3), so the
-// active page shows or drops the corner timer at once; Story 4.4 adds openFullscreen.
+// active page shows or drops the corner timer at once; a change to 'fullscreen' also emits openFullscreen
+// (Story 4.4). No such effects in other phases or for an unchanged value.
 function reduceSettings(input, event) {
   const fields = Object.keys(event).filter((key) => key !== 'type');
   if (fields.length === 0) return reject(input, REASONS.invalidPayload);
@@ -269,7 +270,10 @@ function reduceSettings(input, event) {
   const state = structuredClone(input);
   for (const field of fields) state.settings[field] = event[field];
   const displayChanged = state.settings.timerDisplay !== input.settings.timerDisplay;
-  return accept(state, input.phase === 'running' && displayChanged ? [checkActiveTab()] : []);
+  if (input.phase !== 'running' || !displayChanged) return accept(state, []);
+  const effects = [checkActiveTab()];
+  if (state.settings.timerDisplay === 'fullscreen') effects.push(openFullscreen());
+  return accept(state, effects);
 }
 
 function reduceIntent(input, event, now) {
@@ -331,6 +335,8 @@ function reduceIntent(input, event, now) {
     state.lastChoice = null;
     state.progress[state.activeMode].pickLocked = true;
     effects.push(checkActiveTab());
+    // Story 4.4: the full-screen window opens (or is found) at every accepted start with display fullscreen.
+    if (state.settings.timerDisplay === 'fullscreen') effects.push(openFullscreen());
   } else if (type === 'stopSession') {
     state.phase = 'idle';
     state.session = null;

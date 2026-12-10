@@ -1,7 +1,7 @@
 // The island renderer (Story 1.6, Story 3.1): pure progress math, placement, the six building forms,
 // their thumbnails and SVG markup.
 // Everything comes in as arguments (no chrome, no Date.now(), no DOM reads), and the markup has no
-// event handlers, tabindex, links or inline styles, so Story 4.4 (the full-screen window) can reuse it.
+// event handlers, tabindex, links or inline styles, so the full-screen window (Story 4.4) reuses it.
 // animateIsland is the only function that touches the DOM, and only through CSSOM.
 import { requiredMinutes, totalMinutes } from '../../core/buildings.js';
 import { buildingName } from '../../shared/text.js';
@@ -448,7 +448,9 @@ function ringMarkup(cx, cy, scale, req, parts, reducedMotion) {
 
 // ---------- Scene ----------
 
-// data: { finished, pick, minutes, seen, pendingMin, reducedMotion, width, height }.
+// data: { finished, pick, minutes, seen, pendingMin, reducedMotion, width, height, growPending }.
+// growPending (the full-screen window, Story 4.4): the built part also covers the pending minutes, capped at
+// full height; the building stays under construction (scaffold, ghost) until a completion finishes it.
 export function islandSvg(data) {
   const finished = Array.isArray(data.finished) ? data.finished : [];
   const minutes = Number.isFinite(data.minutes) && data.minutes > 0 ? data.minutes : 0;
@@ -456,7 +458,8 @@ export function islandSvg(data) {
   const H = Number.isFinite(data.height) && data.height > 0 ? Math.round(data.height) : 800;
   const reducedMotion = Boolean(data.reducedMotion);
   const parts = progressParts({ finished, pick: data.pick, minutes, seen: data.seen, pendingMin: data.pendingMin });
-  const frac = parts.req ? Math.min(1, minutes / parts.req) : 0;
+  const built = data.growPending === true ? minutes + parts.pendingOn : minutes;
+  const frac = parts.req ? Math.min(1, built / parts.req) : 0;
 
   const narrow = W < 1000;
   const ox = narrow ? W / 2 : Math.min(W * 0.42, W - 460);

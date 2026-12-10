@@ -1,5 +1,5 @@
 // Effect handlers (AD-19), one per EFFECTS key, run in list order after the save.
-// overlay, hide, hideAll and checkActiveTab are real from Story 2.2; openFullscreen logs until Story 4.4.
+// overlay, hide, hideAll and checkActiveTab are real from Story 2.2; openFullscreen from Story 4.4.
 // Failed Chrome calls are caught and logged to the console only; tab and scripting failures are logged
 // with fixed text and the tabId only (never a URL, hostname or the error object).
 
@@ -51,8 +51,36 @@ async function runFocusApp() {
   }
 }
 
-function notBuilt(effect) {
-  console.log('effect not built yet', effect);
+export const FULLSCREEN_PATH = 'pages/fullscreen/fullscreen.html';
+
+// Shared by overlapping calls, so only one window is created.
+let openFullscreenInFlight = null;
+
+// The full-screen timer window (FR-3, AD-19, Story 4.4): find it by its URL and leave it where it is (no
+// focus, no move), or create one popup that does not take focus, so it never covers a warning countdown.
+// No window id is stored; the extension never closes it. Failures are logged with the error name only.
+export function openFullscreen() {
+  if (!openFullscreenInFlight) {
+    openFullscreenInFlight = runOpenFullscreen().finally(() => {
+      openFullscreenInFlight = null;
+    });
+  }
+  return openFullscreenInFlight;
+}
+
+async function runOpenFullscreen() {
+  try {
+    const url = chrome.runtime.getURL(FULLSCREEN_PATH);
+    const tabs = await chrome.tabs.query({});
+    const open = tabs.some((t) => {
+      const tabUrl = t.url || t.pendingUrl;
+      return typeof tabUrl === 'string' && tabUrl.startsWith(url);
+    });
+    if (open) return;
+    await chrome.windows.create({ type: 'popup', url, focused: false });
+  } catch (error) {
+    console.error('openFullscreen failed', String(error?.name ?? 'Error'));
+  }
 }
 
 // The command as sent to the overlay: a copy with buildingName / nextBuildingName added. The corner
@@ -142,7 +170,7 @@ export function createHandlers({ enqueueSignal }) {
     [EFFECTS.hideAll]: (effect) => hideAllTabs(effect),
     [EFFECTS.checkActiveTab]: () => checkActiveTab(),
     [EFFECTS.playSound]: (effect) => playSound(effect.sound),
-    [EFFECTS.openFullscreen]: notBuilt,
+    [EFFECTS.openFullscreen]: () => openFullscreen(),
     [EFFECTS.focusApp]: () => focusApp(),
   });
 }

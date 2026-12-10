@@ -1,7 +1,9 @@
 // Effect runner (AD-19).
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { HANDLERS, runEffects, createHandlers, overlayMessage } from '../extension/shell/effects.js';
+import {
+  HANDLERS, runEffects, createHandlers, overlayMessage, openFullscreen, FULLSCREEN_PATH,
+} from '../extension/shell/effects.js';
 import { EFFECTS } from '../extension/core/effects.js';
 
 let logged;
@@ -29,12 +31,82 @@ test('HANDLERS and createHandlers have exactly one handler per EFFECTS key and a
   }
 });
 
-test('the openFullscreen handler (Epic 4) only logs and returns', async () => {
-  const logs = [];
-  console.log = (...args) => logs.push(args);
+// --- openFullscreen (Story 4.4) ---------------------------------------------
+
+const FS_URL = 'chrome-extension://abc/pages/fullscreen/fullscreen.html';
+
+// A stubbed chrome for openFullscreen; calls are recorded in fsCalls. create resolves after a tick.
+let fsCalls;
+function withFullscreenChrome({ tabs = [], fail = {} } = {}) {
+  fsCalls = [];
+  globalThis.chrome = {
+    runtime: { getURL: (path) => `chrome-extension://abc/${path}` },
+    tabs: {
+      query: async (query) => {
+        fsCalls.push(['query', query]);
+        if (fail.query) throw new TypeError('query boom https://secret.example');
+        return tabs;
+      },
+      update: async (...args) => fsCalls.push(['tabs.update', ...args]),
+    },
+    windows: {
+      create: async (options) => {
+        fsCalls.push(['create', options]);
+        await new Promise((resolve) => setImmediate(resolve));
+        if (fail.create) throw new Error('create boom');
+        return { id: 99 };
+      },
+      update: async (...args) => fsCalls.push(['windows.update', ...args]),
+    },
+  };
+}
+
+test('openFullscreen: no window yet creates one unfocused popup with the page URL', async () => {
+  withFullscreenChrome({ tabs: [{ id: 1, url: 'https://example.com/' }] });
   await HANDLERS.openFullscreen({ type: 'openFullscreen' });
-  assert.equal(logs.length, 1);
+  assert.equal(FULLSCREEN_PATH, 'pages/fullscreen/fullscreen.html');
+  assert.deepEqual(fsCalls, [
+    ['query', {}],
+    ['create', { type: 'popup', url: FS_URL, focused: false }],
+  ]);
   assert.deepEqual(logged, []);
+});
+
+test('openFullscreen: an open window (by url or pendingUrl, any suffix) is left where it is, unfocused', async () => {
+  for (const tab of [{ id: 5, url: FS_URL }, { id: 5, url: '', pendingUrl: FS_URL }, { id: 5, url: `${FS_URL}#x` }]) {
+    withFullscreenChrome({ tabs: [{ id: 1, url: 'https://example.com/' }, tab] });
+    await HANDLERS.openFullscreen({ type: 'openFullscreen' });
+    assert.deepEqual(fsCalls, [['query', {}]], JSON.stringify(tab));
+  }
+  // The Focus App tab is not the window.
+  withFullscreenChrome({ tabs: [{ id: 2, url: 'chrome-extension://abc/pages/app/app.html' }] });
+  await HANDLERS.openFullscreen({ type: 'openFullscreen' });
+  assert.equal(fsCalls.filter(([name]) => name === 'create').length, 1);
+});
+
+test('openFullscreen: overlapping calls share one run, so only one window is created', async () => {
+  withFullscreenChrome();
+  await Promise.all([openFullscreen(), openFullscreen(), HANDLERS.openFullscreen({ type: 'openFullscreen' })]);
+  assert.equal(fsCalls.filter(([name]) => name === 'create').length, 1);
+  // A later call runs again (and would find the window in real Chrome).
+  await openFullscreen();
+  assert.equal(fsCalls.filter(([name]) => name === 'create').length, 2);
+});
+
+test('openFullscreen: a failing query or create is logged with fixed text and the error name only', async () => {
+  for (const fail of [{ query: true }, { create: true }]) {
+    logged = [];
+    withFullscreenChrome({ fail });
+    await HANDLERS.openFullscreen({ type: 'openFullscreen' });
+    assert.equal(logged.length, 1, JSON.stringify(fail));
+    assert.equal(logged[0][0], 'openFullscreen failed');
+    assert.ok(!logged[0].some((arg) => typeof arg !== 'string' || /secret|boom/.test(arg)), JSON.stringify(logged[0]));
+  }
+  // And the runner goes on with the next effect.
+  withFullscreenChrome({ fail: { create: true } });
+  const ran = [];
+  await runEffects([{ type: 'openFullscreen' }, { type: 'after' }], { ...HANDLERS, after: () => ran.push('after') });
+  assert.deepEqual(ran, ['after']);
 });
 
 // --- overlay, hide, hideAll, checkActiveTab (Story 2.2) ----------------------

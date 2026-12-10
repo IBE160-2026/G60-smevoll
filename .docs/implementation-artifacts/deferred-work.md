@@ -10,3 +10,6 @@
 - source_spec: `.docs/implementation-artifacts/spec-4-3-the-corner-timer.md`
   summary: A timerDisplay change or a gap updates only the active tab of the last-focused window; corner plates in other windows keep showing until their tab is activated (could add hideAll on leaving 'corner' and a resend after a gap).
   evidence: reduceSettings and runTickSteps emit only checkActiveTab, which reaches one tab (shell/signals.js activeTab); the epic AC accepts "other tabs update when they are activated", so it was kept for this story.
+- source_spec: `.docs/implementation-artifacts/spec-4-4-the-full-screen-timer-window.md`
+  summary: The full-screen window is never closed by the extension, so switching from «Fullskjerm» to «Hjørne» or «Skjult» mid-session leaves it open (two timers, or a timer while «Skjult»), and a minimized window stays minimized when found again.
+  evidence: AD-19 and the 4.4 frozen intent rule out closeFullscreen and any update of a found window; MT-4.4-02 documents it. A follow-up could close the window on leaving 'fullscreen' or restore it unfocused.

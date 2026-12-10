@@ -1291,7 +1291,7 @@ Innstillinger har en gruppe «Lyd» under lengdefeltene med to brytere: «Lyd n�
 
 ## Story 4.3: Hjørnetidtakeren
 
-Innstillinger har en radiogruppe «Tidtaker under økta» mellom «Lengde» og «Lyd» med «Hjørne» (standard), «Fullskjerm» og «Skjult». Med «Hjørne» viser vanlige nettsider en liten, mørk plate nederst til høyre med gjenværende tid (`m:ss`, eller `t:mm:ss` fra én time) og navnet på bygget. Platen er én knapp som åpner Focus App. «Fullskjerm» skjuler hjørnetidtakeren; selve fullskjermvinduet kommer i Story 4.4. Lagret verdi: `(await chrome.storage.local.get('settings')).settings.timerDisplay` i service worker-konsollen. Bruk snarveien fra Story 1.5 for å forkorte økter, og sidene i `test-setup/test-blocklist.md`.
+Innstillinger har en radiogruppe «Tidtaker under økta» mellom «Lengde» og «Lyd» med «Hjørne» (standard), «Fullskjerm» og «Skjult». Med «Hjørne» viser vanlige nettsider en liten, mørk plate nederst til høyre med gjenværende tid (`m:ss`, eller `t:mm:ss` fra én time) og navnet på bygget. Platen er én knapp som åpner Focus App. «Fullskjerm» skjuler hjørnetidtakeren og åpner fullskjermvinduet (Story 4.4, se MT-4.4). Lagret verdi: `(await chrome.storage.local.get('settings')).settings.timerDisplay` i service worker-konsollen. Bruk snarveien fra Story 1.5 for å forkorte økter, og sidene i `test-setup/test-blocklist.md`.
 
 ### MT-4.3-01 — Radiogruppen, standardverdi og tastatur
 
@@ -1328,7 +1328,7 @@ Innstillinger har en radiogruppe «Tidtaker under økta» mellom «Lengde» og �
   1. Med en økt i gang og platen synlig på en vanlig fane: åpne Innstillinger i et eget vindu ved siden av, og velg «Skjult». Klikk så i vinduet med den vanlige fanen.
   2. Bytt mellom noen vanlige faner.
   3. Velg «Hjørne» igjen i Innstillinger-vinduet, og klikk i vinduet med den vanlige fanen. Gjør det samme med «Fullskjerm».
-- **Forventet resultat:** Steg 1: platen forsvinner senest når vinduet med siden får fokus (endringen sjekker bare den aktive fanen i det sist brukte vinduet; andre faner oppdateres når de blir aktive). Steg 2: ingen plate på noen fane. Steg 3: med «Hjørne» kommer platen tilbake når vinduet får fokus; med «Fullskjerm» forsvinner den igjen (fullskjermvinduet kommer i Story 4.4). Økta og tiden er uendret hele veien.
+- **Forventet resultat:** Steg 1: platen forsvinner senest når vinduet med siden får fokus (endringen sjekker bare den aktive fanen i det sist brukte vinduet; andre faner oppdateres når de blir aktive). Steg 2: ingen plate på noen fane. Steg 3: med «Hjørne» kommer platen tilbake når vinduet får fokus; med «Fullskjerm» forsvinner den igjen, og fullskjermvinduet åpnes (MT-4.4-02). Økta og tiden er uendret hele veien.
 
 ### MT-4.3-05 — Klikk eller tastatur åpner appen
 
@@ -1348,3 +1348,69 @@ Innstillinger har en radiogruppe «Tidtaker under økta» mellom «Lengde» og �
   3. La en forkortet økt bli ferdig mens en vanlig fane er aktiv. Stopp også en økt mens platen vises.
   4. Lukk Chrome midt i en økt, vent minst ett minutt, og åpne den igjen.
 - **Forventet resultat:** Steg 1: ingen plate på noen av sidene. Steg 2: ingen feilmeldinger om dette (mislykket innsetting av tidtakeren er forventet). Steg 3: platen forsvinner ved 0:00 og når økta stoppes; ingen plate i valget, under pausen eller når ingen økt går. Steg 4: platen viser den forskjøvne sluttiden (samme som Byen), ikke den gamle.
+
+## Story 4.4: Fullskjermvinduet
+
+Med «Fullskjerm» i «Tidtaker under økta» åpner en økt et eget Chrome-vindu (popup) med øya og en HUD: navnet på bygget, nedtellingen som stort tall og ringen og stolpen med den ventende buen som vokser for hvert hele minutt. Eneste knapp er «Lukk». Vinduet tar aldri fokus når det åpnes. Det leser bare lagret tilstand og sender ingenting. Bruk demomodus eller snarveien fra Story 1.5 for å forkorte økter, og sidene i `test-setup/test-blocklist.md`.
+
+### MT-4.4-01 — Vinduet åpnes når økta starter
+
+- **Krav:** FR-3, AD-15, AD-19
+- **Steg:**
+  1. Velg «Fullskjerm» i Innstillinger. Start en økt fra Byen.
+  2. Stopp økta, og start en ny mens vinduet fortsatt er åpent.
+  3. Lukk vinduet med «Lukk». Velg «Hjørne», start en økt, stopp den. Velg «Skjult», start en økt.
+- **Forventet resultat:** Steg 1: ett nytt vindu med øya og «Stabbur under bygging», «25:00 igjen» som teller ned; Focus App-fanen beholder fokus. Steg 2: ingen nye vinduer; det åpne vinduet blir der det er og får ikke fokus. Steg 3: med «Hjørne» og «Skjult» åpnes ikke noe vindu. Med «Skjult» er det ingen tidtaker noe sted (ingen plate, intet vindu); bare fanetittelen i Focus App-fanen viser tiden.
+
+### MT-4.4-02 — Bytte til «Fullskjerm» midt i økta
+
+- **Krav:** FR-3, AD-15
+- **Steg:**
+  1. Med «Hjørne» og en økt i gang: velg «Fullskjerm» i Innstillinger.
+  2. Velg «Hjørne» og så «Fullskjerm» igjen uten å lukke vinduet.
+  3. Uten økt (i ro, i valget eller i pausen): velg «Fullskjerm».
+- **Forventet resultat:** Steg 1: vinduet åpnes med samme tid som Byen, uten å ta fokus. Hjørneplaten forsvinner når fanen med den blir aktiv. Steg 2: fortsatt bare ett vindu. Steg 3: ingenting åpnes før neste økt starter. Merk: utvidelsen lukker aldri vinduet selv; bytter du bort fra «Fullskjerm» midt i økta, står vinduet til du trykker «Lukk».
+
+### MT-4.4-03 — Bygget vokser mens økta går
+
+- **Krav:** FR-3, AD-13, UX-DR6, UX-DR7
+- **Steg:**
+  1. Start en økt med «Fullskjerm» (demomodus: ett minutt er ett sekund). Følg med i vinduet i noen minutter.
+  2. Sammenlign med Byen.
+  3. Med så mange minutter på bygget at økta fullfører det: se på vinduet mot slutten av økta.
+- **Forventet resultat:** Steg 1: for hvert hele minutt vokser den gule ventende buen på ringen og den stiplede delen av stolpen, og bygget bygges litt høyere. Klokka teller hvert sekund. Steg 2: samme gjenstående tid som Byen (høyst ett sekunds forskjell). Steg 3: bygget når full høyde, men står med stillas til økta er ferdig.
+
+### MT-4.4-04 — «Lukk» lar økta gå videre
+
+- **Krav:** FR-3, UX-DR24
+- **Steg:**
+  1. Med en økt i gang: trykk Tab i vinduet til «Lukk» og trykk Enter.
+  2. Se på Byen.
+- **Forventet resultat:** Steg 1: «Lukk» har gull fokusring, og vinduet lukkes. Steg 2: økta går videre med samme tid; ingenting annet er endret. Neste økt med «Fullskjerm» åpner vinduet igjen. Lukkes Chrome midt i en økt, åpnes vinduet ikke på nytt før neste økt starter (eller du velger «Fullskjerm» på nytt); det er forventet.
+
+### MT-4.4-05 — «Økta er ferdig», pause og ro
+
+- **Krav:** FR-3, UX-DR17
+- **Steg:**
+  1. La en forkortet økt bli ferdig med vinduet åpent.
+  2. Velg «Ta pause» i Focus App-fanen. La pausen gå ut.
+  3. Gjenta med nok minutter til at bygget blir ferdig.
+- **Forventet resultat:** Steg 1: vinduet viser «Økta er ferdig», «+25 min» med den gylne delen på ring og stolpe, og «Velg ny økt eller pause i Focus App-fanen.». Gevinsten i Byen er ikke brukt opp (Byen viser fortsatt sin gylne animasjon når du ser på den). Steg 2: «Pause» med nedtelling, så bygget med «‹minutter› / ‹krav› min» og ingen nedtelling. Steg 3: det ferdige bygget står på øya med gull ring rundt.
+
+### MT-4.4-06 — Fokus i vinduet under et varsel er ikke å forlate siden
+
+- **Krav:** FR-10, AD-18, AD-19
+- **Steg:**
+  1. Med vinduet åpent og en økt i gang: åpne YouTube i en vanlig fane. Klikk i fullskjermvinduet mens tallet teller ned.
+  2. Gjenta, men la tallet nå 0.
+  3. Avbryt en økt (la varselet gå ut), og klikk «Start ny økt» i vinduet på den blokkerte siden.
+- **Forventet resultat:** Steg 1: varselet blir stående og teller videre; vinduet får aldri et varsel eller en plate. Steg 2: økta avbrytes ved 0 som vanlig (å klikke i vinduet redder den ikke). Steg 3: den nye nedtellingen på YouTube-siden beholder fokus; fullskjermvinduet tar ikke fokus.
+
+### MT-4.4-07 — Smalt, lavt vindu og redusert bevegelse
+
+- **Krav:** UX-DR4, UX-DR24, NFR-6
+- **Steg:**
+  1. Gjør vinduet smalere enn 1000 px (prøv også under 600 px), og så bredt men lavt (under 520 px høyt).
+  2. Slå på «Reduser bevegelse» i operativsystemet, og åpne vinduet på nytt (start en økt). La en økt bli ferdig.
+- **Forventet resultat:** Steg 1: øya og HUD-en er lesbare; under 1000 px ligger HUD-en under øya og siden kan rulles, i et lavt, bredt vindu blir HUD-en kompakt og kan rulles. «Lukk» kan alltid nås med Tab. Steg 2: ingen løfteanimasjon og ingen animert gull bue ved «Økta er ferdig»; sluttilstanden vises med en gang. Den ventende buen vokser fortsatt ett steg per minutt (det er tilstand, ikke animasjon).
+

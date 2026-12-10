@@ -2024,9 +2024,15 @@ test('updateSettings: each field, each value, in every phase (incl. boundaries) 
         const s = stateIn(phase);
         const out = run(s, { type: 'updateSettings', [field]: value }, T0);
         assert.deepEqual(out.result, { ok: true }, `${field}=${value} in ${phase}`);
-        // Story 4.3: only a real timerDisplay change while running has an effect.
+        // Story 4.3: only a real timerDisplay change while running has an effect; Story 4.4: a change to
+        // fullscreen also opens the window.
         const changesDisplay = phase === 'running' && field === 'timerDisplay' && value !== s.settings.timerDisplay;
-        assert.deepEqual(out.effects, changesDisplay ? [{ type: 'checkActiveTab' }] : [], `${field}=${value} in ${phase}`);
+        const expected = !changesDisplay
+          ? []
+          : value === 'fullscreen'
+            ? [{ type: 'checkActiveTab' }, { type: 'openFullscreen' }]
+            : [{ type: 'checkActiveTab' }];
+        assert.deepEqual(out.effects, expected, `${field}=${value} in ${phase}`);
         assertOnlySettings(s, out.state, { [field]: value });
       }
     }
@@ -2321,7 +2327,9 @@ test('Story 4.3: checkActiveTab only for a real timerDisplay change while runnin
   const s = stateIn('running');
   for (const value of ['hidden', 'fullscreen']) {
     const out = run(s, { type: 'updateSettings', timerDisplay: value }, T0);
-    assert.deepEqual(out.effects, [{ type: 'checkActiveTab' }], value);
+    // Story 4.4: a change to fullscreen also emits openFullscreen.
+    const opens = value === 'fullscreen' ? [{ type: 'openFullscreen' }] : [];
+    assert.deepEqual(out.effects, [{ type: 'checkActiveTab' }, ...opens], value);
     assert.equal(out.state.settings.timerDisplay, value);
     // And back to corner.
     assert.deepEqual(run(out.state, { type: 'updateSettings', timerDisplay: 'corner' }, T0).effects, [{ type: 'checkActiveTab' }]);
@@ -2363,5 +2371,73 @@ test('Story 4.3: openApp → focusApp in every phase, also with a warning', () =
     const out = run(s, { type: 'openApp' }, T0);
     assert.equal(out.state, s);
     assert.deepEqual(out.effects, [{ type: 'focusApp' }]);
+  }
+});
+
+// --- Story 4.4: the full-screen timer window ---------------------------------
+
+test('Story 4.4: an accepted startSession with display fullscreen ends with openFullscreen, from each phase', () => {
+  for (const mode of ['real', 'demo']) {
+    for (const phase of ['idle', 'choice', 'break']) {
+      const s = withDisplay(stateIn(phase, { mode }), 'fullscreen');
+      const out = run(s, { type: 'startSession' }, T0 + 40 * MIN);
+      assert.deepEqual(out.result, { ok: true });
+      const before = phase === 'choice' ? [{ type: 'hideAll' }] : [];
+      assert.deepEqual(out.effects, [...before, { type: 'checkActiveTab' }, { type: 'openFullscreen' }], `${mode} ${phase}`);
+      assert.equal(out.state.phase, 'running');
+    }
+  }
+});
+
+test('Story 4.4: no openFullscreen for display corner or hidden, or for a rejected startSession', () => {
+  for (const display of ['corner', 'hidden']) {
+    for (const phase of ['idle', 'choice', 'break']) {
+      const out = run(withDisplay(stateIn(phase), display), { type: 'startSession' }, T0);
+      assert.ok(!out.effects.some((e) => e.type === 'openFullscreen'), `${display} ${phase}`);
+    }
+  }
+  const running = withDisplay(stateIn('running'), 'fullscreen');
+  assert.deepEqual(assertRejected(running, { type: 'startSession' }, 'wrongPhase').effects, []);
+  assert.deepEqual(assertRejected(withDisplay(stateIn('idle'), 'fullscreen'), { type: 'startSession', lengthMin: 30 }, 'invalidPayload').effects, []);
+});
+
+test('Story 4.4: a change to fullscreen while running emits checkActiveTab then openFullscreen; never elsewhere', () => {
+  for (const from of ['corner', 'hidden']) {
+    const s = withDisplay(stateIn('running'), from);
+    const out = run(s, { type: 'updateSettings', timerDisplay: 'fullscreen' }, T0 + MIN);
+    assert.deepEqual(out.effects, [{ type: 'checkActiveTab' }, { type: 'openFullscreen' }], from);
+    assert.deepEqual(out.state.session, s.session);
+    // Mixed with another field: the same two effects.
+    const mixed = run(s, { type: 'updateSettings', timerDisplay: 'fullscreen', sound: false }, T0 + MIN);
+    assert.deepEqual(mixed.effects, [{ type: 'checkActiveTab' }, { type: 'openFullscreen' }], `${from} mixed`);
+  }
+  // With a warning: the same (the window never takes focus, so the countdown keeps running).
+  assert.deepEqual(run(warned(3), { type: 'updateSettings', timerDisplay: 'fullscreen' }, T0).effects, [
+    { type: 'checkActiveTab' },
+    { type: 'openFullscreen' },
+  ]);
+  // Unchanged, away from fullscreen, or other phases: no openFullscreen.
+  const full = withDisplay(stateIn('running'), 'fullscreen');
+  assert.deepEqual(run(full, { type: 'updateSettings', timerDisplay: 'fullscreen' }, T0).effects, []);
+  assert.deepEqual(run(full, { type: 'updateSettings', timerDisplay: 'corner' }, T0).effects, [{ type: 'checkActiveTab' }]);
+  for (const phase of ['idle', 'choice', 'break']) {
+    assert.deepEqual(run(stateIn(phase), { type: 'updateSettings', timerDisplay: 'fullscreen' }, T0).effects, [], phase);
+  }
+  assertRejected(stateIn('running'), { type: 'updateSettings', timerDisplay: 'fullscreen', lengthMin: 5 }, 'outOfRange');
+});
+
+test('Story 4.4: ticks, startup, completion and page events never emit openFullscreen', () => {
+  const s = withDisplay(stateIn('running'), 'fullscreen');
+  const events = [
+    [{ type: 'tick' }, T0 + MIN],
+    [{ type: 'startup' }, T0 + MIN],
+    [{ type: 'tick' }, T0 + 25 * MIN],
+    [{ type: 'tick' }, T0 + 10 * MIN],
+    [blocked(3, 'wikipedia.org', 'activate'), T0 + MIN],
+    [blocked(3, 'www.youtube.com', 'activate'), T0 + MIN],
+  ];
+  for (const [event, now] of events) {
+    const out = run(seenAt(s, now), event, now);
+    assert.ok(!out.effects.some((e) => e.type === 'openFullscreen'), JSON.stringify(event));
   }
 });

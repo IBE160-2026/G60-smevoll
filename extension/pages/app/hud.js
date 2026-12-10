@@ -6,6 +6,7 @@ import { buildingName } from '../../shared/text.js';
 import { INTENTS } from '../../shared/messages.js';
 import { requiredMinutes, availableTypes } from '../../core/buildings.js';
 import { newMinutes, progressParts, buildingThumbnail } from '../shared/island.js';
+import { formatClock } from '../shared/clock.js';
 
 const DEFAULT_TITLE = 'Focus App · Byen';
 const HUD_INTENTS = new Set([INTENTS.startSession, INTENTS.stopSession, INTENTS.chooseBreak]);
@@ -23,14 +24,8 @@ export function joinDomains(list) {
   return `${items.slice(0, -1).join(', ')} og ${items[items.length - 1]}`;
 }
 
-// m:ss below one hour, h:mm:ss from one hour. Seconds rounded up, never negative.
-export function formatClock(ms) {
-  const total = Math.ceil(Math.max(0, ms) / 1000);
-  const h = Math.floor(total / 3600);
-  const m = Math.floor((total % 3600) / 60);
-  const s = String(total % 60).padStart(2, '0');
-  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
-}
+// formatClock lives in pages/shared/clock.js (shared with the full-screen window); re-exported here.
+export { formatClock };
 
 function activeProgress(snapshot) {
   if (!snapshot || typeof snapshot.phase !== 'string' || !snapshot.progress) return null;

@@ -683,3 +683,24 @@ test('AC: idle, finished [1,1], 15 min, seen {0, 50}: two outlines and the ring 
   assert.deepEqual(circles(svg, 'ring-seen'), []);
   assert.equal(attr(circles(svg, 'ring-new')[0], 'stroke-dasharray'), '25 75');
 });
+
+test('Story 4.4: growPending also builds the pending minutes, capped at full height and never finished', () => {
+  const clipHeight = (svg) => Number(attr(svg.match(/<rect class="build-clip"[^>]*>/)[0], 'height'));
+  const full = formBounds(1).height;
+  // Byen (default): only the stored minutes are built; the pending arc does not add height.
+  const byen = islandSvg(data({ minutes: 15, pendingMin: 6 }));
+  assert.ok(Math.abs(clipHeight(byen) - (full * 15) / 60) < 0.001);
+  // The full-screen window: 15 stored + 6 elapsed = 21 of 60.
+  const live = islandSvg(data({ minutes: 15, pendingMin: 6, growPending: true }));
+  assert.ok(Math.abs(clipHeight(live) - (full * 21) / 60) < 0.001);
+  assert.equal(circles(live, 'ring-pending').length, 1);
+  // Nothing stored yet: the elapsed minutes alone start the solid.
+  assert.ok(Math.abs(clipHeight(islandSvg(data({ pendingMin: 30, growPending: true }))) - full / 2) < 0.001);
+  // Pending covering the requirement: full height, still under construction (ghost, scaffold, no building).
+  const capped = islandSvg(data({ minutes: 50, pendingMin: 25, growPending: true }));
+  assert.ok(Math.abs(clipHeight(capped) - full) < 0.001);
+  assert.match(capped, /<g class="scaffold"/);
+  assert.match(capped, /<g class="ghost"/);
+  assert.equal(buildings(capped).length, 0);
+  assert.match(title(capped), /Stabbur under bygging, 50 av 60 min\./);
+});
