@@ -68,7 +68,7 @@ Ren tilstand: fjern utvidelsen på `chrome://extensions` («Fjern») og last inn
 Innleveringen merkes med git-taggen `v1.0.0`. Taggen er alltid `v` + `version` i `extension/manifest.json`.
 
 1. Alle endringer er slått sammen til `main` (fra arbeidsgrenen, for eksempel `focusapp-v1`), og `npm test` består på `main` (SM-2).
-2. Røyktesten i `test-setup/manual-test-plan.md` (avsnittet «Røyktest for v1.0.0», 13 tester) er kjørt i Chrome, og radene for disse testene i resultattabellen (SM-1) er fylt ut og sjekket inn. De 13 radene skal være «Bestått»; en «Feilet» rettes og testes på nytt før taggen. De andre testene står som «Ikke kjørt». Planen har 144 tester og er laget for en gruppe, men prosjektet har bare ett medlem, og tiden før innleveringen rekker ikke til hele planen. SM-1 (alle testene bestått) er derfor ikke nådd for v1.0.0. Begrunnelsen står i testplanen.
+2. Røyktesten i `test-setup/manual-test-plan.md` (avsnittet «Røyktest for v1.0.0», 13 tester) er kjørt i Chrome, og radene for disse testene i resultattabellen (SM-1) er fylt ut og sjekket inn. De 13 radene skal være «Bestått»; en «Feilet» rettes og testes på nytt før taggen. De andre testene står som «Ikke kjørt». Planen har 144 tester, og det er alt for mange til å utføre for hånd i et AI-kurs. SM-1 (alle testene bestått) er derfor ikke nådd for v1.0.0. Dette er et avvik. Begrunnelsen står i testplanen.
 3. Taggen finnes ikke fra før: `git tag -l v1.0.0` skal ikke vise noe.
 4. `version` i `extension/manifest.json` er `1.0.0`.
 5. Noter `SCHEMA_VERSION` fra `extension/core/state.js` (nå `1`) i tag-meldingen.

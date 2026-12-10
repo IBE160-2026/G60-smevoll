@@ -23,7 +23,7 @@ For v1.0.0 kjøres bare røyktesten (se «Røyktest for v1.0.0» under).
 
 For v1.0.0 kjøres bare de 13 testene under, ikke hele planen. De andre testene står som «Ikke kjørt» i tabellen «Resultater (SM-1)».
 
-**Begrunnelse:** Planen har 144 tester og er laget for en gruppe. Prosjektet har bare ett medlem, og tiden før innleveringen rekker ikke til å kjøre alle testene for hånd. Røyktesten tar én test for hvert krav som bare kan testes i Chrome (FR-1, FR-2, FR-3, FR-5 og FR-8 til FR-13), pluss tre tester for selve innleveringen: presentasjon på to klikk (SM-3), README-en på en ny Chrome-profil (NFR-8) og demotiden (FR-20, PRD §8 spørsmål 5). Reglene for økter, byen, dagene på rad og demomodus dekkes allerede av enhetstestene (`npm test`).
+**Begrunnelse:** Planen har 144 tester, og det er alt for mange til å utføre for hånd i et AI-kurs. Det er et avvik fra kravet om at alle testene skal kjøres. Røyktesten tar én test for hvert krav som bare kan testes i Chrome (FR-1, FR-2, FR-3, FR-5 og FR-8 til FR-13), pluss tre tester for selve innleveringen: presentasjon på to klikk (SM-3), README-en på en ny Chrome-profil (NFR-8) og demotiden (FR-20, PRD §8 spørsmål 5). Reglene for økter, byen, dagene på rad og demomodus dekkes allerede av enhetstestene (`npm test`).
 
 **Det betyr:** SM-1 (alle testene i planen er bestått) er ikke nådd for v1.0.0. Det er en bevisst prioritering. Kanttilfellene i planen er ikke sjekket i Chrome, for eksempel at PC-en sover eller Chrome lukkes midt i en økt, bare tastatur, skjermleser, 200 % zoom og smale vinduer. Testene som står som «Ikke kjørt», kan kjøres senere uten endringer.
 
