@@ -77,7 +77,7 @@ globalThis.chrome = {
   },
 };
 
-// The schema reset on empty storage warns, and not-yet-built effects log; keep output quiet.
+// Keep output quiet: a stored state with another schemaVersion warns, and not-yet-built effects log.
 const originalWarn = console.warn;
 const originalLog = console.log;
 console.warn = () => {};

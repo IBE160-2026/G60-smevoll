@@ -1470,3 +1470,16 @@ Med «Fullskjerm» i «Tidtaker under økta» åpner en økt et eget Chrome-vind
   3. Med demomodus på: Tab til «Nullstill demobyen» og trykk Enter.
   4. Med demomodus på: gjør vinduet smalere enn 1000 px og så smalere enn 620 px, og se på topplinjen i alle tre visningene.
 - **Forventet resultat:** Steg 1: rekkefølgen er feltene, radioknappene, lydbryterne, «Demomodus» og (bare i demomodus) «Nullstill demobyen». Hver kontroll har gull fokusring på 2 px og er minst 24×24 px; ingenting er kuttet av. Steg 2: Mellomrom slår demomodus på, Enter slår den av igjen; merket kommer og går. Steg 3: demobyen tømmes. Demomodus vises alltid med tekst i merket, ikke bare med farge. Steg 4: merket og rekka er lesbare og går over til en ny linje i stedet for å flyte over; merket er aldri kuttet av.
+
+## Story 5.3: Lagret tilstand overlever oppdateringer
+
+Når utvidelsen startes, sammenligner service workeren lagret `schemaVersion` med `SCHEMA_VERSION`. Er de like, lastes tilstanden som den er. Ved en annen versjon kjøres `core/migrate.js`; uten migreringsvei lagres `initialState()`. Selve migreringsreglene er dekket av enhetstestene i `tests/migrate.test.js` og `tests/storage.test.js`. Her sjekkes bare at en vanlig oppdatering eller omlasting ikke sletter noe.
+
+### MT-5.3-01 — Omlasting beholder byen, rekka og innstillingene
+
+- **Krav:** NFR-3, AD-17
+- **Steg:**
+  1. Fullfør minst én ekte økt slik at byen har fremgang og rekka er minst 1. Endr øktlengden i Innstillinger og legg til ett nettsted i blokklista.
+  2. Åpne `chrome://extensions` og trykk «Last inn på nytt» (oppdater-pilen) på Focus App. Åpne Focus App-fanen igjen.
+  3. Last inn utvidelsen på nytt én gang til. Åpne så service workerens konsoll («Inspiser visninger: service worker») på nytt, siden omlastingen lukker den gamle, og kjør `await chrome.storage.local.get(null)`.
+- **Forventet resultat:** Steg 2: byen, rekka, øktlengden og blokklista er som før omlastingen. Steg 3: `schemaVersion` er 1, og `progress.real` har samme fremgang som i steg 1.

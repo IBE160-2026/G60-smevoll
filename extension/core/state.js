@@ -1,6 +1,7 @@
 // Stored state shape (AD-6) and version (AD-17). Pure: no chrome, no Date.now().
 
-// Raise in the same change that alters the AD-6 shape.
+// Raise in the same change that alters the AD-6 shape. From the v1 tag on, that
+// change also adds a step to core/migrate.js with its own test (Story 5.3).
 export const SCHEMA_VERSION = 1;
 
 function initialProgress() {
