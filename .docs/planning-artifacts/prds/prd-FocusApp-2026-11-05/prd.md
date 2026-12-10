@@ -80,7 +80,7 @@ Anyone doing concentrated work at a PC, whether for a job, for school or to lear
 
 ## 3. Glossary
 
-- **Session** — A focus period with a set length, started by the user. It is *running*, *paused*, *completed* or *aborted*. Only one exists at a time (FR-1).
+- **Session** — A focus period with a set length, started by the user. It is *running*, *completed* or *aborted*. It is *paused* only automatically, while Chrome is closed or the PC sleeps (FR-7). There is no pause button: the user cannot pause a running session, only stop it (FR-22). Only one session exists at a time (FR-1).
 - **Focus minutes** — The only progress unit. A completed session adds its full set length in focus minutes; an aborted session adds none.
 - **Break** — A period after a session, chosen by the user, during which nothing is blocked.
 - **End-of-session choice** — The choice between a new session and a break, offered when a session is completed. It waits until the user makes it.
@@ -141,6 +141,7 @@ After a session is completed, the user chooses between a new session and a break
 If Chrome is closed, crashes or the PC sleeps while a session is running, the session pauses with its remaining time. When Chrome opens again or the PC wakes, it resumes automatically.
 - Blocking is active again as soon as the session resumes.
 - There is no time limit on the pause.
+- This is the only way a session pauses. The extension has no pause button, and the user cannot pause a running session by hand; they can only stop it (FR-22). The break after a session (FR-6) is not a pause of the session.
 - A resumed session that is completed counts for the day it ends (FR-17).
 - This also applies during a warning countdown: the session pauses instead of being aborted. This is a known loophole, accepted for v1. If the session resumes with a blocklisted site in the active tab, a new warning window with a new 10-second countdown appears (FR-9).
 

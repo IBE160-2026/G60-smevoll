@@ -13,9 +13,37 @@ Tester som krever Chrome og ikke kan kjøres som enhetstester. Planen er ferdig 
 3. Kjør testene i rekkefølge. Noen tester ber deg forkorte en økt; bruk da snarveien i innledningen til «Story 1.5» (service worker-konsollen), eller sett øktlengden til 10 minutter i «Innstillinger» når testen ikke sier noe om lengden.
 4. Fyll inn tabellen «Resultater (SM-1)» nederst for hver test.
 
+For v1.0.0 kjøres bare røyktesten (se «Røyktest for v1.0.0» under).
+
 **Ren tilstand:** fjern utvidelsen på `chrome://extensions` («Fjern») og last inn `extension/` på nytt med «Load unpacked». Det sletter all lagret tilstand: byen, dagene på rad, innstillingene og blokkeringslista er tilbake til en ny installasjon. Oppdateringsknappen («Last inn på nytt») beholder lagret tilstand. Se også «Slik nullstilles lista (ren tilstand)» i `test-setup/test-blocklist.md`.
 
 **Kanttilfeller som allerede er dekket:** sider uten varselvindu (MT-2.8-03, MT-2.8-04), utvidelsen lastes inn på nytt (MT-2.8-05), økta fortsetter etter at Chrome er lukket (MT-1.8-01), rutebytte i en enkeltsideapp (MT-2.5-07) og Flow 5 (MT-5.2-01).
+
+## Røyktest for v1.0.0
+
+For v1.0.0 kjøres bare de 13 testene under, ikke hele planen. De andre testene står som «Ikke kjørt» i tabellen «Resultater (SM-1)».
+
+**Begrunnelse:** Planen har 144 tester og er laget for en gruppe. Prosjektet har bare ett medlem, og tiden før innleveringen rekker ikke til å kjøre alle testene for hånd. Røyktesten tar én test for hvert krav som bare kan testes i Chrome (FR-1, FR-2, FR-3, FR-5 og FR-8 til FR-13), pluss tre tester for selve innleveringen: presentasjon på to klikk (SM-3), README-en på en ny Chrome-profil (NFR-8) og demotiden (FR-20, PRD §8 spørsmål 5). Reglene for økter, byen, dagene på rad og demomodus dekkes allerede av enhetstestene (`npm test`).
+
+**Det betyr:** SM-1 (alle testene i planen er bestått) er ikke nådd for v1.0.0. Det er en bevisst prioritering. Kanttilfellene i planen er ikke sjekket i Chrome, for eksempel at PC-en sover eller Chrome lukkes midt i en økt, bare tastatur, skjermleser, 200 % zoom og smale vinduer. Testene som står som «Ikke kjørt», kan kjøres senere uten endringer.
+
+**Slik kjøres røyktesten:** start fra en ren tilstand og legg inn testsidene fra `test-setup/test-blocklist.md`. Når en test ber deg forkorte en økt, slå på demomodus («Innstillinger» → «For presentasjon»), så tar en økt 25 sekunder. Kjør MT-5.4-04 i en ny Chrome-profil, og kjør MT-5.4-01 sist, fordi den sletter lagret tilstand. Fyll inn radene for disse testene i «Resultater (SM-1)».
+
+| Nr. | Test | Krav | Hva testen sjekker |
+|-----|------|------|--------------------|
+| 1 | MT-1.5-01 | FR-1 | To klikk fra ikonet til en økt som pågår |
+| 2 | MT-4.1-01 | FR-2 | Økt- og pauselengden kan endres og lagres |
+| 3 | MT-4.3-01 | FR-3 | Valget av tidtakervisning |
+| 4 | MT-1.7-01 | FR-5 | Lyd når økta er ferdig |
+| 5 | MT-2.1-02 | FR-8 | En side legges til i blokkeringslista |
+| 6 | MT-2.3-01 | FR-9 | Varselvinduet kommer innen ett sekund med alle tekstene |
+| 7 | MT-2.5-01 | FR-10 | Økta fortsetter når den varslede fanen lukkes |
+| 8 | MT-2.2-05 | FR-11 | Økta avbrytes etter 10 sekunder på siden |
+| 9 | MT-2.7-01 | FR-12 | Påminnelsen etter en fullført økt |
+| 10 | MT-2.2-04 | FR-13 | Ingen blokkering utenfor økter |
+| 11 | MT-5.4-02 | SM-3 | To klikk til en økt, og et ferdig bygg i demomodus |
+| 12 | MT-5.4-04 | NFR-8 | README-en holder på en ny Chrome-profil |
+| 13 | MT-5.4-01 | FR-20 | Demotiden måles (kjøres sist) |
 
 ## Dekning: manuelle tester (NFR-6)
 
@@ -1555,10 +1583,10 @@ Testene her sjekker det som bare kan sjekkes i Chrome før innleveringen: demoti
 
   | | Verdi |
   |---|---|
-  | Bygg som ble målt (pakket / utpakket, og hvorfor) | |
-  | Økta: `running` → `choice` (ms) | |
-  | Pausen: `break` → `idle` (ms) | |
-  | Chrome-versjon og dato | |
+  | Bygg som ble målt (pakket / utpakket, og hvorfor) | Utpakket. Chrome nektet den pakkede utvidelsen: «This extension is not listed in the Chrome Web Store and may have been added without your knowledge.» |
+  | Økta: `running` → `choice` (ms) | 25 010 (1796925470288 → 1796925495298) |
+  | Pausen: `break` → `idle` (ms) | 5 013 (1796925497375 → 1796925502388) |
+  | Chrome-versjon og dato | 158, 10.12.2026 |
 
 ### MT-5.4-02 — To klikk til en økt, og et ferdig bygg i demomodus (SM-3)
 
@@ -1603,147 +1631,147 @@ SM-1 er nådd når alle testene i planen er bestått. Fyll inn én rad per test 
 
 | Test | Resultat | Dato | Chrome-versjon | Tester | Kommentar |
 |------|----------|------|----------------|--------|-----------|
-| MT-1.1-01 | | | | | |
-| MT-1.1-02 | | | | | |
-| MT-1.1-03 | | | | | |
-| MT-1.1-04 | | | | | |
-| MT-1.3-01 | | | | | |
-| MT-1.3-02 | | | | | |
-| MT-1.3-03 | | | | | |
-| MT-1.3-04 | | | | | |
-| MT-1.4-01 | | | | | |
-| MT-1.4-02 | | | | | |
-| MT-1.4-03 | | | | | |
-| MT-1.4-04 | | | | | |
-| MT-1.5-01 | | | | | |
-| MT-1.5-02 | | | | | |
-| MT-1.5-03 | | | | | |
-| MT-1.5-04 | | | | | |
-| MT-1.5-05 | | | | | |
-| MT-1.5-06 | | | | | |
-| MT-1.6-01 | | | | | |
-| MT-1.6-02 | | | | | |
-| MT-1.6-03 | | | | | |
-| MT-1.6-04 | | | | | |
-| MT-1.6-05 | | | | | |
-| MT-1.6-06 | | | | | |
-| MT-1.7-01 | | | | | |
-| MT-1.7-02 | | | | | |
-| MT-1.7-03 | | | | | |
-| MT-1.7-04 | | | | | |
-| MT-1.7-05 | | | | | |
-| MT-1.8-01 | | | | | |
-| MT-1.8-02 | | | | | |
-| MT-1.8-03 | | | | | |
-| MT-1.8-04 | | | | | |
-| MT-2.1-01 | | | | | |
-| MT-2.1-02 | | | | | |
-| MT-2.1-03 | | | | | |
-| MT-2.1-04 | | | | | |
-| MT-2.1-05 | | | | | |
-| MT-2.1-06 | | | | | |
-| MT-2.1-07 | | | | | |
-| MT-2.2-01 | | | | | |
-| MT-2.2-02 | | | | | |
-| MT-2.2-03 | | | | | |
-| MT-2.2-04 | | | | | |
-| MT-2.2-05 | | | | | |
-| MT-2.3-01 | | | | | |
-| MT-2.3-02 | | | | | |
-| MT-2.3-03 | | | | | |
-| MT-2.3-04 | | | | | |
-| MT-2.3-05 | | | | | |
-| MT-2.3-06 | | | | | |
-| MT-2.4-01 | | | | | |
-| MT-2.4-02 | | | | | |
-| MT-2.4-03 | | | | | |
-| MT-2.4-04 | | | | | |
-| MT-2.4-05 | | | | | |
-| MT-2.4-06 | | | | | |
-| MT-2.5-01 | | | | | |
-| MT-2.5-02 | | | | | |
-| MT-2.5-03 | | | | | |
-| MT-2.5-04 | | | | | |
-| MT-2.5-05 | | | | | |
-| MT-2.5-06 | | | | | |
-| MT-2.5-07 | | | | | |
-| MT-2.5-08 | | | | | |
-| MT-2.6-01 | | | | | |
-| MT-2.6-02 | | | | | |
-| MT-2.6-03 | | | | | |
-| MT-2.6-04 | | | | | |
-| MT-2.6-05 | | | | | |
-| MT-2.6-06 | | | | | |
-| MT-2.6-07 | | | | | |
-| MT-2.6-08 | | | | | |
-| MT-2.6-09 | | | | | |
-| MT-2.7-01 | | | | | |
-| MT-2.7-02 | | | | | |
-| MT-2.7-03 | | | | | |
-| MT-2.7-04 | | | | | |
-| MT-2.7-05 | | | | | |
-| MT-2.7-06 | | | | | |
-| MT-2.7-07 | | | | | |
-| MT-2.7-08 | | | | | |
-| MT-2.8-01 | | | | | |
-| MT-2.8-02 | | | | | |
-| MT-2.8-03 | | | | | |
-| MT-2.8-04 | | | | | |
-| MT-2.8-05 | | | | | |
-| MT-2.8-06 | | | | | |
-| MT-2.8-07 | | | | | |
-| MT-3.1-01 | | | | | |
-| MT-3.1-02 | | | | | |
-| MT-3.1-03 | | | | | |
-| MT-3.1-04 | | | | | |
-| MT-3.1-05 | | | | | |
-| MT-3.2-01 | | | | | |
-| MT-3.2-02 | | | | | |
-| MT-3.2-03 | | | | | |
-| MT-3.2-04 | | | | | |
-| MT-3.2-05 | | | | | |
-| MT-3.2-06 | | | | | |
-| MT-3.3-01 | | | | | |
-| MT-3.3-02 | | | | | |
-| MT-3.3-03 | | | | | |
-| MT-3.3-04 | | | | | |
-| MT-3.3-05 | | | | | |
-| MT-3.3-06 | | | | | |
-| MT-3.4-01 | | | | | |
-| MT-3.4-02 | | | | | |
-| MT-3.4-03 | | | | | |
-| MT-3.4-04 | | | | | |
-| MT-3.4-05 | | | | | |
-| MT-4.1-01 | | | | | |
-| MT-4.1-02 | | | | | |
-| MT-4.1-03 | | | | | |
-| MT-4.1-04 | | | | | |
-| MT-4.1-05 | | | | | |
-| MT-4.2-01 | | | | | |
-| MT-4.2-02 | | | | | |
-| MT-4.2-03 | | | | | |
-| MT-4.2-04 | | | | | |
-| MT-4.2-05 | | | | | |
-| MT-4.3-01 | | | | | |
-| MT-4.3-02 | | | | | |
-| MT-4.3-03 | | | | | |
-| MT-4.3-04 | | | | | |
-| MT-4.3-05 | | | | | |
-| MT-4.3-06 | | | | | |
-| MT-4.4-01 | | | | | |
-| MT-4.4-02 | | | | | |
-| MT-4.4-03 | | | | | |
-| MT-4.4-04 | | | | | |
-| MT-4.4-05 | | | | | |
-| MT-4.4-06 | | | | | |
-| MT-4.4-07 | | | | | |
-| MT-5.2-01 | | | | | |
-| MT-5.2-02 | | | | | |
-| MT-5.2-03 | | | | | |
-| MT-5.2-04 | | | | | |
-| MT-5.2-05 | | | | | |
-| MT-5.3-01 | | | | | |
-| MT-5.4-01 | | | | | |
-| MT-5.4-02 | | | | | |
-| MT-5.4-03 | | | | | |
-| MT-5.4-04 | | | | | |
+| MT-1.1-01 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-1.1-02 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-1.1-03 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-1.1-04 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-1.3-01 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-1.3-02 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-1.3-03 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-1.3-04 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-1.4-01 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-1.4-02 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-1.4-03 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-1.4-04 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-1.5-01 | Bestått| 10.12.2026 | 158 | BS | Test funket som antatt |
+| MT-1.5-02 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-1.5-03 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-1.5-04 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-1.5-05 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-1.5-06 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-1.6-01 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-1.6-02 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-1.6-03 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-1.6-04 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-1.6-05 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-1.6-06 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-1.7-01 | Bestått| 10.12.2026 | 158 | BS | Test funket som antatt |
+| MT-1.7-02 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-1.7-03 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-1.7-04 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-1.7-05 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-1.8-01 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-1.8-02 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-1.8-03 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-1.8-04 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.1-01 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.1-02 | Bestått| 10.12.2026 | 158 | BS | Test funket som antatt |
+| MT-2.1-03 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.1-04 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.1-05 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.1-06 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.1-07 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.2-01 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.2-02 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.2-03 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.2-04 | Bestått| 10.12.2026 | 158 | BS | Test funket som antatt |
+| MT-2.2-05 | Bestått| 10.12.2026 | 158 | BS | Test funket som antatt |
+| MT-2.3-01 | Bestått| 10.12.2026 | 158 | BS | Test funket som antatt |
+| MT-2.3-02 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.3-03 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.3-04 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.3-05 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.3-06 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.4-01 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.4-02 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.4-03 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.4-04 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.4-05 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.4-06 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.5-01 | Bestått| 10.12.2026 | 158 | BS | Test funket som antatt |
+| MT-2.5-02 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.5-03 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.5-04 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.5-05 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.5-06 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.5-07 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.5-08 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.6-01 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.6-02 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.6-03 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.6-04 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.6-05 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.6-06 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.6-07 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.6-08 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.6-09 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.7-01 | Bestått| 10.12.2026 | 158 | BS | Test funket som antatt |
+| MT-2.7-02 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.7-03 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.7-04 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.7-05 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.7-06 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.7-07 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.7-08 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.8-01 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.8-02 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.8-03 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.8-04 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.8-05 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.8-06 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-2.8-07 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-3.1-01 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-3.1-02 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-3.1-03 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-3.1-04 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-3.1-05 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-3.2-01 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-3.2-02 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-3.2-03 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-3.2-04 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-3.2-05 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-3.2-06 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-3.3-01 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-3.3-02 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-3.3-03 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-3.3-04 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-3.3-05 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-3.3-06 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-3.4-01 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-3.4-02 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-3.4-03 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-3.4-04 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-3.4-05 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-4.1-01 | Bestått| 10.12.2026 | 158 | BS | Test funket som antatt |
+| MT-4.1-02 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-4.1-03 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-4.1-04 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-4.1-05 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-4.2-01 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-4.2-02 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-4.2-03 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-4.2-04 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-4.2-05 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-4.3-01 | Bestått| 10.12.2026 | 158 | BS | Test funket som antatt |
+| MT-4.3-02 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-4.3-03 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-4.3-04 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-4.3-05 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-4.3-06 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-4.4-01 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-4.4-02 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-4.4-03 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-4.4-04 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-4.4-05 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-4.4-06 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-4.4-07 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-5.2-01 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-5.2-02 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-5.2-03 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-5.2-04 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-5.2-05 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-5.3-01 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-5.4-01 | Bestått | 10.12.2026 | 158 | BS | Målt på utpakket utvidelse fordi Chrome nektet den pakkede. Økta 25 010 ms, pausen 5 013 ms (se «Målt» under MT-5.4-01). |
+| MT-5.4-02 | Bestått| 10.12.2026 | 158 | BS | Test funket som antatt |
+| MT-5.4-03 | Ikke kjørt | | | | Ikke med i røyktesten for v1.0.0 (se «Røyktest for v1.0.0») |
+| MT-5.4-04 | Bestått| 10.12.2026 | 158 | BS | Test funket som antatt |
