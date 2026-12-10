@@ -110,3 +110,4 @@
 - [ ] 2026-12-10 [roeyktest-v1](970-2026-12-10-18-00-58-roeyktest-v1.md) — kjør røyktesten (13 tester) i Chrome og fyll inn radene i «Resultater (SM-1)», inkl. målte tider for MT-5.4-01
 - [ ] 2026-12-10 [roeyktest-v1](970-2026-12-10-18-00-58-roeyktest-v1.md) — SM-1 i PRD-en (alle testene bestått) er ikke nådd for v1.0.0; avklar med faglærer/gruppen, og oppdater PRD-en eller nevn avviket i rapporten
 - [ ] 2026-12-10 [roeyktest-v1](970-2026-12-10-18-00-58-roeyktest-v1.md) — 131 manuelle tester er ikke kjørt; kanttilfellene (søvn/lukket Chrome, tastatur, skjermleser, zoom, smale vinduer) er ikke sjekket i Chrome
+- [ ] 2026-12-10 [roeyktest-v1](970-2026-12-10-18-00-58-roeyktest-v1.md) — resultatene fra røyktesten er ikke lagret i test-setup/manual-test-plan.md; lagre eller send dem
