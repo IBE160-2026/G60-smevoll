@@ -1,0 +1,298 @@
+/* Focus App design tokens and shared base (DESIGN.md frontmatter, UX-DR1/UX-DR2).
+   Every token mirrors DESIGN.md exactly; tests/theme.test.js keeps them in sync. */
+
+@font-face {
+  font-family: "Familjen Grotesk";
+  font-weight: 500 700;
+  font-display: swap;
+  src: url("../../assets/fonts/familjen-grotesk-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Familjen Grotesk";
+  font-weight: 500 700;
+  font-display: swap;
+  src: url("../../assets/fonts/familjen-grotesk-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+A720-A7FF;
+}
+
+:root {
+  /* Families */
+  --font-display: "Familjen Grotesk", system-ui, sans-serif;
+  --font-ui: system-ui, "Segoe UI", Roboto, sans-serif;
+
+  /* Colours */
+  --color-gold: #e3b04b;
+  --color-gold-hover: #ecc068;
+  --color-gold-ink: #16324a;
+  --color-fjord-deep: #16324a;
+  --color-fjord: #21506b;
+  --color-fjord-light: #2f6f8f;
+  --color-panel: #122a3e;
+  --color-panel-raised: #183650;
+  --color-panel-line: #2c5470;
+  --color-text: #eef3f6;
+  --color-text-muted: #b4c8d6;
+  --color-danger: #f0a090;
+  --color-danger-line: #5a3a3a;
+  --color-scrim: rgba(22,50,74,.95);
+  --color-grass: #7fb069;
+  --color-grass-side: #5a8a4c;
+  --color-sand: #e9e2cf;
+  --color-sand-side: #b9ae92;
+  --color-rock: #8c9a8f;
+  --color-shallow-water: #4a98b8;
+  --color-falu-red: #b23a2c;
+  --color-falu-red-shade: #8e2d22;
+  --color-ochre: #e3b04b;
+  --color-ochre-shade: #b98a2f;
+  --color-house-white: #f4f1ea;
+  --color-roof: #3a3634;
+  --color-roof-shade: #2b2827;
+  --color-window-lit: #f2d48a;
+  --color-window-dark: #2a3b4c;
+
+  /* Typography */
+  --type-figure-family: var(--font-display);
+  --type-figure-size: 52px;
+  --type-figure-weight: 700;
+  --type-figure-line: 1;
+  --type-figure-tracking: -0.02em;
+  --type-headline-family: var(--font-display);
+  --type-headline-size: 26px;
+  --type-headline-weight: 700;
+  --type-headline-line: 1.15;
+  --type-headline-tracking: -0.01em;
+  --type-title-family: var(--font-display);
+  --type-title-size: 20px;
+  --type-title-weight: 700;
+  --type-title-line: 1;
+  --type-body-family: var(--font-ui);
+  --type-body-size: 15px;
+  --type-body-weight: 400;
+  --type-body-line: 1.5;
+  --type-button-family: var(--font-ui);
+  --type-button-size: 16px;
+  --type-button-weight: 600;
+  --type-button-line: 1.2;
+  --type-label-family: var(--font-ui);
+  --type-label-size: 14px;
+  --type-label-weight: 400;
+  --type-label-line: 1.5;
+
+  /* Radii */
+  --radius-bar: 4px;
+  --radius-sm: 6px;
+  --radius-tab: 8px;
+  --radius-md: 10px;
+  --radius-panel: 12px;
+  --radius-pill: 999px;
+
+  /* Spacing */
+  --space-xxs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-edge: 28px;
+  --space-xl: 32px;
+
+  /* Elevation and motion */
+  --shadow-hud: 0 18px 40px -12px rgba(5,15,25,.6);
+  --ease-out: cubic-bezier(.16,1,.3,1);
+}
+
+/* Base */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+* {
+  margin: 0;
+  scrollbar-color: var(--color-panel-line) transparent;
+}
+
+body {
+  background: var(--color-fjord-deep);
+  color: var(--color-text);
+  font-family: var(--type-body-family);
+  font-size: var(--type-body-size);
+  font-weight: var(--type-body-weight);
+  line-height: var(--type-body-line);
+  font-variant-numeric: tabular-nums;
+}
+
+::selection {
+  background: var(--color-gold);
+  color: var(--color-gold-ink);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: var(--type-headline-weight);
+  line-height: var(--type-headline-line);
+}
+
+/* Type styles */
+.t-figure {
+  font-family: var(--type-figure-family);
+  font-size: var(--type-figure-size);
+  font-weight: var(--type-figure-weight);
+  line-height: var(--type-figure-line);
+  letter-spacing: var(--type-figure-tracking);
+}
+
+.t-headline {
+  font-family: var(--type-headline-family);
+  font-size: var(--type-headline-size);
+  font-weight: var(--type-headline-weight);
+  line-height: var(--type-headline-line);
+  letter-spacing: var(--type-headline-tracking);
+}
+
+.t-title {
+  font-family: var(--type-title-family);
+  font-size: var(--type-title-size);
+  font-weight: var(--type-title-weight);
+  line-height: var(--type-title-line);
+}
+
+.t-body {
+  font-family: var(--type-body-family);
+  font-size: var(--type-body-size);
+  font-weight: var(--type-body-weight);
+  line-height: var(--type-body-line);
+}
+
+.t-label {
+  font-family: var(--type-label-family);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  line-height: var(--type-label-line);
+}
+
+.t-button {
+  font-family: var(--type-button-family);
+  font-size: var(--type-button-size);
+  font-weight: var(--type-button-weight);
+  line-height: var(--type-button-line);
+}
+
+/* Focus ring: every focusable element */
+:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
+}
+
+/* Buttons (DESIGN.md Components → Buttons) */
+.btn {
+  font-family: var(--type-button-family);
+  font-size: var(--type-button-size);
+  font-weight: var(--type-button-weight);
+  line-height: var(--type-button-line);
+  min-width: 24px;
+  min-height: 24px;
+  border-radius: var(--radius-md);
+  padding: 14px 18px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-align: center;
+  transition: background-color .2s, border-color .2s, color .2s, transform .1s;
+}
+
+.btn:focus-visible {
+  border-radius: var(--radius-sm);
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn-primary {
+  background: var(--color-gold);
+  color: var(--color-gold-ink);
+  font-size: 17px;
+  padding: 16px 18px;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--color-gold-hover);
+}
+
+.btn-primary .btn-sub {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  margin-top: 3px;
+  opacity: .85;
+}
+
+.btn-secondary {
+  background: transparent;
+  color: var(--color-text);
+  border-color: var(--color-panel-line);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  border-color: var(--color-text-muted);
+  background: var(--color-panel-raised);
+}
+
+.btn-stop {
+  background: transparent;
+  color: var(--color-danger);
+  border-color: var(--color-danger-line);
+  margin-top: 28px;
+  align-self: flex-start;
+  padding: 10px 16px;
+  font-size: 15px;
+}
+
+.btn-stop:hover:not(:disabled) {
+  border-color: var(--color-danger);
+}
+
+.btn-quiet {
+  background: transparent;
+  color: var(--color-text-muted);
+  border-color: var(--color-panel-line);
+  align-self: flex-start;
+  padding: 10px 16px;
+  font-size: 15px;
+}
+
+.btn-quiet:hover:not(:disabled) {
+  color: var(--color-text);
+  border-color: var(--color-text-muted);
+}
+
+.btn:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.btn:disabled:active {
+  transform: none;
+}
+
+/* Panel (Solid Fjord Panel Rule) */
+.panel {
+  background: var(--color-panel);
+  border: 1px solid var(--color-panel-line);
+  border-radius: var(--radius-panel);
+  padding: var(--space-lg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+  }
+}

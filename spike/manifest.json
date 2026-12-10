@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Focus App – teknisk prototype",
+  "version": "0.0.1",
+  "description": "Throwaway spike: warning overlay latency, MV3 timer accuracy and sound. Not the product.",
+  "permissions": ["storage", "alarms", "tabs", "scripting", "webNavigation", "offscreen"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "Focus App – prototype" }
+}

@@ -1,0 +1,55 @@
+/* Full-screen timer window (Story 4.4, UX-DR4, UX-DR6, UX-DR17, UX-DR24). Builds on ../shared/theme.css and
+   the world, island and HUD rules in ../app/app.css; only the window's own layout lives here. */
+
+.fs-world {
+  min-height: 100vh;
+}
+
+/* The HUD never grows past the window, so «Lukk» stays reachable in a short window. */
+.fs-hud {
+  max-height: calc(100vh - 2 * var(--space-edge));
+  overflow-y: auto;
+}
+
+.fs-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.fs-body:empty {
+  display: none;
+}
+
+.fs-close {
+  align-self: flex-start;
+  padding: 10px 16px;
+  font-size: 15px;
+}
+
+/* Narrow: app.css stacks the island and the HUD; the page scrolls and the HUD keeps its full height. */
+@media (max-width: 1000px) {
+  .fs-hud {
+    max-height: none;
+    overflow-y: visible;
+  }
+}
+
+/* Short and wide: a tighter HUD in the corner. */
+@media (max-height: 520px) and (min-width: 1001px) {
+  .fs-hud {
+    top: var(--space-md);
+    right: var(--space-md);
+    max-height: calc(100vh - 2 * var(--space-md));
+    gap: var(--space-sm);
+    padding: var(--space-md);
+  }
+
+  .fs-body {
+    gap: var(--space-sm);
+  }
+
+  .fs-hud .figure {
+    font-size: 40px;
+  }
+}

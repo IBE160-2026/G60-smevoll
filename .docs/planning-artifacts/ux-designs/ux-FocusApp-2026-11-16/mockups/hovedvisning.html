@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Focus App · Byen</title>
+<style>
+@font-face{font-family:"Familjen Grotesk";font-weight:500 700;font-display:swap;src:url("fonts/familjen-grotesk-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Familjen Grotesk";font-weight:500 700;font-display:swap;src:url("fonts/familjen-grotesk-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+A720-A7FF}
+
+:root{
+  --fjord-deep:#16324a; --fjord:#21506b; --fjord-light:#2f6f8f;
+  --panel:#122a3e; --panel-line:#2c5470; --panel-raised:#183650;
+  --grass:#7fb069; --grass-side:#5a8a4c; --sand:#e9e2cf; --sand-side:#b9ae92;
+  --red:#b23a2c; --ochre:#e3b04b; --white:#f4f1ea;
+  --gold:#e3b04b; --gold-ink:#16324a;
+  --text:#eef3f6; --text-muted:#b4c8d6; --danger:#f0a090;
+  --display:"Familjen Grotesk",system-ui,sans-serif;
+  --ui:system-ui,"Segoe UI",Roboto,sans-serif;
+  --radius:12px; --ease-out:cubic-bezier(.16,1,.3,1);
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--fjord-deep);color:var(--text);font:15px/1.5 var(--ui);font-variant-numeric:tabular-nums;overflow-x:hidden}
+::selection{background:var(--gold);color:var(--gold-ink)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:6px}
+*{scrollbar-color:var(--panel-line) transparent}
+
+/* Topplinje */
+.topbar{position:relative;z-index:3;height:64px;display:flex;align-items:center;gap:36px;padding:0 32px;background:var(--panel);border-bottom:1px solid var(--panel-line)}
+.wordmark{display:flex;align-items:center;gap:10px;font:700 20px/1 var(--display);color:var(--text);text-decoration:none}
+.wordmark svg{flex:none}
+.tabs{display:flex;gap:4px}
+.tabs a{color:var(--text-muted);text-decoration:none;padding:8px 14px;border-radius:8px;font-weight:500}
+.tabs a:hover{color:var(--text);background:var(--panel-raised)}
+.tabs a[aria-current="page"]{color:var(--gold-ink);background:var(--gold)}
+.top-right{margin-left:auto;display:flex;align-items:center;gap:20px}
+.demo-badge{display:none;align-items:center;gap:8px;border:1px solid var(--gold);color:var(--gold);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:600}
+body[data-demo="true"] .demo-badge{display:inline-flex}
+.streak{display:flex;align-items:baseline;gap:8px;color:var(--text-muted)}
+.streak strong{font:700 24px/1 var(--display);color:var(--text)}
+
+/* Verden */
+.world{position:relative;min-height:calc(100vh - 64px);background:radial-gradient(ellipse 70% 75% at 42% 55%,var(--fjord-light) 0,var(--fjord) 48%,var(--fjord-deep) 85%)}
+.island{position:absolute;inset:0;display:block;width:100%;height:100%}
+.island .waves path{stroke:var(--sand);stroke-width:1.5;fill:none;opacity:.35}
+.lift{transition:transform .9s var(--ease-out)}
+.ring-gain{transition:stroke-dasharray 1.4s var(--ease-out) .5s}
+
+/* HUD */
+.hud{position:absolute;right:28px;top:28px;width:360px;background:var(--panel);border:1px solid var(--panel-line);border-radius:var(--radius);box-shadow:0 18px 40px -12px rgba(5,15,25,.6);padding:24px;display:flex;flex-direction:column;gap:16px}
+.hud h1{font:700 26px/1.15 var(--display);letter-spacing:-.01em}
+.hud .lead{color:var(--text-muted)}
+.figure{display:flex;align-items:baseline;gap:8px;font:700 52px/1 var(--display);letter-spacing:-.02em}
+.figure small{font:500 17px/1 var(--ui);color:var(--text-muted);letter-spacing:0}
+.bar{position:relative;height:8px;border-radius:4px;background:var(--panel-line);overflow:hidden}
+.bar .seen{position:absolute;inset:0 auto 0 0;background:var(--white);border-radius:4px 0 0 4px}
+.bar .gain{position:absolute;top:0;bottom:0;background:var(--gold)}
+.bar .pending{position:absolute;top:0;bottom:0;border:1.5px solid var(--gold);border-left:0;border-radius:0 4px 4px 0}
+.gain-note{color:var(--gold);font-weight:600;font-size:14px}
+.actions{display:flex;flex-direction:column;gap:10px;margin-top:4px}
+.btn{font:600 16px/1.2 var(--ui);border-radius:10px;padding:14px 18px;border:1px solid transparent;cursor:pointer;text-align:center;transition:background .2s,border-color .2s,transform .1s}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:var(--gold);color:var(--gold-ink);font-size:17px;padding:16px 18px}
+.btn-primary:hover{background:#ecc068}
+.btn-primary .sub{display:block;font-size:13px;font-weight:500;margin-top:3px;opacity:.85}
+.btn-secondary{background:transparent;color:var(--text);border-color:var(--panel-line)}
+.btn-secondary:hover{border-color:var(--text-muted);background:var(--panel-raised)}
+.btn-stop{background:transparent;color:var(--danger);border-color:#5a3a3a;margin-top:28px;align-self:flex-start;padding:10px 16px;font-size:15px}
+.btn-stop:hover{border-color:var(--danger)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.note{font-size:14px;color:var(--text-muted)}
+
+/* Byggvelger */
+.picker{display:grid;gap:8px;border:0;padding:0}
+.picker legend{font:600 15px var(--ui);margin-bottom:6px}
+.opt{display:grid;grid-template-columns:56px 1fr auto;align-items:center;gap:12px;padding:8px 12px 8px 8px;border:1px solid var(--panel-line);border-radius:10px;cursor:pointer}
+.opt:hover{background:var(--panel-raised)}
+.opt input{position:absolute;opacity:0;pointer-events:none}
+.opt:has(input:checked){border-color:var(--gold);background:var(--panel-raised)}
+.opt:has(input:focus-visible){outline:2px solid var(--gold);outline-offset:2px}
+.opt .name{font-weight:600}
+.opt .mins{color:var(--text-muted);font-size:14px}
+
+/* Bysammendrag */
+.summary{position:absolute;left:28px;bottom:24px;background:var(--panel);border:1px solid var(--panel-line);border-radius:10px;padding:10px 16px;color:var(--text-muted);font-size:14px}
+.summary strong{color:var(--text)}
+
+/* Prototypevelger (kun i skissen) */
+.proto{position:fixed;right:16px;bottom:16px;z-index:5;display:flex;align-items:center;gap:8px;background:#0c1e2c;border:1px dashed var(--panel-line);border-radius:10px;padding:8px 10px;font-size:13px;color:var(--text-muted)}
+.proto select{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--panel-line);border-radius:6px;padding:4px 6px}
+
+@media (max-width:1000px){
+  .topbar{gap:16px;padding:0 16px}.tabs a{padding:8px 10px}
+  .world{min-height:auto;display:flex;flex-direction:column}
+  .island{position:relative;height:440px}
+  .hud{position:relative;right:auto;top:auto;width:auto;margin:0 16px 16px}
+  .summary{position:relative;left:auto;bottom:auto;margin:0 16px 72px;align-self:flex-start}
+}
+@media (max-width:620px){
+  .topbar{height:auto;flex-wrap:wrap;padding:12px 16px;row-gap:8px}
+  .top-right{margin-left:0;width:100%;justify-content:space-between}
+  .island{height:340px}
+  .proto{position:static;margin:0 16px 16px;justify-content:space-between}
+}
+@media (prefers-reduced-motion:reduce){.lift,.ring-gain{transition:none}}
+</style>
+</head>
+<body data-demo="false">
+<header class="topbar">
+  <a class="wordmark" href="#" aria-label="Focus App, til byen">
+    <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><polygon points="13,1 24,7.5 24,18.5 13,25 2,18.5 2,7.5" fill="#7fb069"/><polygon points="8,17 13,19.5 13,12 8,9.5" fill="#8e2d22"/><polygon points="13,19.5 18,17 18,9.5 13,12" fill="#b23a2c"/><polygon points="7,10 13,13 13,6 10,4" fill="#16324a"/><polygon points="13,13 19,10 16,4 13,6" fill="#2c3d52"/></svg>
+    Focus App
+  </a>
+  <nav class="tabs" aria-label="Hovedmeny">
+    <a href="#" aria-current="page">Byen</a>
+    <a href="#">Blokkeringsliste</a>
+    <a href="#">Innstillinger</a>
+  </nav>
+  <div class="top-right">
+    <span class="demo-badge">Demomodus · 1 sek = 1 min</span>
+    <p class="streak"><strong id="streak">6</strong> <span id="streak-label">dager på rad</span></p>
+  </div>
+</header>
+
+<main class="world">
+  <svg class="island" id="island" role="img" aria-labelledby="island-title"><title id="island-title">Øya di</title></svg>
+  <section class="hud" id="hud" aria-live="polite"></section>
+  <p class="summary" id="summary"></p>
+</main>
+
+<label class="proto">Prototype-tilstand
+  <select id="proto-state">
+    <option value="idle">Klar, med ny fremgang</option>
+    <option value="running">Økt pågår</option>
+    <option value="choice">Økt ferdig, valg venter</option>
+    <option value="break">Pause</option>
+    <option value="finished">Bygg ferdig, velg neste</option>
+    <option value="first">Første gang</option>
+    <option value="demo">Demomodus</option>
+  </select>
+</label>
+
+<script>
+/* Byggtyper. Navn bekreftet av brukeren 2026-12-06; Brygge lagt til som type 6 (avvik fra PRD FR-15). */
+const TYPES = {
+  1:{name:"Stabbur", def:"Stabburet", mins:60},
+  2:{name:"Naust", def:"Naustet", mins:120},
+  3:{name:"Våningshus", def:"Våningshuset", mins:180},
+  4:{name:"Låve", def:"Låven", mins:240},
+  5:{name:"Fyr", def:"Fyret", mins:300},
+  6:{name:"Brygge", def:"Brygga", mins:360}
+};
+
+/* ---------- Tegning ---------- */
+const P=(x,y,z)=>[(x-y)*0.82,(x+y)*0.47-z];
+const pts=a=>a.map(p=>P(...p).map(n=>n.toFixed(1)).join(",")).join(" ");
+const poly=(a,fill,extra="")=>`<polygon points="${pts(a)}" fill="${fill}" ${extra}/>`;
+
+function win(face,u,v,w,h,c){ // face: 'L' (y=+d/2) eller 'R' (x=+w/2)
+  return face.side==="L"
+    ? poly([[u,face.k,v],[u+w,face.k,v],[u+w,face.k,v+h],[u,face.k,v+h]],c)
+    : poly([[face.k,u,v],[face.k,u+w,v],[face.k,u+w,v+h],[face.k,u,v+h]],c);
+}
+function gable(o){
+  const {w,d,h,rh,ov=3,z=0,wl,wr,roof,roofBack,ghost=false}=o;
+  const eZ=z+h-ov*(rh/(d/2)), top=z+h+rh;
+  const g = ghost?`fill="none" stroke="#e9e2cf" stroke-width="1.5" stroke-dasharray="5 5" opacity=".7"`:"";
+  const f=(c)=>ghost?"none":c;
+  let s="";
+  s+=poly([[-w/2-ov,0,top],[w/2+ov,0,top],[w/2+ov,-d/2-ov,eZ],[-w/2-ov,-d/2-ov,eZ]],f(roofBack),g);
+  s+=poly([[-w/2,d/2,z],[w/2,d/2,z],[w/2,d/2,z+h],[-w/2,d/2,z+h]],f(wl),g);
+  s+=poly([[w/2,-d/2,z],[w/2,d/2,z],[w/2,d/2,z+h],[w/2,0,top],[w/2,-d/2,z+h]],f(wr),g);
+  s+=poly([[-w/2-ov,0,top],[w/2+ov,0,top],[w/2+ov,d/2+ov,eZ],[-w/2-ov,d/2+ov,eZ]],f(roof),g);
+  return s;
+}
+function box(o){
+  const {w,d,h,z=0,l,r,t}=o;
+  return poly([[-w/2,d/2,z],[w/2,d/2,z],[w/2,d/2,z+h],[-w/2,d/2,z+h]],l)
+       + poly([[w/2,-d/2,z],[w/2,d/2,z],[w/2,d/2,z+h],[w/2,-d/2,z+h]],r)
+       + poly([[-w/2,-d/2,z+h],[w/2,-d/2,z+h],[w/2,d/2,z+h],[-w/2,d/2,z+h]],t);
+}
+const LIGHT="#f2d48a", DARKWIN="#2a3b4c";
+const ART={
+  1:(o={})=>{ // Stabbur på stolper
+    let s=""; [[-9,9],[9,9],[9,-9]].forEach(([x,y])=>s+=poly([[x-1.5,y,0],[x+1.5,y,0],[x+1.5,y,8],[x-1.5,y,8]],"#3a2a20"));
+    s+=box({w:26,d:24,h:3,z:8,l:"#4a3020",r:"#5c3a26",t:"#6e4a30"});
+    s+=gable({w:22,d:20,h:16,rh:14,z:11,wl:"#6e3322",wr:"#8a4129",roof:"#3a3634",roofBack:"#2b2827",...o});
+    if(!o.ghost) s+=win({side:"R",k:11},-3,16,6,9,"#3a2018");
+    return s;},
+  2:(o={})=>{ // Naust
+    let s=gable({w:48,d:26,h:16,rh:13,wl:"#8e2d22",wr:"#b23a2c",roof:"#3a3634",roofBack:"#2b2827",...o});
+    if(!o.ghost){s+=win({side:"R",k:24},-8,0,16,17,"#f4f1ea");s+=win({side:"R",k:24},-6.5,0,13,15,"#5c241b");}
+    return s;},
+  3:(o={})=>{ // Våningshus
+    let s=gable({w:42,d:28,h:30,rh:14,wl:"#b98a2f",wr:"#e3b04b",roof:"#3a3634",roofBack:"#2b2827",...o});
+    if(!o.ghost){
+      [[-15,17],[-3,17],[9,17],[-15,4],[9,4]].forEach(([u,v])=>s+=win({side:"L",k:14},u,v,5,7,DARKWIN));
+      s+=win({side:"L",k:14},-3,0,6,11,"#5c241b");
+      [[-9,17],[3,17],[-9,4],[3,4]].forEach(([u,v])=>s+=win({side:"R",k:21},u,v,5,7,v>10?LIGHT:DARKWIN));}
+    return s;},
+  4:(o={})=>{ // Låve med låvebru
+    let s="";
+    if(!o.ghost) s+=poly([[-8,14,0],[8,14,0],[8,26,0],[-8,26,0]],"#8a7a5c")+poly([[-8,14,12],[8,14,12],[8,26,0],[-8,26,0]],"#b9ae92");
+    s+=gable({w:56,d:30,h:24,rh:20,wl:"#8e2d22",wr:"#b23a2c",roof:"#3a3634",roofBack:"#2b2827",...o});
+    if(!o.ghost){s+=win({side:"L",k:15},-9,10,18,14,"#f4f1ea");s+=win({side:"L",k:15},-7.5,10,15,12.5,"#5c241b");
+      s+=win({side:"R",k:28},-4,26,8,6,"#f4f1ea");}
+    return s;},
+  5:(o={})=>{ // Fyr
+    if(o.ghost) return box({w:16,d:16,h:72,l:"none",r:"none",t:"none"}).replace(/fill="none"/g,`fill="none" stroke="#e9e2cf" stroke-width="1.5" stroke-dasharray="5 5" opacity=".7"`);
+    let s=box({w:22,d:22,h:8,l:"#9a9486",r:"#b9b2a2",t:"#cfc8b8"});
+    s+=box({w:16,d:16,h:22,z:8,l:"#cfc8b8",r:"#f4f1ea",t:"#f4f1ea"});
+    s+=box({w:15,d:15,h:14,z:30,l:"#8e2d22",r:"#b23a2c",t:"#b23a2c"});
+    s+=box({w:14,d:14,h:16,z:44,l:"#cfc8b8",r:"#f4f1ea",t:"#f4f1ea"});
+    s+=box({w:12,d:12,h:9,z:60,l:"#e8b84e",r:LIGHT,t:LIGHT});
+    s+=gable({w:13,d:13,h:0.1,rh:7,z:69,ov:1,wl:"#2b2827",wr:"#3a3634",roof:"#3a3634",roofBack:"#2b2827"});
+    return s;},
+  6:(o={})=>{ // Brygge: dekk på påler ut i vannet
+    const deck=[[-8,10,5],[8,10,5],[8,-74,5],[-8,-74,5]];
+    if(o.ghost) return poly(deck,"none",`stroke="#e9e2cf" stroke-width="1.5" stroke-dasharray="5 5" opacity=".7"`);
+    let s="";
+    for(let y=-70;y<=6;y+=19) [-7,7].forEach(x=>s+=poly([[x-1.2,y,-8],[x+1.2,y,-8],[x+1.2,y,5],[x-1.2,y,5]],"#4a3828"));
+    s+=poly([[8,10,2.5],[8,-74,2.5],[8,-74,5],[8,10,5]],"#6e5034")+poly([[-8,10,2.5],[8,10,2.5],[8,10,5],[-8,10,5]],"#5c4128");
+    s+=poly(deck,"#a8805a");
+    for(let y=4;y>-74;y-=7){const a=P(-8,y,5),c=P(8,y,5);s+=`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${c[0].toFixed(1)}" y2="${c[1].toFixed(1)}" stroke="#8a6644" stroke-width=".8"/>`;}
+    s+=box({w:3,d:3,h:5,z:5,l:"#3a2a20",r:"#4a3828",t:"#5c4128"}).replace(/points="([^"]+)"/g,(m,pp)=>`points="${pp.split(" ").map(q=>{const[x,y]=q.split(",").map(Number);const o=P(5,-68,0);return (x+o[0]).toFixed(1)+","+(y+o[1]).toFixed(1);}).join(" ")}"`);
+    return s;}
+};
+function scaffold(type,frac){
+  const H={1:41,2:29,3:44,4:44,5:72,6:8}[type], W={1:13,2:26,3:23,4:30,5:10,6:9}[type], D={1:12,2:15,3:16,4:17,5:10,6:9}[type];
+  const top=H*Math.min(1,frac+0.15);
+  let s=""; const pole=(x,y)=>{const a=P(x,y,0),b=P(x,y,top);s+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`;};
+  [[-W,D],[W,D],[W,-D]].forEach(([x,y])=>pole(x,y));
+  for(let z=10;z<top;z+=10){[[[-W,D],[W,D]],[[W,D],[W,-D]]].forEach(([p,q])=>{const a=P(p[0],p[1],z),b=P(q[0],q[1],z);s+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`;});}
+  return `<g stroke="#d8cfb8" stroke-width="1.4" stroke-linecap="round">${s}</g>`;
+}
+/* Byggets høyde på skjermen, målt én gang, så den bygde delen svarer nøyaktig til fremdriften. */
+const BB={};
+function bbox(type){
+  if(BB[type]) return BB[type];
+  const s=document.createElementNS("http://www.w3.org/2000/svg","svg");
+  s.setAttribute("style","position:absolute;visibility:hidden;width:0;height:0");
+  s.innerHTML=`<g>${ART[type]()}</g>`; document.body.appendChild(s);
+  const b=s.firstChild.getBBox(); s.remove(); return BB[type]={y:b.y,h:b.height,w:b.width};
+}
+function partial(type,frac){
+  const b=bbox(type), top=b.y+(1-frac)*b.h, id="c"+type;
+  return `<defs><clipPath id="${id}"><rect x="-90" y="${top.toFixed(1)}" width="180" height="${(b.y+b.h-top+14).toFixed(1)}"/></clipPath></defs>`
+    + ART[type]({ghost:true}) + `<g clip-path="url(#${id})">${ART[type]()}</g>` + scaffold(type,frac);
+}
+
+/* Sekskantfliser, flat topp, sett på skrå */
+const R=58, SQ=0.56, THICK=16;
+const hex=(cx,cy)=>Array.from({length:6},(_,i)=>{const a=Math.PI/3*i;return [cx+R*Math.cos(a),cy+R*Math.sin(a)*SQ];});
+const GRASS=["#7fb069","#78a962","#86b670"];
+function tile(kind,cx,cy,v=0){
+  const top=hex(cx,cy), p=a=>a.map(q=>q.map(n=>n.toFixed(1)).join(",")).join(" ");
+  if(kind==="shallow") return `<polygon points="${p(top)}" fill="#4a98b8" opacity=".55"/>`;
+  const side=[top[0],top[1],top[2],top[3],[top[3][0],top[3][1]+THICK],[top[2][0],top[2][1]+THICK],[top[1][0],top[1][1]+THICK],[top[0][0],top[0][1]+THICK]];
+  const c={land:[GRASS[v%3],"#5a8a4c","#5f8f50"],shore:["#e9e2cf","#b9ae92","#cfc6ad"],rock:["#8c9a8f","#66736a","#748278"]}[kind];
+  let s=`<polygon points="${p(side)}" fill="${c[1]}"/><polygon points="${p(top)}" fill="${c[0]}" stroke="${c[2]}" stroke-width="1.2"/>`;
+  if(kind==="rock") s+=`<polygon points="${cx-30},${cy+6} ${cx-18},${cy-10} ${cx-6},${cy+4}" fill="#a3ada4"/><polygon points="${cx+18},${cy+10} ${cx+30},${cy-4} ${cx+40},${cy+8}" fill="#a3ada4"/>`;
+  return s;
+}
+const axial=(q,r)=>[1.5*R*q, Math.sqrt(3)*R*(r+q/2)*SQ];
+const ISLAND=[[0,0,"land"],[1,-1,"land"],[1,0,"land"],[0,1,"land"],[-1,1,"land"],[-1,0,"land"],[0,-1,"land"],
+  [2,-2,"land"],[2,-1,"land"],[-2,1,"land"],[-1,-1,"land"],[1,-2,"rock"],[0,-2,"land"],[-2,2,"shallow"],[-1,2,"land"],[0,2,"shore"],[1,1,"land"],[2,0,"land"],[2,1,"shallow"],[1,2,"shore"],[-2,0,"land"]];
+const SLOTS=[[0,-1],[1,-1],[-1,0],[0,1],[-1,1],[1,0],[0,0],[2,-1],[-2,1],[-1,-1],[1,1],[-1,2],[2,0]];
+/* Brygga står ytterst på stranda mot vannflisa [2,1]. Den flisa er reservert og blir aldri land, så ingen landbrikke kan dekke brygga når øya vokser. */
+const RESERVED_WATER=[[2,1]];
+const PREF={6:[[1,2]],2:[[0,2],[1,1],[-1,2]],5:[[1,-2],[2,-2]]};
+function place(list){
+  const used=new Set();
+  return list.map(t=>{const s=(PREF[t]||[]).concat(SLOTS).map(k=>k.join(",")).find(k=>!used.has(k)); used.add(s); return s;});
+}
+const TREES=[[0,-2],[-2,0],[-2,1],[2,-2],[-1,-1],[2,0]];
+const tree=(x,y)=>`<polygon points="${x},${y-30} ${x-9},${y} ${x+9},${y}" fill="#2f5e3a"/><polygon points="${x},${y-30} ${x+9},${y} ${x},${y}" fill="#264d30"/>`;
+const boat=(x,y)=>`<g transform="translate(${x},${y})"><polygon points="-18,0 18,0 12,8 -12,8" fill="#f4f1ea"/><polygon points="-18,0 18,0 16,3 -16,3" fill="#b23a2c"/><line x1="0" y1="0" x2="0" y2="-26" stroke="#e9e2cf" stroke-width="1.5"/><polygon points="1,-24 1,-3 14,-3" fill="#e9e2cf"/><path d="M-26 12q8-4 16 0M8 12q8-4 16 0" stroke="#e9e2cf" stroke-width="1.2" fill="none" opacity=".5"/></g>`;
+/* Fjellsidene i fjorden bak øya */
+const mountains=()=>`<g>
+  <polygon points="-760,-150 -640,-290 -560,-230 -470,-340 -360,-215 -300,-250 -230,-150" fill="#1a3f56"/>
+  <polygon points="-640,-290 -615,-262 -598,-270 -560,-230 -584,-268" fill="#dfe8ec" opacity=".85"/><polygon points="-470,-340 -446,-306 -428,-318 -405,-290 -450,-326" fill="#dfe8ec" opacity=".85"/>
+  <g transform="translate(-150,40)"><polygon points="200,-190 300,-260 380,-215 470,-300 590,-200 680,-230 780,-190" fill="#1a3f56"/>
+  <polygon points="470,-300 490,-274 505,-283 526,-258 485,-290" fill="#dfe8ec" opacity=".85"/></g>
+  <rect x="-800" y="-152" width="1600" height="6" fill="#21506b" opacity=".6"/></g>`;
+function drawIsland(st){
+  const svg=document.getElementById("island");
+  const W=svg.clientWidth||1440, H=svg.clientHeight||800;
+  const narrow=W<1000, ox=narrow?W/2:Math.min(W*0.42,W-460), oy=H*(narrow?0.56:0.58), sc=narrow?Math.min(1.3,W/560):Math.min(1.6,W/960);
+  const pos=place([...st.city, st.current]);
+  const occupied=new Map(); st.city.forEach((t,i)=>occupied.set(pos[i],t));
+  const curSlot=pos[pos.length-1], lastBuilt=st.city.length?pos[st.city.length-1]:null;
+  const m=TYPES[st.current].mins, frac=Math.min(1,st.progress/m), prev=st.prevProgress/m, pend=(st.pending||0)/m;
+  let tiles=ISLAND.map(([q,r,k],i)=>({q,r,k,v:(q*7+r*13+30)%3,xy:axial(q,r)})).sort((a,b)=>a.xy[1]-b.xy[1]);
+  let out=`<g transform="translate(${ox},${oy}) scale(${sc})">`+mountains();
+  out+=`<g class="waves"><path d="M-330 150q20-9 40 0"/><path d="M260 230q20-9 40 0"/><path d="M-250 -110q20-9 40 0"/><path d="M330 -100q20-9 40 0"/></g>`;
+  out+= narrow ? boat(-215,175) : boat(-310,120)+boat(250,215);
+  out+=`<ellipse cx="0" cy="40" rx="${R*4.1}" ry="${R*2.7}" fill="#3d86a8" opacity=".35"/>`;
+  let overlay="", pier="", cur=null;
+  for(const t of tiles){
+    const key=t.q+","+t.r, [x,y]=t.xy;
+    if(key===curSlot){
+      cur={x,y};
+      out+=`<ellipse cx="${x}" cy="${y+THICK*0.6}" rx="${R*1.02}" ry="${R*0.62}" fill="#0c2233" opacity=".35"/>`;
+      out+=`<g class="lift" id="lift" data-y="${y-14}" style="transform:translate(${x}px,${st.animate?y:y-14}px)">${tile(t.k,0,0,t.v)}`;
+      out+=`<g transform="scale(1.25)">`+(frac>=1 ? ART[st.current]() : partial(st.current,frac))+`</g></g>`;
+      continue;
+    }
+    out+=tile(t.k,x,y,t.v);
+    const b=occupied.get(key);
+    if(b===6){ /* drawn after tiles */ pier+=`<g transform="translate(${x},${y}) scale(1.25)">${ART[6]()}</g>`; }
+    else if(b){ out+=`<g transform="translate(${x},${y}) scale(1.25)">${ART[b]()}</g>`;
+      if(st.justFinished && key===lastBuilt) overlay+=`<ellipse cx="${x}" cy="${y}" rx="${R*0.95}" ry="${R*0.95*SQ}" fill="none" stroke="#e3b04b" stroke-width="3"/>`; }
+    else if(t.k==="land" && TREES.some(([q,r])=>q===t.q&&r===t.r)){ out+=tree(x-14,y+4)+tree(x+10,y-6)+tree(x+20,y+8); }
+  }
+  /* Ringen står rundt bygget under arbeid: hvitt = sett før, gull = nytt siden sist, blek gull = økta som pågår. */
+  if(cur){
+    const bb=bbox(st.current), CY=cur.y-14+1.25*(bb.y+bb.h/2)+8, Rr=Math.max(54,Math.min(74,1.25*Math.max(bb.h,bb.w)/2+12));
+    const arc=(col,start,len,extra="")=>len<=0?"":`<circle cx="${cur.x}" cy="${CY}" r="${Rr}" pathLength="100" fill="none" stroke="${col}" stroke-width="9" stroke-linecap="butt" stroke-dasharray="${(len*100).toFixed(2)} ${(100-len*100).toFixed(2)}" stroke-dashoffset="${(-start*100).toFixed(2)}" transform="rotate(-90 ${cur.x} ${CY})" ${extra}/>`;
+    overlay+=`<circle cx="${cur.x}" cy="${CY}" r="${Rr}" fill="none" stroke="#0f2638" stroke-width="13" opacity=".55"/>`;
+    overlay+=arc("#f4f1ea",0,prev);
+    overlay+=arc("#e3b04b",prev,st.animate?0.0001:frac-prev,`class="ring-gain" id="ring-gain" data-len="${((frac-prev)*100).toFixed(2)}"`);
+    overlay+=arc("#e3b04b",frac,pend,'stroke-width="3"');
+    overlay+=`<line x1="${cur.x}" y1="${CY-Rr-3}" x2="${cur.x}" y2="${CY-Rr+11}" stroke="#f4f1ea" stroke-width="3" stroke-linecap="round"/>`;
+  }
+  out+=pier+overlay+`</g>`;
+  svg.innerHTML=out;
+  if(st.animate) requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    const l=document.getElementById("lift"); if(l) l.style.transform=l.style.transform.replace(/,\s*[-\d.]+px\)/,`, ${l.dataset.y}px)`);
+    const g=document.getElementById("ring-gain"); if(g){const L=+g.dataset.len; g.setAttribute("stroke-dasharray",`${L} ${100-L}`);}
+  }));
+}
+
+/* ---------- HUD ---------- */
+const bar=(st)=>{const m=TYPES[st.current].mins;return `<div class="bar" role="progressbar" aria-label="Fremdrift for ${TYPES[st.current].name}" aria-valuemin="0" aria-valuemax="${m}" aria-valuenow="${st.progress}"><span class="seen" style="width:${st.prevProgress/m*100}%"></span><span class="gain" style="left:${st.prevProgress/m*100}%;width:${(st.progress-st.prevProgress)/m*100}%"></span>${st.pending?`<span class="pending" style="left:${st.progress/m*100}%;width:${Math.min(st.pending,m-st.progress)/m*100}%"></span>`:""}</div>`;};
+const miniArt=t=>`<svg width="56" height="48" viewBox="-40 -62 80 72" aria-hidden="true">${ART[t]()}</svg>`;
+function picker(sel){
+  return `<fieldset class="picker"><legend>Velg neste bygg</legend>${[1,2,3,4,5,6].map(t=>`<label class="opt">${miniArt(t)}<span class="name">${TYPES[t].name}</span><span class="mins">${TYPES[t].mins} min</span><input type="radio" name="next" value="${t}" ${t===sel?"checked":""}></label>`).join("")}</fieldset>`;
+}
+function hud(st){
+  const T=TYPES[st.current], m=T.mins;
+  switch(st.view){
+    case "running": return `<h1>Økt pågår</h1>
+      <div class="figure">18:42<small>igjen</small></div>
+      <p class="lead">Når tiden er ute, får ${T.def.toLowerCase()} 25 min. Blokkerte sider gir et varsel med 10 sekunder til å snu.</p>
+      ${bar(st)}<p class="note">${st.progress} av ${m} min · <span style="color:var(--gold)">+25 min når økta er ferdig</span> · timeren vises i hjørnet av nettleseren</p>
+      <button class="btn btn-stop">Stopp økt</button>`;
+    case "choice": return `<h1>Økta er ferdig</h1>
+      <div class="figure">${st.progress}<small>/ ${m} min</small></div>${bar(st)}
+      <p class="gain-note">+25 min til ${T.def.toLowerCase()}</p>
+      <div class="actions"><button class="btn btn-primary">Ny økt<span class="sub">+25 min til ${T.def.toLowerCase()}</span></button><button class="btn btn-secondary">Ta pause · 5 min</button></div>
+      <p class="note">Blokkerte sider viser en påminnelse til du har valgt.</p>`;
+    case "break": return `<h1>Pause</h1>
+      <div class="figure">03:12<small>igjen</small></div>
+      <p class="lead">Ingenting er blokkert nå. Når pausen er over, starter du neste økt selv.</p>
+      <div class="actions"><button class="btn btn-primary">Start økt nå<span class="sub">+25 min til ${T.def.toLowerCase()}</span></button></div>`;
+    case "finished": return `<h1>${TYPES[st.city[st.city.length-1]].def} står ferdig</h1>
+      <p class="lead">Det har fått plass på øya. 15 minutter gikk videre til neste bygg.</p>
+      ${picker(st.current)}
+      <div class="actions"><button class="btn btn-primary">Start økt<span class="sub">+25 min til ${T.def.toLowerCase()}</span></button></div>
+      <p class="note">Du kan bytte til neste økt starter. Da låses valget.</p>`;
+    case "first": return `<h1>Ditt første bygg: ${T.name.toLowerCase()}</h1>
+      <div class="figure">0<small>/ ${m} min</small></div>${bar(st)}
+      <p class="lead">Hver fullførte økt gir fokusminutter. Når bygget er ferdig, står det på øya.</p>
+      <div class="actions"><button class="btn btn-primary">Start økt<span class="sub">+25 min til ${T.def.toLowerCase()}</span></button></div>
+      <p class="note">Ingen oppsett trengs. YouTube, TikTok, Instagram og Reddit blokkeres under økta. Du kan endre lista senere.</p>`;
+    default: return `<h1>${T.name} under bygging</h1>
+      <div class="figure">${st.progress}<small>/ ${m} min</small></div>${bar(st)}
+      ${st.progress>st.prevProgress?`<p class="gain-note">+${st.progress-st.prevProgress} min siden sist</p>`:""}
+      <div class="actions"><button class="btn btn-primary" id="start">Start økt<span class="sub">+25 min til ${T.def.toLowerCase()}</span></button>
+</div>
+      <p class="note">${T.def} er låst til det står ferdig. Etterpå velger du neste bygg.</p>`;
+  }
+}
+
+/* ---------- Tilstander ---------- */
+const BASE={city:[1,1,3,6],current:2,progress:85,prevProgress:60,streak:6,lift:true,animate:true,view:"idle"};
+const STATES={
+  idle:{...BASE},
+  running:{...BASE,prevProgress:85,pending:25,animate:false,view:"running"},
+  choice:{...BASE,progress:110,prevProgress:85,view:"choice"},
+  break:{...BASE,progress:110,prevProgress:110,animate:false,view:"break"},
+  finished:{...BASE,city:[1,1,3,6,2],current:4,progress:15,prevProgress:15,animate:false,justFinished:true,view:"finished"},
+  first:{city:[],current:1,progress:0,prevProgress:0,streak:0,lift:true,animate:false,view:"first"},
+  demo:{city:[1],current:1,progress:35,prevProgress:10,streak:6,lift:true,animate:true,view:"idle",demo:true}
+};
+function render(name){
+  const st=STATES[name]||STATES.idle;
+  document.body.dataset.demo=st.demo?"true":"false";
+  document.getElementById("streak").textContent=st.streak;
+  document.getElementById("streak-label").textContent=st.streak===1?"dag på rad":"dager på rad";
+  document.getElementById("hud").innerHTML=hud(st);
+  const total=st.city.reduce((s,t)=>s+TYPES[t].mins,0)+st.progress;
+  document.getElementById("summary").innerHTML= st.city.length
+    ? `<strong>${st.city.length} bygg</strong> på ${st.demo?"demo-øya":"øya"} · ${total} fokusminutter`
+    : `Øya er tom. Første bygg kommer etter 60 fokusminutter.`;
+  drawIsland(st);
+}
+const sel=document.getElementById("proto-state");
+const initial=new URLSearchParams(location.search).get("state")||location.hash.slice(1)||"idle";
+sel.value=initial; render(initial);
+sel.addEventListener("change",()=>render(sel.value));
+let rz; addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>render(sel.value),120);});
+</script>
+</body>
+</html>

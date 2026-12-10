@@ -1,5 +1,7 @@
 # Website V2 – arkitektur, teknologi og nøkler
 
+> **Merk:** Referansedokument fra faglæreren, til fri bruk. Det beskriver et annet prosjekt (en fullstack-nettbutikk) og er **ikke** Focus Apps arkitektur. Flyttet fra `.docs/planning-artifacts/architecture/technology.md` 2026-12-07, slik at arkitektursteget ikke leser det som Focus Apps eget dokument.
+
 Oversikt over `pytagoras-website-v2` (Pytagoras Forlag), skrevet for å kunne gjenskape oppsettet for en annen nettside.
 Hentet fra koden og dokumentasjonen i repoet (`pyproject.toml`, `package.json`, `.env.example`-filene,
 `docker-compose.yml`, `Caddyfile`, `railway.toml`, `core/config.py`). **Ingen hemmeligheter er lest eller gjengitt** –

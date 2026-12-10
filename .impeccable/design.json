@@ -1,0 +1,736 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-07T17:53:53.233711Z",
+  "title": "Design System: Focus App",
+  "extensions": {
+    "colorMeta": {
+      "gold": {
+        "role": "primary",
+        "displayName": "Live Gold",
+        "canonical": "#e3b04b",
+        "tonalRamp": [
+          "#150800",
+          "#3a2000",
+          "#643b00",
+          "#8b5c00",
+          "#b07f00",
+          "#d0a759",
+          "#eacd9a",
+          "#feeccc"
+        ]
+      },
+      "gold-hover": {
+        "role": "primary",
+        "displayName": "Warm Gold Light",
+        "canonical": "#ecc068",
+        "tonalRamp": [
+          "#130900",
+          "#382100",
+          "#603d00",
+          "#865e00",
+          "#ab8222",
+          "#cca963",
+          "#e6ce9f",
+          "#fcedd0"
+        ]
+      },
+      "gold-ink": {
+        "role": "primary",
+        "displayName": "Fjord Ink",
+        "canonical": "#16324a",
+        "tonalRamp": [
+          "#050c13",
+          "#182837",
+          "#2e485f",
+          "#4c6984",
+          "#6e8da9",
+          "#97b1ca",
+          "#c1d4e5",
+          "#e4f0fb"
+        ]
+      },
+      "fjord-deep": {
+        "role": "neutral",
+        "displayName": "Deep Fjord",
+        "canonical": "#16324a",
+        "tonalRamp": [
+          "#050c13",
+          "#182837",
+          "#2e485f",
+          "#4c6984",
+          "#6e8da9",
+          "#97b1ca",
+          "#c1d4e5",
+          "#e4f0fb"
+        ]
+      },
+      "fjord": {
+        "role": "neutral",
+        "displayName": "Fjord",
+        "canonical": "#21506b",
+        "tonalRamp": [
+          "#030d14",
+          "#0f2939",
+          "#204a62",
+          "#3e6c88",
+          "#6090ad",
+          "#8db4ce",
+          "#bad5e8",
+          "#e0f1fd"
+        ]
+      },
+      "fjord-light": {
+        "role": "neutral",
+        "displayName": "Lit Fjord",
+        "canonical": "#2f6f8f",
+        "tonalRamp": [
+          "#010d15",
+          "#042a3c",
+          "#0b4b67",
+          "#2e6e8e",
+          "#5392b3",
+          "#83b6d3",
+          "#b4d7eb",
+          "#dcf2ff"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Fjord Panel",
+        "canonical": "#122a3e",
+        "tonalRamp": [
+          "#060c12",
+          "#1a2835",
+          "#31485b",
+          "#4f6980",
+          "#728da5",
+          "#9ab1c6",
+          "#c3d3e2",
+          "#e6f0f9"
+        ]
+      },
+      "panel-raised": {
+        "role": "neutral",
+        "displayName": "Raised Panel",
+        "canonical": "#183650",
+        "tonalRamp": [
+          "#050c13",
+          "#172838",
+          "#2c4861",
+          "#4a6986",
+          "#6c8dab",
+          "#96b1cc",
+          "#c0d4e6",
+          "#e4f0fc"
+        ]
+      },
+      "panel-line": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#2c5470",
+        "tonalRamp": [
+          "#030c14",
+          "#122939",
+          "#254962",
+          "#436b88",
+          "#658fad",
+          "#90b3cd",
+          "#bcd5e7",
+          "#e1f1fd"
+        ]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Frost Text",
+        "canonical": "#eef3f6",
+        "tonalRamp": [
+          "#0a0b0c",
+          "#242728",
+          "#424648",
+          "#626769",
+          "#858a8d",
+          "#abafb1",
+          "#cfd1d3",
+          "#edeff0"
+        ]
+      },
+      "text-muted": {
+        "role": "neutral",
+        "displayName": "Mist Text",
+        "canonical": "#b4c8d6",
+        "tonalRamp": [
+          "#070c0f",
+          "#1e282f",
+          "#384752",
+          "#576975",
+          "#798c99",
+          "#a0b1bc",
+          "#c7d3db",
+          "#e8f0f5"
+        ]
+      },
+      "danger": {
+        "role": "neutral",
+        "displayName": "Soft Coral",
+        "canonical": "#f0a090",
+        "tonalRamp": [
+          "#170503",
+          "#401912",
+          "#6e2f24",
+          "#964f41",
+          "#bd7263",
+          "#dd9b8e",
+          "#f4c4ba",
+          "#ffe7e0"
+        ],
+        "purpose": "Countdown colour: «Stopp økt» and the warning window's countdown figure and ring only."
+      },
+      "danger-line": {
+        "role": "neutral",
+        "displayName": "Dusk Line",
+        "canonical": "#5a3a3a",
+        "tonalRamp": [
+          "#110808",
+          "#332121",
+          "#5a3c3c",
+          "#7e5c5b",
+          "#a37f7e",
+          "#c5a5a4",
+          "#e2cbca",
+          "#f9eaea"
+        ]
+      },
+      "scrim": {
+        "role": "neutral",
+        "displayName": "Fjord Scrim",
+        "canonical": "rgba(22,50,74,.95)",
+        "tonalRamp": [
+          "#050c13",
+          "#182837",
+          "#2e485f",
+          "#4c6984",
+          "#6e8da9",
+          "#97b1ca",
+          "#c1d4e5",
+          "#e4f0fb"
+        ]
+      },
+      "grass": {
+        "role": "world",
+        "displayName": "Grass",
+        "canonical": "#7fb069",
+        "tonalRamp": [
+          "#040f01",
+          "#142e06",
+          "#285111",
+          "#46742f",
+          "#699953",
+          "#93bc81",
+          "#bedbb2",
+          "#e3f5db"
+        ]
+      },
+      "grass-side": {
+        "role": "world",
+        "displayName": "Grass Side",
+        "canonical": "#5a8a4c",
+        "tonalRamp": [
+          "#040f02",
+          "#132e0b",
+          "#27511a",
+          "#457437",
+          "#68985a",
+          "#92bc87",
+          "#bedbb6",
+          "#e2f5dd"
+        ]
+      },
+      "sand": {
+        "role": "world",
+        "displayName": "Shore Sand",
+        "canonical": "#e9e2cf",
+        "tonalRamp": [
+          "#0d0b07",
+          "#2a261d",
+          "#4a4536",
+          "#6c6655",
+          "#8f8977",
+          "#b3ae9f",
+          "#d5d1c6",
+          "#f1eee8"
+        ]
+      },
+      "sand-side": {
+        "role": "world",
+        "displayName": "Sand Side",
+        "canonical": "#b9ae92",
+        "tonalRamp": [
+          "#0e0b05",
+          "#2b2618",
+          "#4d442e",
+          "#6f654b",
+          "#93886d",
+          "#b6ad96",
+          "#d7d1c0",
+          "#f2eee4"
+        ]
+      },
+      "rock": {
+        "role": "world",
+        "displayName": "Rock",
+        "canonical": "#8c9a8f",
+        "tonalRamp": [
+          "#090c09",
+          "#212923",
+          "#3d4840",
+          "#5d6a60",
+          "#808d82",
+          "#a6b2a8",
+          "#cbd3cd",
+          "#ebf0ec"
+        ]
+      },
+      "shallow-water": {
+        "role": "world",
+        "displayName": "Shallow Water",
+        "canonical": "#4a98b8",
+        "tonalRamp": [
+          "#000d16",
+          "#002b3c",
+          "#004d67",
+          "#1b708e",
+          "#4694b4",
+          "#7ab8d3",
+          "#afd8ec",
+          "#d9f3ff"
+        ]
+      },
+      "falu-red": {
+        "role": "world",
+        "displayName": "Falu Red",
+        "canonical": "#b23a2c",
+        "tonalRamp": [
+          "#1d0101",
+          "#4d0703",
+          "#811309",
+          "#ae3629",
+          "#d85d4c",
+          "#f58c7c",
+          "#ffbbae",
+          "#ffe1d9"
+        ]
+      },
+      "falu-red-shade": {
+        "role": "world",
+        "displayName": "Falu Red Shade",
+        "canonical": "#8e2d22",
+        "tonalRamp": [
+          "#1b0302",
+          "#47100a",
+          "#792219",
+          "#a54235",
+          "#cd6657",
+          "#eb9384",
+          "#ffbfb4",
+          "#ffe3dc"
+        ]
+      },
+      "ochre": {
+        "role": "world",
+        "displayName": "Ochre",
+        "canonical": "#e3b04b",
+        "tonalRamp": [
+          "#150800",
+          "#3a2000",
+          "#643b00",
+          "#8b5c00",
+          "#b07f00",
+          "#d0a759",
+          "#eacd9a",
+          "#feeccc"
+        ]
+      },
+      "ochre-shade": {
+        "role": "world",
+        "displayName": "Ochre Shade",
+        "canonical": "#b98a2f",
+        "tonalRamp": [
+          "#140800",
+          "#392000",
+          "#633c00",
+          "#895c00",
+          "#ae8022",
+          "#cfa763",
+          "#e9cd9f",
+          "#feeccf"
+        ]
+      },
+      "house-white": {
+        "role": "world",
+        "displayName": "House White",
+        "canonical": "#f4f1ea",
+        "tonalRamp": [
+          "#0c0b09",
+          "#282623",
+          "#474540",
+          "#686660",
+          "#8c8983",
+          "#b0aea8",
+          "#d2d1cd",
+          "#efeeec"
+        ]
+      },
+      "roof": {
+        "role": "world",
+        "displayName": "Roof",
+        "canonical": "#3a3634",
+        "tonalRamp": [
+          "#0c0b0a",
+          "#282625",
+          "#484442",
+          "#696563",
+          "#8d8886",
+          "#b1adab",
+          "#d3d0cf",
+          "#f0eeed"
+        ]
+      },
+      "roof-shade": {
+        "role": "world",
+        "displayName": "Roof Shade",
+        "canonical": "#2b2827",
+        "tonalRamp": [
+          "#0c0b0b",
+          "#282625",
+          "#474443",
+          "#696564",
+          "#8c8887",
+          "#b0adac",
+          "#d3d0d0",
+          "#efeeed"
+        ]
+      },
+      "window-lit": {
+        "role": "world",
+        "displayName": "Lit Window",
+        "canonical": "#f2d48a",
+        "tonalRamp": [
+          "#110a00",
+          "#332400",
+          "#594100",
+          "#7d6210",
+          "#a2863c",
+          "#c3ab71",
+          "#e0d0a8",
+          "#f8eed5"
+        ]
+      },
+      "window-dark": {
+        "role": "world",
+        "displayName": "Dark Window",
+        "canonical": "#2a3b4c",
+        "tonalRamp": [
+          "#070c11",
+          "#1d2832",
+          "#374757",
+          "#56687b",
+          "#788b9f",
+          "#9fb0c1",
+          "#c7d2df",
+          "#e8eff7"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "The one big tabular number: HUD minutes or countdown, and the warning window's seconds countdown in Soft Coral."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "HUD state heading and the warning/reminder dialog heading (22px under 480px)."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Wordmark; the streak figure uses the same face at 24px."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Leads and running text in panels."
+      },
+      "button": {
+        "displayName": "Button",
+        "purpose": "Button labels; primary at 17px with a 13px sub-line."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Notes, option minutes, gold gain note, city summary."
+      }
+    },
+    "shadows": [
+      {
+        "name": "hud-lift",
+        "value": "0 18px 40px -12px rgba(5,15,25,.6)",
+        "purpose": "HUD panel and the warning/reminder dialog only."
+      },
+      {
+        "name": "tile-lift",
+        "value": "ellipse fill #0c2233 at 35% opacity under the lifted tile",
+        "purpose": "Ground shadow of the building under construction."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(.16,1,.3,1)",
+        "purpose": "All world motion."
+      },
+      {
+        "name": "tile-lift",
+        "value": "transform .9s ease-out",
+        "purpose": "The current tile rising 14px out of the island."
+      },
+      {
+        "name": "ring-gain",
+        "value": "stroke-dasharray 1.4s ease-out .5s",
+        "purpose": "The gold gain arc filling after the lift."
+      },
+      {
+        "name": "button-press",
+        "value": "background .2s, border-color .2s, transform .1s",
+        "purpose": "Button hover and 1px press."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "transition: none",
+        "purpose": "Lift and ring transitions removed under prefers-reduced-motion."
+      },
+      {
+        "name": "dialog-arrive",
+        "value": "translateY(10px) to none, .5s ease-out",
+        "purpose": "Warning/reminder dialog arriving; removed under reduced motion."
+      },
+      {
+        "name": "countdown-drain",
+        "value": "stroke-dashoffset 1s linear",
+        "purpose": "Soft Coral ring draining clockwise from 12 o'clock, one step per second; ring stays full under reduced motion."
+      },
+      {
+        "name": "countdown-pulse",
+        "value": "opacity .4 to 1, 1s ease-out, once per second",
+        "purpose": "Soft pulse on the countdown figure; removed under reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "stack",
+        "value": "1000px"
+      },
+      {
+        "name": "narrow",
+        "value": "620px"
+      },
+      {
+        "name": "dialog-narrow",
+        "value": "480px"
+      }
+    ],
+    "focusRing": "outline: 2px solid #e3b04b; outline-offset: 3px; border-radius: 6px",
+    "buildingTypes": [
+      {
+        "name": "Stabbur",
+        "minutes": 60,
+        "placement": "land"
+      },
+      {
+        "name": "Naust",
+        "minutes": 120,
+        "placement": "shore"
+      },
+      {
+        "name": "Våningshus",
+        "minutes": 180,
+        "placement": "land"
+      },
+      {
+        "name": "Låve",
+        "minutes": 240,
+        "placement": "land"
+      },
+      {
+        "name": "Fyr",
+        "minutes": 300,
+        "placement": "rock point"
+      },
+      {
+        "name": "Brygge",
+        "minutes": 360,
+        "placement": "shore, reaching into a reserved shallow-water tile; drawn after all tiles"
+      }
+    ],
+    "visualWorld": "Fjordbygda",
+    "contrast": {
+      "onPanel": {
+        "text": "13.2:1",
+        "text-muted": "8.5:1",
+        "gold": "7.4:1",
+        "danger": "7.1:1"
+      },
+      "gold-ink-on-gold": "6.7:1",
+      "targets": "WCAG AA: 4.5:1 text, 3:1 large text, focus and UI",
+      "overlays": "Over third-party pages, rely on the 95% scrim and an opaque panel."
+    },
+    "referenceRenderings": {
+      "base": ".docs/planning-artifacts/ux-designs/ux-FocusApp-2026-11-16",
+      "files": {
+        "mockups/hovedvisning.html": "Byen",
+        "mockups/varselvindu.html": "Varselvindu, Påminnelse"
+      },
+      "precedence": "DESIGN.md wins on conflict."
+    },
+    "pendingSurfaces": [
+      "Blokkeringsliste",
+      "Innstillinger",
+      "corner timer",
+      "full-screen timer"
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The single gold action per state; its second line states exactly what the session adds.",
+      "html": "<button class=\"ds-btn-primary\">Start økt<span class=\"ds-sub\">+25 min til naustet</span></button>",
+      "css": ".ds-btn-primary{font-family:system-ui,\"Segoe UI\",Roboto,sans-serif;font-weight:600;font-size:17px;line-height:1.2;background:#e3b04b;color:#16324a;border:1px solid transparent;border-radius:10px;padding:16px 18px;min-width:280px;cursor:pointer;transition:background .2s,transform .1s}.ds-btn-primary .ds-sub{display:block;font-size:13px;font-weight:500;margin-top:3px;opacity:.85}.ds-btn-primary:hover{background:#ecc068}.ds-btn-primary:active{transform:translateY(1px)}.ds-btn-primary:focus-visible{outline:2px solid #e3b04b;outline-offset:3px;border-radius:6px;}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Transparent hairline button for the alternative choice, e.g. taking a break.",
+      "html": "<button class=\"ds-btn-secondary\">Ta pause · 5 min</button>",
+      "css": ".ds-btn-secondary{font-family:system-ui,\"Segoe UI\",Roboto,sans-serif;font-weight:600;font-size:16px;line-height:1.2;background:transparent;color:#eef3f6;border:1px solid #2c5470;border-radius:10px;padding:14px 18px;min-width:280px;cursor:pointer;transition:background .2s,border-color .2s,transform .1s}.ds-btn-secondary:hover{border-color:#b4c8d6;background:#183650}.ds-btn-secondary:active{transform:translateY(1px)}.ds-btn-secondary:focus-visible{outline:2px solid #e3b04b;outline-offset:3px;border-radius:6px;}"
+    },
+    {
+      "name": "Stop Button",
+      "kind": "button",
+      "refersTo": "button-stop",
+      "description": "Small neutral-coral action to stop a running session; never alarming.",
+      "html": "<button class=\"ds-btn-stop\">Stopp økt</button>",
+      "css": ".ds-btn-stop{font-family:system-ui,\"Segoe UI\",Roboto,sans-serif;font-weight:600;font-size:15px;line-height:1.2;background:transparent;color:#f0a090;border:1px solid #5a3a3a;border-radius:10px;padding:10px 16px;cursor:pointer;transition:border-color .2s}.ds-btn-stop:hover{border-color:#f0a090}.ds-btn-stop:focus-visible{outline:2px solid #e3b04b;outline-offset:3px;border-radius:6px;}"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "Small hairline step-back action («Avbryt økt»); left-aligned, never full width.",
+      "html": "<button class=\"ds-btn-quiet\">Avbryt økt</button>",
+      "css": ".ds-btn-quiet{font-family:system-ui,\"Segoe UI\",Roboto,sans-serif;font-weight:600;font-size:15px;line-height:1.2;background:transparent;color:#b4c8d6;border:1px solid #2c5470;border-radius:10px;padding:10px 16px;cursor:pointer;transition:color .2s,border-color .2s,transform .1s}.ds-btn-quiet:hover{color:#eef3f6;border-color:#b4c8d6}.ds-btn-quiet:active{transform:translateY(1px)}.ds-btn-quiet:focus-visible{outline:2px solid #e3b04b;outline-offset:3px;border-radius:6px;}"
+    },
+    {
+      "name": "Top Bar Navigation",
+      "kind": "nav",
+      "refersTo": "topbar",
+      "description": "Opaque fjord bar with hex wordmark, tabs where the current one is gold, and the streak at right.",
+      "html": "<header class=\"ds-topbar\"><span class=\"ds-mark\"><svg width=\"26\" height=\"26\" viewBox=\"0 0 26 26\" aria-hidden=\"true\"><polygon points=\"13,1 24,7.5 24,18.5 13,25 2,18.5 2,7.5\" fill=\"#7fb069\"/><polygon points=\"8,17 13,19.5 13,12 8,9.5\" fill=\"#8e2d22\"/><polygon points=\"13,19.5 18,17 18,9.5 13,12\" fill=\"#b23a2c\"/><polygon points=\"7,10 13,13 13,6 10,4\" fill=\"#16324a\"/><polygon points=\"13,13 19,10 16,4 13,6\" fill=\"#2c3d52\"/></svg>Focus App</span><nav class=\"ds-tabs\"><a href=\"#\" aria-current=\"page\">Byen</a><a href=\"#\">Blokkeringsliste</a><a href=\"#\">Innstillinger</a></nav><p class=\"ds-streak\"><strong>6</strong> dager på rad</p></header>",
+      "css": ".ds-topbar{font-family:system-ui,\"Segoe UI\",Roboto,sans-serif;font-size:15px;height:64px;display:flex;align-items:center;gap:36px;padding:0 32px;background:#122a3e;border-bottom:1px solid #2c5470;color:#eef3f6;font-variant-numeric:tabular-nums}.ds-mark{display:flex;align-items:center;gap:10px;font:700 20px/1 \"Familjen Grotesk\",system-ui,sans-serif}.ds-tabs{display:flex;gap:4px}.ds-tabs a{color:#b4c8d6;text-decoration:none;padding:8px 14px;border-radius:8px;font-weight:500}.ds-tabs a:hover{color:#eef3f6;background:#183650}.ds-tabs a[aria-current=\"page\"]{color:#16324a;background:#e3b04b}.ds-tabs a:focus-visible{outline:2px solid #e3b04b;outline-offset:3px;border-radius:6px;}.ds-streak{margin:0 0 0 auto;display:flex;align-items:baseline;gap:8px;color:#b4c8d6}.ds-streak strong{font:700 24px/1 \"Familjen Grotesk\",system-ui,sans-serif;color:#eef3f6}"
+    },
+    {
+      "name": "HUD Panel",
+      "kind": "card",
+      "refersTo": "hud-panel",
+      "description": "Opaque fjord panel with one hairline holding the state headline, the exact figure, the three-part bar and the action.",
+      "html": "<section class=\"ds-hud\"><h1>Naust under bygging</h1><div class=\"ds-figure\">85<small>/ 120 min</small></div><div class=\"ds-bar\" role=\"progressbar\" aria-valuemin=\"0\" aria-valuemax=\"120\" aria-valuenow=\"85\"><span class=\"ds-seen\" style=\"width:50%\"></span><span class=\"ds-gain\" style=\"left:50%;width:20.8%\"></span></div><p class=\"ds-gain-note\">+25 min siden sist</p><p class=\"ds-note\">Naustet er låst til det står ferdig. Etterpå velger du neste bygg.</p></section>",
+      "css": ".ds-hud{font-family:system-ui,\"Segoe UI\",Roboto,sans-serif;font-size:15px;line-height:1.5;color:#eef3f6;width:360px;background:#122a3e;border:1px solid #2c5470;border-radius:12px;box-shadow:0 18px 40px -12px rgba(5,15,25,.6);padding:24px;display:flex;flex-direction:column;gap:16px;font-variant-numeric:tabular-nums}.ds-hud h1{margin:0;font:700 26px/1.15 \"Familjen Grotesk\",system-ui,sans-serif;letter-spacing:-.01em}.ds-figure{display:flex;align-items:baseline;gap:8px;font:700 52px/1 \"Familjen Grotesk\",system-ui,sans-serif;letter-spacing:-.02em}.ds-figure small{font:500 17px/1 system-ui,sans-serif;color:#b4c8d6;letter-spacing:0}.ds-bar{position:relative;height:8px;border-radius:4px;background:#2c5470;overflow:hidden}.ds-bar span{position:absolute;top:0;bottom:0}.ds-seen{left:0;background:#f4f1ea}.ds-gain{background:#e3b04b}.ds-gain-note{margin:0;color:#e3b04b;font-weight:600;font-size:14px}.ds-note{margin:0;font-size:14px;color:#b4c8d6}"
+    },
+    {
+      "name": "Build Option",
+      "kind": "chip",
+      "refersTo": "build-option",
+      "description": "Picker row with the type's drawn thumbnail, name and minutes; the selected row takes a gold border.",
+      "html": "<fieldset class=\"ds-picker\"><legend>Velg neste bygg</legend><label class=\"ds-opt\"><span class=\"ds-thumb\"></span><span class=\"ds-name\">Låve</span><span class=\"ds-mins\">240 min</span><input type=\"radio\" name=\"ds-n\" checked></label><label class=\"ds-opt\"><span class=\"ds-thumb\"></span><span class=\"ds-name\">Fyr</span><span class=\"ds-mins\">300 min</span><input type=\"radio\" name=\"ds-n\"></label></fieldset>",
+      "css": ".ds-picker{font-family:system-ui,\"Segoe UI\",Roboto,sans-serif;font-size:15px;color:#eef3f6;display:grid;gap:8px;border:0;padding:0;margin:0;width:320px;font-variant-numeric:tabular-nums}.ds-picker legend{font-weight:600;margin-bottom:6px}.ds-opt{display:grid;grid-template-columns:56px 1fr auto;align-items:center;gap:12px;padding:8px 12px 8px 8px;border:1px solid #2c5470;border-radius:10px;cursor:pointer}.ds-opt:hover{background:#183650}.ds-opt input{position:absolute;opacity:0;pointer-events:none}.ds-opt:has(input:checked){border-color:#e3b04b;background:#183650}.ds-opt:has(input:focus-visible){outline:2px solid #e3b04b;outline-offset:2px}.ds-thumb{width:56px;height:40px;background:linear-gradient(#b23a2c,#8e2d22);clip-path:polygon(10% 100%,10% 40%,50% 5%,90% 40%,90% 100%)}.ds-name{font-weight:600}.ds-mins{color:#b4c8d6;font-size:14px}"
+    },
+    {
+      "name": "Progress Ring",
+      "kind": "custom",
+      "refersTo": "progress-bar",
+      "description": "Exact three-part ring around the building under construction: white seen, gold new, pale gold pending, tick at 12.",
+      "html": "<svg class=\"ds-ring\" viewBox=\"0 0 200 200\" width=\"180\" height=\"180\" role=\"img\" aria-label=\"85 av 120 min\"><circle cx=\"100\" cy=\"100\" r=\"76\" fill=\"none\" stroke=\"#0f2638\" stroke-width=\"13\" opacity=\".55\"/><circle cx=\"100\" cy=\"100\" r=\"76\" pathLength=\"100\" fill=\"none\" stroke=\"#f4f1ea\" stroke-width=\"9\" stroke-dasharray=\"50 50\" transform=\"rotate(-90 100 100)\"/><circle cx=\"100\" cy=\"100\" r=\"76\" pathLength=\"100\" fill=\"none\" stroke=\"#e3b04b\" stroke-width=\"9\" stroke-dasharray=\"20.83 79.17\" stroke-dashoffset=\"-50\" transform=\"rotate(-90 100 100)\"/><circle cx=\"100\" cy=\"100\" r=\"76\" pathLength=\"100\" fill=\"none\" stroke=\"#e3b04b\" stroke-width=\"9\" opacity=\".4\" stroke-dasharray=\"20.83 79.17\" stroke-dashoffset=\"-70.83\" transform=\"rotate(-90 100 100)\"/><line x1=\"100\" y1=\"15\" x2=\"100\" y2=\"33\" stroke=\"#f4f1ea\" stroke-width=\"3\" stroke-linecap=\"round\"/></svg>",
+      "css": ".ds-ring{background:#21506b;border-radius:12px}"
+    },
+    {
+      "name": "City Summary",
+      "kind": "card",
+      "refersTo": "city-summary",
+      "description": "Small plate summarising the island in counts and focus minutes.",
+      "html": "<p class=\"ds-summary\"><strong>4 bygg</strong> på øya · 745 fokusminutter</p>",
+      "css": ".ds-summary{font-family:system-ui,\"Segoe UI\",Roboto,sans-serif;margin:0;display:inline-block;background:#122a3e;border:1px solid #2c5470;border-radius:10px;padding:10px 16px;color:#b4c8d6;font-size:14px;font-variant-numeric:tabular-nums}.ds-summary strong{color:#eef3f6}"
+    },
+    {
+      "name": "Warning Dialog",
+      "kind": "custom",
+      "refersTo": "dialog",
+      "description": "Calm interruption over a blocked page: 95% fjord scrim, one opaque 440px panel, Soft Coral countdown ring, gold stake line, quiet abort.",
+      "html": "<div class=\"ds-scrim\"><section class=\"ds-dialog\" role=\"alertdialog\" aria-labelledby=\"ds-dt\"><button class=\"ds-close\" aria-label=\"Lukk og avbryt økta\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M3 3l10 10M13 3L3 13\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"/></svg></button><div class=\"ds-head\"><span class=\"ds-vig\"></span><div><h2 id=\"ds-dt\">Økta di pågår</h2><p class=\"ds-line\">Forlat siden innen 10 sekunder, ellers avbrytes økta.</p></div></div><div class=\"ds-count\"><div class=\"ds-dial\"><svg viewBox=\"0 0 104 104\" aria-hidden=\"true\"><circle cx=\"52\" cy=\"52\" r=\"46\" fill=\"none\" stroke=\"#2c5470\" stroke-width=\"4\"/><circle cx=\"52\" cy=\"52\" r=\"46\" pathLength=\"100\" fill=\"none\" stroke=\"#f0a090\" stroke-width=\"4\" stroke-dasharray=\"100\" stroke-dashoffset=\"-30\" transform=\"rotate(-90 52 52)\"/></svg><span class=\"ds-num\">7</span></div><div class=\"ds-stake\"><strong>+25 min til naustet hvis du går tilbake</strong><span>videoside.no er på blokkeringslista.</span></div></div><button class=\"ds-quiet\">Avbryt økt</button></section></div>",
+      "css": ".ds-scrim{font-family:system-ui,\"Segoe UI\",Roboto,sans-serif;font-size:15px;line-height:1.5;font-variant-numeric:tabular-nums;background:rgba(22,50,74,.95);padding:16px;display:grid;place-content:center;grid-template-columns:minmax(0,440px);color:#eef3f6}.ds-dialog{position:relative;background:#122a3e;border:1px solid #2c5470;border-radius:12px;box-shadow:0 18px 40px -12px rgba(5,15,25,.6);padding:24px;display:grid;gap:20px}.ds-close{position:absolute;top:12px;right:12px;width:36px;height:36px;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:#b4c8d6;cursor:pointer}.ds-close:hover{background:#183650;color:#eef3f6}.ds-close:focus-visible,.ds-quiet:focus-visible{outline:2px solid #e3b04b;outline-offset:3px;border-radius:6px;}.ds-head{display:grid;grid-template-columns:112px 1fr;gap:16px;align-items:center;padding-right:28px}.ds-vig{width:112px;height:104px;background:#21506b;border-radius:8px}.ds-dialog h2{margin:0;font:700 26px/1.15 \"Familjen Grotesk\",system-ui,sans-serif;letter-spacing:-.01em}.ds-line{margin:6px 0 0;color:#b4c8d6}.ds-count{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center;padding-top:20px;border-top:1px solid #2c5470}.ds-dial{position:relative;width:104px;height:104px}.ds-dial svg{position:absolute;inset:0}.ds-num{position:absolute;inset:0;display:grid;place-items:center;font:700 52px/1 \"Familjen Grotesk\",system-ui,sans-serif;letter-spacing:-.02em;color:#f0a090}.ds-stake{display:grid;gap:4px}.ds-stake strong{color:#e3b04b;font-weight:600}.ds-stake span{color:#b4c8d6;font-size:14px}.ds-quiet{justify-self:start;font:600 15px/1.2 system-ui,sans-serif;background:transparent;color:#b4c8d6;border:1px solid #2c5470;border-radius:10px;padding:10px 16px;cursor:pointer}.ds-quiet:hover{color:#eef3f6;border-color:#b4c8d6}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Fjord Island",
+    "overview": "Focus App is a calm building game, not a dashboard. The main surface is an island of flat-topped hex tiles, seen at a slant, sitting in deep fjord water under snow-capped mountain sides. Every finished goal adds one wooden building to it. The building under construction lifts out of its tile in scaffolding, with an exact progress ring around it; everything else on screen is quiet. The category default of a big ring timer over a cute card grid is refused: the timer is a figure in a panel, and the city is the picture.\n\nThe world is drawn, not illustrated: flat-shaded polygons, three tones per solid (lit face, shaded face, top), no gradients on objects, no outlines except the hairline on tile tops. Colour comes from Norwegian vernacular building: falu red, ochre yellow and white walls under dark roofs, grass with a darker extruded side, a sand shore and a grey rock point. The interface around the island is dark fjord panels with one hairline, set in Familjen Grotesk for figures and headings and the system UI face for text. Gold is the only live colour.\n\nDensity is low. One panel speaks at a time, one primary action is offered at a time, and the island takes most of the viewport. There are no currencies, glitter, confetti or reward effects; progress is minutes, shown exactly.",
+    "keyCharacteristics": [
+      "Island of extruded hex tiles in fjord water is the main surface; UI floats over it in opaque dark panels.",
+      "Gold owns every live state: new progress, the active tab, the selected option, focus, the primary action.",
+      "One drawn form per building type, reused at every size (island, picker thumbnail).",
+      "Tabular figures everywhere; numbers are exact minutes, never rounded into vague bars.",
+      "Motion is slow and settling (ease-out), and is removed under reduced motion."
+    ],
+    "rules": [
+      {
+        "name": "The Gold Is Live Rule",
+        "body": "Gold marks only what is happening now or what to do next: unseen gain, the running session's pending minutes, the current selection, focus, and the one primary action. It is never decoration, never a badge of achievement, never a sparkle. The ochre farmhouse wall shares the hex because it is the same vernacular pigment; on the island it is material, in the UI it is state.",
+        "section": "colors"
+      },
+      {
+        "name": "The Three-Part Ring Rule",
+        "body": "The progress ring and the HUD bar use the same three segments in the same order: House White for progress already seen, Live Gold for progress new since the last visit, and a thin opaque Live Gold arc (3px on the ring, a 1.5px outline on the bar) for the running session's pending minutes; low-opacity gold is avoided because it mixes to khaki over fjord blue. A white start tick sits at 12 o'clock. The ring is drawn with `pathLength=\"100\"` so the arc is exact to the minute.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "`font-variant-numeric: tabular-nums` is set on the body and inherited everywhere, so counting minutes never shifts layout.",
+        "section": "typography"
+      },
+      {
+        "name": "The Grotesk Is For Figures And Names Rule",
+        "body": "Familjen Grotesk sets numbers, headings and the wordmark only. Sentences, buttons and labels use the system face.",
+        "section": "typography"
+      },
+      {
+        "name": "The Solid Fjord Panel Rule",
+        "body": "\"Fjord glass\" is rendered as opaque dark fjord panels (`panel`) with one 1px hairline (`panel-line`). No backdrop blur, no translucency, no frosted effect. The solidity is deliberate: decorative blur is banned, and a solid panel keeps text contrast fixed over any part of the island.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep gold for live state and the single primary action (`gold` on `gold-ink`).",
+      "Do draw ring and bar with the same three segments: white seen, gold new, thin opaque gold outline for pending, start tick at 12 o'clock.",
+      "Do use opaque Fjord Panel surfaces with one 1px hairline for every UI layer over the island.",
+      "Do set every number in tabular figures, with minutes exact.",
+      "Do say on the primary button exactly what the action adds («+25 min til naustet»).",
+      "Do draw buildings as flat-shaded three-tone solids from the world palette, one form per type, the same at every size.",
+      "Do honour `prefers-reduced-motion` by removing the lift and ring transitions."
+    ],
+    "donts": [
+      "Don't add currencies, coins, glitter, confetti, bursts or any reward effect; a finished building gets one gold outline and its place on the island.",
+      "Don't use backdrop blur or translucent glass on panels.",
+      "Don't put a big ring timer at the centre of the screen; the ring belongs to the building under construction. The one named exception is the warning window's countdown ring (Soft Coral, 4px over a Hairline track, 104px, 88px on narrow screens, draining clockwise from 12 o'clock; full and static under reduced motion).",
+      "Don't use gold as decoration or to celebrate; if nothing is live, nothing is gold.",
+      "Don't let a land tile cover the Brygge; its water tile stays water.",
+      "Don't add gradients or outlines to buildings; shading is by flat face tone only."
+    ],
+    "visualWorld": "Fjordbygda"
+  }
+}

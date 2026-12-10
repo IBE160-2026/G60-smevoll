@@ -1,6 +1,6 @@
 # Åpne punkter
 
-- [ ] 2026-10-27 [product-brief-revisjon](999-2026-10-27-21-45-42-product-brief-revisjon.md) — teknisk prototype (advarselsvindu på ett blokkert nettsted) før PRD; avgjør lyd
+- [x] 2026-10-27 [product-brief-revisjon](999-2026-10-27-21-45-42-product-brief-revisjon.md) — teknisk prototype (advarselsvindu på ett blokkert nettsted) før PRD; avgjør lyd (løst 2026-12-07)
 - [ ] 2026-10-27 [product-brief-revisjon](999-2026-10-27-21-45-42-product-brief-revisjon.md) — dokumenter hvorfor planleggingsdokumentene ble fjernet i commit `3cdb256` (faglærer ba om det)
 - [x] 2026-10-27 [product-brief-revisjon](999-2026-10-27-21-45-42-product-brief-revisjon.md) — rydd `FocusApp/`: slett duplikatene `_bmad`/`.claude` (løst 2026-10-27)
 - [x] 2026-10-27 [product-brief-revisjon](999-2026-10-27-21-45-42-product-brief-revisjon.md) — avgjør om de 6 gjenværende filene i `FocusApp/.docs` skal beholdes (løst 2026-10-27: flyttet inn i `.docs`)
@@ -8,13 +8,108 @@
 - [x] 2026-10-27 [product-brief-revisjon](999-2026-10-27-21-45-42-product-brief-revisjon.md) — neste BMAD-steg: PRD (`bmad-prd`) (løst 2026-11-05: PRD startet, se prd-focusapp)
 - [x] 2026-11-05 [prd-focusapp](998-2026-11-05-19-33-58-prd-focusapp.md) — fullfør PRD-en: ta stilling til antakelsene i UJ-3, navn på byggene, demomodus og blokkering etter ubemerket ferdig økt; deretter UJ-4, streak, Chrome lukket midt i en økt, og funksjoner og krav (løst 2026-11-10)
 - [ ] 2026-11-05 [prd-focusapp](998-2026-11-05-19-33-58-prd-focusapp.md) — avgjør om briefen skal oppdateres med den bredere målgruppen
-- [ ] 2026-11-05 [prd-focusapp](998-2026-11-05-19-33-58-prd-focusapp.md) — rett `project_name` i `_bmad/bmm/config.yaml` (står som `TCGBuilder`)
+- [x] 2026-11-05 [prd-focusapp](998-2026-11-05-19-33-58-prd-focusapp.md) — rett `project_name` i `_bmad/bmm/config.yaml` (står som `TCGBuilder`) (løst 2026-12-08)
 - [ ] 2026-11-05 [prd-focusapp](998-2026-11-05-19-33-58-prd-focusapp.md) — informer gruppen om at `.gitignore` nå også tillater gjeldende PRD
 - [x] 2026-11-10 [prd-focusapp](998-2026-11-05-19-33-58-prd-focusapp.md) — avklar fire hull i PRD-utkastet: lengdegrenser (FR-2), slutt på pause (FR-6), «Avbryt økt» som eneste lukking (D-2), stoppe økt tidlig (løst 2026-11-16)
 - [x] 2026-11-10 [prd-focusapp](998-2026-11-05-19-33-58-prd-focusapp.md) — fullfør PRD-en: gå gjennom beslutningsloggen, kjør reviewere, puss språket, sett status `final` (løst 2026-11-16)
-- [ ] 2026-11-16 [prd-focusapp](998-2026-11-05-19-33-58-prd-focusapp.md) — gå gjennom middels/lave review-funn (lokale `review-*.md`) ved arkitekturen
-- [ ] 2026-11-16 [prd-focusapp](998-2026-11-05-19-33-58-prd-focusapp.md) — bygg teknisk prototype før arkitekturen; avklarer åpne spørsmål 2 og 5 i PRD-en
-- [ ] 2026-11-16 [prd-focusapp](998-2026-11-05-19-33-58-prd-focusapp.md) — neste BMAD-steg: UX (`bmad-ux`), inkl. byggnavn og én fane vs. popup
+- [x] 2026-11-16 [prd-focusapp](998-2026-11-05-19-33-58-prd-focusapp.md) — gå gjennom middels/lave review-funn (lokale `review-*.md`) ved arkitekturen (løst 2026-12-07)
+- [x] 2026-11-16 [prd-focusapp](998-2026-11-05-19-33-58-prd-focusapp.md) — bygg teknisk prototype før arkitekturen; avklarer åpne spørsmål 2 og 5 i PRD-en (løst 2026-12-07)
+- [x] 2026-11-16 [prd-focusapp](998-2026-11-05-19-33-58-prd-focusapp.md) — neste BMAD-steg: UX (`bmad-ux`), inkl. byggnavn og én fane vs. popup (løst 2026-12-06)
 - [x ] 2026-11-16 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — fortsett `bmad-ux`: svar på kilder, brainstorm, hva som står på spill og arbeidsmåte (løst 2026-11-30, unntatt brainstorm)
 - [ ] 2026-11-16 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — avgjør om PRD-ens review-filer (git-ignorert) skal deles med gruppen
-- [ ] 2026-11-30 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — fortsett `bmad-ux`: brainstorm (byen, varselvinduet, stemningen), deretter coaching-gjennomgang av IA, byggnavn, fane eller popup og UI-språk
+- [x] 2026-11-30 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — fortsett `bmad-ux`: brainstorm (byen, varselvinduet, stemningen), deretter coaching-gjennomgang av IA, byggnavn, fane eller popup og UI-språk (løst 2026-12-06, varselvinduet gjenstår)
+- [x] 2026-12-06 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — skriv `EXPERIENCE.md` i UX-mappa (løst 2026-12-07, som utkast)
+- [x] 2026-12-06 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — oppdater PRD-en: seks byggtyper med navn (Brygge 360 min) og én fane (Q3, Q4) (løst 2026-12-07)
+- [x] 2026-12-06 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — design varselvindu, påminnelsesvindu, blokkeringsliste og innstillinger i Fjordbygda-verdenen (løst 2026-12-07: varselvindu og påminnelse mocket; blokkeringsliste og innstillinger er bare spesifisert i spinene)
+- [ ] 2026-12-06 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — informer gruppen om Impeccable i repoet og nye `PRODUCT.md`/`DESIGN.md` i roten
+- [x] 2026-12-06 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — avklar `architecture/technology.md` på `main`, som gjelder et annet prosjekt (løst 2026-12-07)
+- [x] 2026-12-07 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — kjør Finalize i `bmad-ux` (antakelsene er bekreftet) (løst 2026-12-07)
+- [ ] 2026-12-07 [ux-focusapp](997-2026-11-16-21-31-20-ux-focusapp.md) — avgjør overskriftene i `DESIGN.md`: BMAD («Brand & Style», «Layout & Spacing») eller Impeccable («Overview», «Layout»)
+- [x] 2026-12-07 [teknisk-prototype](996-2026-12-07-19-53-25-teknisk-prototype.md) — kjør testplanen i `spike/README.md`, lagre `spike/results.json` og før svarene på spørsmål 1, 2 og 5 inn i PRD-en §8 (løst 2026-12-07)
+- [x] 2026-12-07 [teknisk-prototype](996-2026-12-07-19-53-25-teknisk-prototype.md) — vurder demomodusens presisjon ut fra Chromes minimum på 30 s for alarmer (gjelder ikke ulastede utvidelser, så målingen ser bedre ut enn virkeligheten) (løst 2026-12-07: grensen er nå 1 s, se arkitektur-focusapp)
+- [x] 2026-12-07 [teknisk-prototype](996-2026-12-07-19-53-25-teknisk-prototype.md) — gruppen avgjør om varselvinduet skal ha lyd (PRD §8 spørsmål 1; teknisk mulig) (løst 2026-12-07: beholdt, standard av)
+- [ ] 2026-12-07 [teknisk-prototype](996-2026-12-07-19-53-25-teknisk-prototype.md) — informer gruppen om at `technology.md` er flyttet til `.docs/reference/technology-website-v2.md`
+- [ ] 2026-12-07 [arkitektur-focusapp](995-2026-12-07-21-39-06-arkitektur-focusapp.md) — gruppen bekrefter driftsreglene i arkitekturen: tester før merge til `main`, CI utsatt, innlevering som git-tag, `minimum_chrome_version` 158
+- [x] 2026-12-07 [arkitektur-focusapp](995-2026-12-07-21-39-06-arkitektur-focusapp.md) — neste BMAD-steg: `bmad-create-epics-and-stories` (eventuelt `bmad-spec` først) (løst 2026-12-07)
+- [ ] 2026-12-07 [epics-focusapp](994-2026-12-07-23-20-58-epics-focusapp.md) — gruppen godkjenner de nye norske UI-tekstene i stories (f.eks. «Øktlengde», «Lagres som youtube.com»)
+- [ ] 2026-12-07 [epics-focusapp](994-2026-12-07-23-20-58-epics-focusapp.md) — gruppen avgjør hvordan demo-timing i pakket build sjekkes (Chrome kan nekte `.crx` utenfor Web Store på Windows; story 5.4)
+- [x] 2026-12-07 [epics-focusapp](994-2026-12-07-23-20-58-epics-focusapp.md) — oppdater `EXPERIENCE.md`: varsellyd som besluttet, Flow 5 steg 6 (vent ut pausen), badge-teksten (løst 2026-12-07)
+- [ ] 2026-12-07 [epics-focusapp](994-2026-12-07-23-20-58-epics-focusapp.md) — informer gruppen om at varsellyden er beholdt (standard av) og om arkitekturendringene A–F
+- [x] 2026-12-07 [epics-focusapp](994-2026-12-07-23-20-58-epics-focusapp.md) — neste BMAD-steg: `bmad-sprint-planning` (løst 2026-12-08)
+- [x] 2026-12-08 [prosjektnavn-config](993-2026-12-08-18-25-08-prosjektnavn-config.md) — avgjør om `review-rubric.md` og `.impeccable/review/` i UX-mappa skal committes, ignoreres eller slettes (løst 2026-12-08: rubric committet, review/ ignorert)
+- [x] 2026-12-08 [sprint-planning](992-2026-12-08-18-31-24-sprint-planning.md) — neste BMAD-steg: `bmad-build` på story 1.1 (løst 2026-12-08)
+- [x] 2026-12-08 [autonom-kjoring-forberedelse](991-2026-12-08-18-41-04-autonom-kjoring-forberedelse.md) — avgjør før autonom kjøring: UI-tekster som de står, Epic 6 ut, story 5.4 (demotiming-måling og v1.0.0-tag) manuelt (løst 2026-12-08: bekreftet)
+- [x] 2026-12-08 [autonom-kjoring-forberedelse](991-2026-12-08-18-41-04-autonom-kjoring-forberedelse.md) — valgfritt: installer GitHub CLI hvis PR-er skal lages automatisk (løst 2026-12-08: installert)
+- [x] 2026-12-08 [autonom-kjoring-forberedelse](991-2026-12-08-18-41-04-autonom-kjoring-forberedelse.md) — logg inn i GitHub CLI med `gh auth login` (løst 2026-12-08: innlogget som bjsme)
+- [ ] 2026-12-08 [story-1-1-focus-app-fane](990-2026-12-08-19-47-58-story-1-1-focus-app-fane.md) — kjør manuelle Chrome-tester MT-1.1-01..04 i Chrome 158+
+- [ ] 2026-12-08 [story-1-1-focus-app-fane](990-2026-12-08-19-47-58-story-1-1-focus-app-fane.md) — oppdater story 1.1-AC i `epics.md` og Structural Seed i `ARCHITECTURE-SPINE.md`: testskriptet er `node --test --import ./tests/setup.js "tests/**/*.test.js"`
+- [ ] 2026-12-08 [story-1-1-focus-app-fane](990-2026-12-08-19-47-58-story-1-1-focus-app-fane.md) — oppfølgingsreview anbefalt: `focusApp` dobbeltklikk-vern og `pendingUrl` kun testet mot stub
+- [ ] 2026-12-08 [epic-1-autonom-kjoring](989-2026-12-08-22-43-27-epic-1-autonom-kjoring.md) — kjør manuelle Chrome-tester MT-1.3, 1.4, 1.5, 1.6, 1.7 og 1.8 (se manual-test-plan.md)
+- [ ] 2026-12-08 [epic-1-autonom-kjoring](989-2026-12-08-22-43-27-epic-1-autonom-kjoring.md) — legg `OFL.txt` for Familjen Grotesk i `extension/assets/fonts/`
+- [ ] 2026-12-08 [epic-1-autonom-kjoring](989-2026-12-08-22-43-27-epic-1-autonom-kjoring.md) — oppfølgingsreview anbefalt for story 1.3 (storage-fiks, MT-1.3-01/04)
+- [ ] 2026-12-08 [epic-1-autonom-kjoring](989-2026-12-08-22-43-27-epic-1-autonom-kjoring.md) — korrupt lagret state kan få reduceren til å kaste
+- [ ] 2026-12-08 [epic-1-autonom-kjoring](989-2026-12-08-22-43-27-epic-1-autonom-kjoring.md) — køfeil på sidemelding gir tomt svar i stedet for `{ ok: false, reason }`
+- [ ] 2026-12-08 [epic-1-autonom-kjoring](989-2026-12-08-22-43-27-epic-1-autonom-kjoring.md) — Epic 3: sjekk at «+N min til …» navngir valgt bygg
+- [ ] 2026-12-08 [epic-1-autonom-kjoring](989-2026-12-08-22-43-27-epic-1-autonom-kjoring.md) — nedtelling kan vise uforskjøvet tid i opptil 30 s etter at maskinen våkner
+- [ ] 2026-12-09 [story-2-6-avbryt-og-ny-okt](988-2026-12-09-16-57-31-story-2-6-avbryt-og-ny-okt.md) — kjør manuelle Chrome-tester MT-2.6-01..09
+- [x] 2026-12-09 [story-2-6-avbryt-og-ny-okt](988-2026-12-09-16-57-31-story-2-6-avbryt-og-ny-okt.md) — sett story 2-6 til `done` i sprint-status etter menneskelig gjennomgang (løst 2026-12-10)
+- [ ] 2026-12-09 [story-2-7-paaminnelse-etter-okt](987-2026-12-09-18-47-08-story-2-7-paaminnelse-etter-okt.md) — kjør manuelle Chrome-tester MT-2.7-01..08
+- [x] 2026-12-09 [story-2-7-paaminnelse-etter-okt](987-2026-12-09-18-47-08-story-2-7-paaminnelse-etter-okt.md) — sett story 2-7 til `done` i sprint-status etter menneskelig gjennomgang (løst 2026-12-10)
+- [ ] 2026-12-09 [story-2-7-paaminnelse-etter-okt](987-2026-12-09-18-47-08-story-2-7-paaminnelse-etter-okt.md) — påminnelseslinjen gir hele øktgevinsten til siste ferdige bygg; vurder ordlyd med gruppen
+- [x] 2026-12-09 [story-2-7-paaminnelse-etter-okt](987-2026-12-09-18-47-08-story-2-7-paaminnelse-etter-okt.md) — sjekk om bfcache-/forkastede faner beholder gammel påminnelse (story 2.8) (løst 2026-12-09 i story 2.8; bekreftes med MT-2.8-06)
+- [ ] 2026-12-09 [story-2-8-blokkering-i-kantene](986-2026-12-09-19-34-33-story-2-8-blokkering-i-kantene.md) — kjør manuelle Chrome-tester MT-2.8-01..07 (særlig positive tilfeller i MT-2.8-06)
+- [x] 2026-12-09 [story-2-8-blokkering-i-kantene](986-2026-12-09-19-34-33-story-2-8-blokkering-i-kantene.md) — sett story 2-8 til `done` i sprint-status etter menneskelig gjennomgang (løst 2026-12-10)
+- [ ] 2026-12-09 [story-3-1-alle-seks-byggene](985-2026-12-09-21-54-05-story-3-1-alle-seks-byggene.md) — kjør manuelle Chrome-tester MT-3.1-01..05
+- [x] 2026-12-09 [story-3-1-alle-seks-byggene](985-2026-12-09-21-54-05-story-3-1-alle-seks-byggene.md) — sett story 3-1 til `done` i sprint-status etter menneskelig gjennomgang (løst 2026-12-10)
+- [ ] 2026-12-09 [story-3-1-alle-seks-byggene](985-2026-12-09-21-54-05-story-3-1-alle-seks-byggene.md) — brygge nr. 3+ under bygging kan dekke trær eller bygg foran seg; krever en endring i den frosne specen
+- [ ] 2026-12-09 [story-3-1-alle-seks-byggene](985-2026-12-09-21-54-05-story-3-1-alle-seks-byggene.md) — flisa i varselvinduet stemmer ikke med øya for naust nr. 2, fyr nr. 2 og reservebrygger
+- [ ] 2026-12-09 [story-3-1-alle-seks-byggene](985-2026-12-09-21-54-05-story-3-1-alle-seks-byggene.md) — oppdater UX-DR5 i `epics.md`: brygga dybdesorteres i stedet for å tegnes sist
+- [ ] 2026-12-09 [story-3-1-alle-seks-byggene](985-2026-12-09-21-54-05-story-3-1-alle-seks-byggene.md) — story 3.2: miniatyrbildet av brygga kan være speilvendt sammenlignet med øya
+- [ ] 2026-12-09 [git-push-tillatelse](984-2026-12-09-22-03-26-git-push-tillatelse.md) — informer gruppen om at `git push` nå er `ask` i stedet for `deny` i `.claude/settings.json`
+- [ ] 2026-12-09 [story-3-2-velg-neste-bygg](983-2026-12-09-22-17-27-story-3-2-velg-neste-bygg.md) — kjør manuelle Chrome-tester MT-3.2-01..06 (særlig piltaster/fokus i MT-3.2-03)
+- [x] 2026-12-09 [story-3-2-velg-neste-bygg](983-2026-12-09-22-17-27-story-3-2-velg-neste-bygg.md) — sett story 3-2 til `done` i sprint-status etter menneskelig gjennomgang (løst 2026-12-10)
+- [x] 2026-12-09 [story-3-2-velg-neste-bygg](983-2026-12-09-22-17-27-story-3-2-velg-neste-bygg.md) — choice-leaden «… til du har valgt» kan misforstås ved siden av velgeren; vurder i story 3.3 (løst 2026-12-09 i story 3.3, D2: linja står sist under knappene)
+- [ ] 2026-12-09 [story-3-2-velg-neste-bygg](983-2026-12-09-22-17-27-story-3-2-velg-neste-bygg.md) — sjekk med skjermleser om aria-live-HUD-en leses opp på nytt ved hvert valg
+- [ ] 2026-12-09 [story-3-2-velg-neste-bygg](983-2026-12-09-22-17-27-story-3-2-velg-neste-bygg.md) — sjekk at det høye HUD-panelet med velgeren får plass på lave skjermer
+- [ ] 2026-12-09 [story-3-3-ferdig-bygg-paa-oya](982-2026-12-09-22-26-39-story-3-3-ferdig-bygg-paa-oya.md) — kjør manuelle Chrome-tester MT-3.3-01..06, og sjekk størrelsen på gullomrisset mot mockupen
+- [x] 2026-12-09 [story-3-3-ferdig-bygg-paa-oya](982-2026-12-09-22-26-39-story-3-3-ferdig-bygg-paa-oya.md) — sett story 3-3 til `done` i sprint-status etter menneskelig gjennomgang (løst 2026-12-10)
+- [ ] 2026-12-09 [story-3-3-ferdig-bygg-paa-oya](982-2026-12-09-22-26-39-story-3-3-ferdig-bygg-paa-oya.md) — «Det har fått plass på øya.» står i entall også når flere bygg er ferdige; endring krever endret epic-AC
+- [ ] 2026-12-09 [story-3-3-ferdig-bygg-paa-oya](982-2026-12-09-22-26-39-story-3-3-ferdig-bygg-paa-oya.md) — fanetittelen er «Økta er ferdig · Focus App» også i «Bygg ferdig»-tilstanden; vurder å følge overskriften
+- [ ] 2026-12-09 [story-3-4-dager-paa-rad](981-2026-12-09-22-33-37-story-3-4-dager-paa-rad.md) — kjør manuelle Chrome-tester MT-3.4-01..05 (midnatt med fanen åpen, 200 % zoom)
+- [x] 2026-12-09 [story-3-4-dager-paa-rad](981-2026-12-09-22-33-37-story-3-4-dager-paa-rad.md) — sett story 3-4 til `done` i sprint-status etter menneskelig gjennomgang (løst 2026-12-10)
+- [x] 2026-12-09 [story-3-4-dager-paa-rad](981-2026-12-09-22-33-37-story-3-4-dager-paa-rad.md) — Epic 4 («Innstillinger»-fanen): sjekk at toppfeltet med rekka får plass mellom 620 og 1000 px (løst 2026-12-09 i story 4.1: toppfeltet brytes i stedet for å flyte over; verifiseres i MT-4.1-05)
+- [ ] 2026-12-09 [story-4-1-okt-og-pauselengde](980-2026-12-09-22-42-49-story-4-1-okt-og-pauselengde.md) — kjør manuelle Chrome-tester MT-4.1-01..05 (særlig toppfeltet med tre faner ved 630–1000 px)
+- [x] 2026-12-09 [story-4-1-okt-og-pauselengde](980-2026-12-09-22-42-49-story-4-1-okt-og-pauselengde.md) — sett story 4-1 til `done` i sprint-status etter menneskelig gjennomgang (løst 2026-12-10)
+- [ ] 2026-12-09 [story-4-1-okt-og-pauselengde](980-2026-12-09-22-42-49-story-4-1-okt-og-pauselengde.md) — sjekk med skjermleser at «Lagret» og feilmeldingen i Innstillinger leses opp
+- [ ] 2026-12-09 [story-4-2-lydbrytere](979-2026-12-09-22-49-40-story-4-2-lydbrytere.md) — kjør manuelle Chrome-tester MT-4.2-01..05 (særlig at varseltonen oppleves nøytral, SM-C1)
+- [x] 2026-12-09 [story-4-2-lydbrytere](979-2026-12-09-22-49-40-story-4-2-lydbrytere.md) — sett story 4-2 til `done` i sprint-status etter menneskelig gjennomgang (løst 2026-12-10)
+- [ ] 2026-12-09 [story-4-2-lydbrytere](979-2026-12-09-22-49-40-story-4-2-lydbrytere.md) — bryterne i Innstillinger ser ut som vanlige avkrysningsbokser; vurder visuell bryterstil
+- [ ] 2026-12-10 [story-4-3-hjornetidtaker](978-2026-12-10-02-54-11-story-4-3-hjornetidtaker.md) — kjør manuelle Chrome-tester MT-4.3-01..06 (særlig at platen ikke vises på chrome://extensions, Nettmarked og PDF)
+- [x] 2026-12-10 [story-4-3-hjornetidtaker](978-2026-12-10-02-54-11-story-4-3-hjornetidtaker.md) — sett story 4-3 til `done` i sprint-status etter menneskelig gjennomgang (løst 2026-12-10)
+- [ ] 2026-12-10 [story-4-3-hjornetidtaker](978-2026-12-10-02-54-11-story-4-3-hjornetidtaker.md) — endring av tidtakervisning eller gap oppdaterer bare aktiv fane i sist brukte vindu; plater i andre vinduer henger til fanen aktiveres
+- [ ] 2026-12-10 [story-4-4-fullskjermvindu](977-2026-12-10-03-05-13-story-4-4-fullskjermvindu.md) — kjør manuelle Chrome-tester MT-4.4-01..07 (særlig fokus under varselnedtelling)
+- [x] 2026-12-10 [story-4-4-fullskjermvindu](977-2026-12-10-03-05-13-story-4-4-fullskjermvindu.md) — sett story 4-4 til `done` i sprint-status etter menneskelig gjennomgang (løst 2026-12-10)
+- [ ] 2026-12-10 [story-4-4-fullskjermvindu](977-2026-12-10-03-05-13-story-4-4-fullskjermvindu.md) — fullskjermvinduet lukkes aldri av utvidelsen; står åpent etter bytte bort fra «Fullskjerm», og minimert vindu gjenopprettes ikke
+- [x] 2026-12-10 [story-5-1-demotid-og-demoby](976-2026-12-10-03-11-14-story-5-1-demotid-og-demoby.md) — sett story 5-1 til `done` i sprint-status etter menneskelig gjennomgang (løst 2026-12-10)
+- [x] 2026-12-10 [story-5-1-demotid-og-demoby](976-2026-12-10-03-11-14-story-5-1-demotid-og-demoby.md) — bekreft autonom beslutning: `hideAll` ved modusbytte og `resetDemo` (løst 2026-12-10)
+- [ ] 2026-12-10 [story-5-2-demomodus-i-appen](975-2026-12-10-03-18-44-story-5-2-demomodus-i-appen.md) — kjør manuelle Chrome-tester MT-5.2-01..05 (særlig Flow 5 alene og låst bryter under økt/valg/pause)
+- [x] 2026-12-10 [story-5-2-demomodus-i-appen](975-2026-12-10-03-18-44-story-5-2-demomodus-i-appen.md) — sett story 5-2 til `done` i sprint-status etter menneskelig gjennomgang (løst 2026-12-10)
+- [x] 2026-12-10 [story-5-2-demomodus-i-appen](975-2026-12-10-03-18-44-story-5-2-demomodus-i-appen.md) — bekreft autonome beslutninger: Enter veksler bryteren, ingen «Lagret» for demokontrollene, intet merke i fullskjermvinduet (løst 2026-12-10)
+- [ ] 2026-12-10 [story-5-2-demomodus-i-appen](975-2026-12-10-03-18-44-story-5-2-demomodus-i-appen.md) — fokus faller til body hvis demobryteren/-knappen har fokus når en økt startes fra en annen fane
+- [ ] 2026-12-10 [story-5-3-lagret-tilstand-overlever-oppdateringer](974-2026-12-10-03-27-10-story-5-3-lagret-tilstand-overlever-oppdateringer.md) — kjør manuell Chrome-test MT-5.3-01 (omlasting beholder by, rekke, innstillinger og blokkliste)
+- [x] 2026-12-10 [story-5-3-lagret-tilstand-overlever-oppdateringer](974-2026-12-10-03-27-10-story-5-3-lagret-tilstand-overlever-oppdateringer.md) — sett story 5-3 til `done` i sprint-status etter menneskelig gjennomgang (løst 2026-12-10)
+- [x] 2026-12-10 [story-5-3-lagret-tilstand-overlever-oppdateringer](974-2026-12-10-03-27-10-story-5-3-lagret-tilstand-overlever-oppdateringer.md) — bekreft autonome beslutninger: shellen kaller `tryMigrate` (ikke `migrate` direkte) og formsjekk av migrert tilstand (løst 2026-12-10)
+- [ ] 2026-12-10 [story-5-3-lagret-tilstand-overlever-oppdateringer](974-2026-12-10-03-27-10-story-5-3-lagret-tilstand-overlever-oppdateringer.md) — vurder sikkerhetskopi av lagret tilstand før nullstilling ved feilet migreringssteg eller nedgradering
+- [x] 2026-12-10 [story-5-4-klar-til-innlevering](973-2026-12-10-03-36-22-story-5-4-klar-til-innlevering.md) — kjør hele manuell testplan i Chrome og fyll inn «Resultater (SM-1)», inkl. MT-5.4-01 med målte tider for pakket build (løst 2026-12-10: erstattet av røyktest, se roeyktest-v1)
+- [x] 2026-12-10 [story-5-4-klar-til-innlevering](973-2026-12-10-03-36-22-story-5-4-klar-til-innlevering.md) — MT-5.4-04: følg bare README-en på en ny PC/Chrome-profil, rett README før taggen (løst 2026-12-10: bestått i røyktesten)
+- [ ] 2026-12-10 [story-5-4-klar-til-innlevering](973-2026-12-10-03-36-22-story-5-4-klar-til-innlevering.md) — slå sammen focusapp-v1 til main og lag/push taggen for hånd: `git tag -a v1.0.0 -m "Focus App v1.0.0 (SCHEMA_VERSION 1)" && git push origin v1.0.0`
+- [x] 2026-12-10 [story-5-4-klar-til-innlevering](973-2026-12-10-03-36-22-story-5-4-klar-til-innlevering.md) — sett story 5-4 til `done` i sprint-status etter menneskelig gjennomgang (løst 2026-12-10)
+- [ ] 2026-12-10 [story-5-4-klar-til-innlevering](973-2026-12-10-03-36-22-story-5-4-klar-til-innlevering.md) — handIn.test.js sjekker ikke domener i ren tekst (uten backticks/URL) i testplanen
+- [ ] 2026-12-10 [epic-3-5-autonom-kjoring](972-2026-12-10-03-37-03-epic-3-5-autonom-kjoring.md) — avgjør om Epic 6 (valgfri stretch, ferdighetstre) skal bygges etter at v1.0.0 er tagget
+- [ ] 2026-12-10 [menneskelig-gjennomgang](971-2026-12-10-17-18-20-menneskelig-gjennomgang.md) — 2-7: X lukker påminnelsen på alle faner, og årsaken er ukjent (koden fjerner bare lokalt, og aktivering av en fane skal sende ny `showReminder`). Brukeren vil ha det slik, men MT-2.7-04 venter fortsatt at påminnelsen kommer tilbake. Finn årsaken, og gjør oppførselen bevisst eller oppdater MT-2.7-04
+- [x] 2026-12-10 [roeyktest-v1](970-2026-12-10-18-00-58-roeyktest-v1.md) — kjør røyktesten (13 tester) i Chrome og fyll inn radene i «Resultater (SM-1)», inkl. målte tider for MT-5.4-01 (løst 2026-12-10: 11 av 13 bestått; MT-5.4-01 og -04 gjenstår)
+- [x] 2026-12-10 [roeyktest-v1](970-2026-12-10-18-00-58-roeyktest-v1.md) — SM-1 i PRD-en (alle testene bestått) er ikke nådd for v1.0.0; avklar med faglærer/gruppen, og oppdater PRD-en eller nevn avviket i rapporten (løst 2026-12-10: skrevet som avvik i PRD, README og testplan)
+- [ ] 2026-12-10 [roeyktest-v1](970-2026-12-10-18-00-58-roeyktest-v1.md) — 131 manuelle tester er ikke kjørt; kanttilfellene (søvn/lukket Chrome, tastatur, skjermleser, zoom, smale vinduer) er ikke sjekket i Chrome
+- [x] 2026-12-10 [roeyktest-v1](970-2026-12-10-18-00-58-roeyktest-v1.md) — resultatene fra røyktesten er ikke lagret i test-setup/manual-test-plan.md; lagre eller send dem (løst 2026-12-10)
+- [x] 2026-12-10 [roeyktest-v1](970-2026-12-10-18-00-58-roeyktest-v1.md) — MT-5.4-01: mål demotiden på den utpakkede utvidelsen (Chrome nektet .crx) og fyll inn «Målt»-tabellen (løst 2026-12-10: 25 010 ms / 5 013 ms, bestått)
+- [x] 2026-12-10 [roeyktest-v1](970-2026-12-10-18-00-58-roeyktest-v1.md) — MT-5.4-04: kjør README-testen i en ny Chrome-profil på denne PC-en, eller begrunn at den er utelatt (løst 2026-12-10: bestått)

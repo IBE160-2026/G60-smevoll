@@ -1,0 +1,695 @@
+/* Byen frame: top bar, world and slots (UX-DR3, UX-DR23, UX-DR24). Tokens come from ../shared/theme.css. */
+
+html {
+  height: 100%;
+}
+
+body {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Top bar */
+.topbar {
+  position: relative;
+  z-index: 3;
+  flex: none;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 36px;
+  padding: 0 var(--space-xl);
+  background: var(--color-panel);
+  border-bottom: 1px solid var(--color-panel-line);
+}
+
+.wordmark {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 26px;
+  font-family: var(--type-title-family);
+  font-size: var(--type-title-size);
+  font-weight: var(--type-title-weight);
+  line-height: var(--type-title-line);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.wordmark svg {
+  flex: none;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xxs);
+}
+
+.tabs a {
+  min-height: 24px;
+  padding: 8px 14px;
+  border-radius: var(--radius-tab);
+  color: var(--color-text-muted);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.tabs a:hover {
+  color: var(--color-text);
+  background: var(--color-panel-raised);
+}
+
+.tabs a:focus-visible {
+  border-radius: var(--radius-sm);
+}
+
+.tabs a[aria-current="page"] {
+  color: var(--color-gold-ink);
+  background: var(--color-gold);
+}
+
+/* Demo badge (Story 5.2, DESIGN.md demo-badge, UX-DR3): transparent pill with gold text and a gold hairline,
+   shown only while it has text. It takes the free space before the streak, which then sits right after it. */
+.demo-badge {
+  margin-left: auto;
+  flex: none;
+  padding: 4px 12px;
+  border: 1px solid var(--color-gold);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-gold);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.demo-badge:empty {
+  display: none;
+}
+
+.demo-badge:not(:empty) + .streak {
+  margin-left: 0;
+}
+
+/* Streak (Story 3.4, UX-DR3, UX-DR22): plain text on the right, not a control and not gold. */
+.streak {
+  margin-left: auto;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  white-space: nowrap;
+  color: var(--color-text-muted);
+}
+
+.streak-figure {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--color-text);
+}
+
+.streak:empty {
+  display: none;
+}
+
+/* World */
+.world {
+  position: relative;
+  flex: 1 0 auto;
+  background: radial-gradient(ellipse 70% 75% at 42% 55%, var(--color-fjord-light) 0, var(--color-fjord) 48%, var(--color-fjord-deep) 85%);
+}
+
+.island {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.island svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Island motion (Story 1.6). Values are set by the binders through CSSOM; reduced motion turns these off. */
+.lift {
+  transition: transform .9s var(--ease-out);
+}
+
+.ring-gain {
+  transition: stroke-dasharray 1.4s var(--ease-out) .5s;
+}
+
+.hud {
+  position: absolute;
+  top: var(--space-edge);
+  right: var(--space-edge);
+  width: 360px;
+  box-shadow: var(--shadow-hud);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.summary {
+  position: absolute;
+  left: var(--space-edge);
+  bottom: var(--space-lg);
+  background: var(--color-panel);
+  border: 1px solid var(--color-panel-line);
+  border-radius: var(--radius-md);
+  padding: 10px 16px;
+  color: var(--color-text-muted);
+  font-size: var(--type-label-size);
+}
+
+/* HUD internals (Story 1.5, UX-DR8, UX-DR9) */
+.figure {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.figure-unit {
+  font-family: var(--font-ui);
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0;
+  color: var(--color-text-muted);
+}
+
+.bar {
+  position: relative;
+  height: 8px;
+  border-radius: var(--radius-bar);
+  background: var(--color-panel-line);
+  overflow: hidden;
+}
+
+.bar-seen,
+.bar-new,
+.bar-pending {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 0;
+}
+
+.bar-seen {
+  background: var(--color-house-white);
+}
+
+.bar-new {
+  background: var(--color-gold);
+  transition: width 1.4s var(--ease-out) .5s;
+}
+
+.bar-pending {
+  border: 1.5px solid var(--color-gold);
+  border-left: 0;
+  border-radius: 0 var(--radius-bar) var(--radius-bar) 0;
+}
+
+.lead {
+  color: var(--color-text-muted);
+}
+
+.note {
+  font-size: var(--type-label-size);
+  color: var(--color-text-muted);
+}
+
+.gain-note {
+  font-size: var(--type-label-size);
+  font-weight: 600;
+  color: var(--color-gold);
+}
+
+.hud .actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hud .actions .btn {
+  width: 100%;
+}
+
+.summary strong {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.hud:empty,
+.summary:empty {
+  display: none;
+}
+
+/* Byggvelger (Story 3.2, UX-DR10): native radios, visually hidden; the row shows check and focus. */
+.picker {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.picker legend {
+  padding: 0;
+  margin-bottom: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.pick-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 56px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px 8px 8px;
+  border: 1px solid var(--color-panel-line);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background-color .2s, border-color .2s;
+}
+
+.pick-row:hover {
+  background: var(--color-panel-raised);
+}
+
+.pick-row input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.pick-row:has(input:checked) {
+  border-color: var(--color-gold);
+  background: var(--color-panel-raised);
+}
+
+.pick-row:has(input:focus-visible) {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+/* Forced colours drop the gold border and fill: mark the checked row with a system-colour outline. */
+@media (forced-colors: active) {
+  .pick-row:has(input:checked) {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
+.pick-name {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.pick-min {
+  font-size: var(--type-label-size);
+  color: var(--color-text-muted);
+}
+
+/* In-place views (Story 2.1): only one is shown; [hidden] wins over the layout display values below. */
+.world[hidden],
+.blocklist-page[hidden],
+.settings-page[hidden] {
+  display: none;
+}
+
+/* Blokkeringsliste view (Story 2.1, UX-DR18, UX-DR22, UX-DR24) */
+.blocklist-page {
+  flex: 1 0 auto;
+  padding: var(--space-xl) var(--space-edge);
+  background: var(--color-fjord-deep);
+}
+
+.blocklist-panel {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  box-shadow: var(--shadow-hud);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.blocklist-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.blocklist-label {
+  font-size: var(--type-label-size);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.blocklist-entry {
+  display: flex;
+  gap: var(--space-xs);
+}
+
+.blocklist-field {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-panel-line);
+  border-radius: var(--radius-md);
+  background: var(--color-panel-raised);
+  color: var(--color-text);
+  font-family: var(--type-body-family);
+  font-size: 16px;
+}
+
+.blocklist-field[aria-invalid="true"] {
+  border-color: var(--color-danger);
+}
+
+.blocklist-entry .btn-primary {
+  flex: none;
+  padding: 12px 18px;
+  font-size: var(--type-button-size);
+}
+
+.blocklist-preview,
+.blocklist-message {
+  font-size: var(--type-label-size);
+}
+
+.blocklist-preview {
+  color: var(--color-text-muted);
+}
+
+.blocklist-message {
+  color: var(--color-danger);
+}
+
+.blocklist-preview:empty {
+  display: none;
+}
+
+.blocklist-rows {
+  list-style: none;
+  padding: 0;
+  border-top: 1px solid var(--color-panel-line);
+}
+
+.blocklist-row,
+.blocklist-empty {
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: var(--space-xs) 0;
+  border-bottom: 1px solid var(--color-panel-line);
+}
+
+.blocklist-domain {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.blocklist-row.is-removed .blocklist-domain,
+.blocklist-empty {
+  color: var(--color-text-muted);
+}
+
+.blocklist-row .btn-quiet {
+  flex: none;
+  align-self: center;
+  padding: 6px 14px;
+}
+
+/* Innstillinger view (Story 4.1, UX-DR19, UX-DR22, UX-DR24): the panel and field tokens of Blokkeringsliste. */
+.settings-page {
+  flex: 1 0 auto;
+  padding: var(--space-xl) var(--space-edge);
+  background: var(--color-fjord-deep);
+}
+
+.settings-panel {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  box-shadow: var(--shadow-hud);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.settings-group-title {
+  color: var(--color-text);
+}
+
+.settings-note {
+  margin-top: calc(-1 * var(--space-xs));
+  font-size: var(--type-label-size);
+  color: var(--color-text-muted);
+}
+
+.settings-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.settings-label {
+  font-size: var(--type-label-size);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.settings-entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs) var(--space-sm);
+}
+
+.settings-input {
+  width: 112px;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-panel-line);
+  border-radius: var(--radius-md);
+  background: var(--color-panel-raised);
+  color: var(--color-text);
+  font-family: var(--type-body-family);
+  font-size: 16px;
+}
+
+.settings-input[aria-invalid="true"] {
+  border-color: var(--color-danger);
+}
+
+.settings-unit {
+  color: var(--color-text-muted);
+}
+
+.settings-saved {
+  font-size: var(--type-label-size);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.settings-message {
+  font-size: var(--type-label-size);
+  color: var(--color-danger);
+}
+
+.settings-message:empty {
+  display: none;
+}
+
+/* Sound switches (Story 4.2, UX-DR19, UX-DR24): native checkboxes with role="switch", label on the right,
+   «Lagret» after it. The whole row is at least 48px high; the global :focus-visible gives the gold ring. */
+.settings-switch-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs) var(--space-sm);
+  min-height: 48px;
+}
+
+.settings-switch {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--color-gold);
+  cursor: pointer;
+}
+
+.settings-switch-label {
+  flex: 0 1 auto;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+/* Timer display (Story 4.3, UX-DR19, UX-DR24): a native radio group, laid out like the switch rows. The
+   fieldset loses its browser frame; the legend looks like the other group titles. */
+.settings-radios {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.settings-radios > legend {
+  padding: 0;
+  margin-bottom: var(--space-md);
+}
+
+.settings-radio-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 48px;
+}
+
+.settings-radio {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--color-gold);
+  cursor: pointer;
+}
+
+.settings-radio-label {
+  flex: 0 1 auto;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+/* «For presentasjon» (Story 5.2, UX-DR20, UX-DR24): the explanation, the switch row, the lock reason (shown
+   only while it has text) and «Nullstill demobyen», which keeps its own width. */
+.settings-demo-text {
+  color: var(--color-text-muted);
+}
+
+.settings-demo-reason {
+  margin-top: calc(-1 * var(--space-xs));
+  font-size: var(--type-label-size);
+  color: var(--color-text-muted);
+}
+
+.settings-demo-reason:empty {
+  display: none;
+}
+
+.settings-demo-reset {
+  align-self: flex-start;
+}
+
+.settings-demo-reset[hidden] {
+  display: none;
+}
+
+.settings-switch:disabled,
+.settings-switch:disabled + .settings-switch-label {
+  cursor: not-allowed;
+}
+
+@media (max-width: 1000px) {
+  /* Three tabs and the streak may not fit on one 64px row just above 620px: the streak then wraps to its
+     own row instead of overflowing (Story 4.1). When it all fits the bar stays one 64px row. */
+  .topbar {
+    height: auto;
+    min-height: 64px;
+    flex-wrap: wrap;
+    gap: var(--space-md);
+    row-gap: var(--space-xs);
+    padding: var(--space-xs) var(--space-md);
+  }
+
+  .tabs a {
+    padding: 8px 10px;
+  }
+
+  .world {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .island {
+    position: relative;
+    inset: auto;
+    flex: none;
+    height: 440px;
+  }
+
+  .hud {
+    position: relative;
+    top: auto;
+    right: auto;
+    width: auto;
+    margin: 0 var(--space-md) var(--space-md);
+  }
+
+  .summary {
+    position: relative;
+    left: auto;
+    bottom: auto;
+    align-self: flex-start;
+    max-width: calc(100% - 2 * var(--space-md));
+    margin: 0 var(--space-md) var(--space-md);
+  }
+}
+
+@media (max-width: 620px) {
+  .blocklist-page,
+  .settings-page {
+    padding: var(--space-md);
+  }
+
+  .blocklist-entry {
+    flex-direction: column;
+  }
+
+  .topbar {
+    height: auto;
+    flex-wrap: wrap;
+    row-gap: var(--space-xs);
+    padding: var(--space-sm) var(--space-md);
+  }
+
+  .demo-badge {
+    margin-left: 0;
+  }
+
+  .streak {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .island {
+    height: 340px;
+  }
+}
