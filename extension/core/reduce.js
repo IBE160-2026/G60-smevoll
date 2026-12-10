@@ -197,12 +197,17 @@ function abortWarned(state, effects) {
 // AD-4 tick steps: gap (step 1), last seen (step 2), warning abort (step 3), completion / break end (step 4).
 function runTickSteps(state, now, effects) {
   // Step 1, gap: a running session pauses while no tick ran; breaks are never shifted.
+  let recheck = false;
   if (state.phase === 'running' && state.session && now - state.lastSeen > GAP_LIMIT_MS) {
     state.session.endsAt += now - state.lastSeen;
     state.session.resumed = true;
     if (state.warning !== null) {
       state.warning = null;
       effects.push(hideAll(), checkActiveTab());
+    } else {
+      // Story 4.3: the active page gets a fresh command, so a corner timer shows the moved endsAt.
+      // Pushed after step 4, and only if the session still runs (completion has its own recheck).
+      recheck = true;
     }
   }
   // Step 2, last seen: in every phase.
@@ -225,6 +230,7 @@ function runTickSteps(state, now, effects) {
   } else if (state.phase === 'break' && state.breakEndsAt !== null && now >= state.breakEndsAt) {
     endBreak(state, now, effects);
   }
+  if (recheck && state.phase === 'running') effects.push(checkActiveTab());
 }
 
 // pickBuilding (FR-16, Story 3.2): any phase while the pick is unlocked. Checks in order: locked →
@@ -248,7 +254,8 @@ function reducePick(input, event) {
 // or nothing. Checks in order: empty payload, unknown field or wrong type in any field → invalidPayload;
 // then a value outside its set in any field → outOfRange. Never touches session, breakEndsAt or anything
 // but settings, so a running session or break keeps its length; the next startSession/chooseBreak reads
-// the new value. No effects in this story (Story 4.3 adds checkActiveTab for timerDisplay).
+// the new value. A real timerDisplay change while running emits checkActiveTab (AD-15, Story 4.3), so the
+// active page shows or drops the corner timer at once; Story 4.4 adds openFullscreen.
 function reduceSettings(input, event) {
   const fields = Object.keys(event).filter((key) => key !== 'type');
   if (fields.length === 0) return reject(input, REASONS.invalidPayload);
@@ -261,7 +268,8 @@ function reduceSettings(input, event) {
   }
   const state = structuredClone(input);
   for (const field of fields) state.settings[field] = event[field];
-  return accept(state, []);
+  const displayChanged = state.settings.timerDisplay !== input.settings.timerDisplay;
+  return accept(state, input.phase === 'running' && displayChanged ? [checkActiveTab()] : []);
 }
 
 function reduceIntent(input, event, now) {
@@ -367,15 +375,28 @@ function warningSound(state) {
   return state.settings.warningSound ? [playSound('warning')] : [];
 }
 
+// The effect for a non-blocked page in a running session without a warning (FR-3, Story 4.3): the
+// corner timer with the session's end and the locked pick when timerDisplay is 'corner', else hide.
+function cornerOrHide(state, tabId) {
+  if (state.settings.timerDisplay !== 'corner') return hide(tabId);
+  return overlay(tabId, {
+    type: COMMANDS.showCornerTimer,
+    endsAt: state.session.endsAt,
+    buildingType: state.progress[state.activeMode].pick,
+  });
+}
+
 // pageShown (FR-9 to FR-12, AD-5): while running, and in choice for the reminder; malformed payloads
 // and every other case are lenient accepted no-ops (same object).
 // - Choice: a blocked host shows the reminder in that tab (a new state object, nothing changed).
-// - No warning: a blocked host in the active tab starts the 10 s countdown.
+// - No warning: a blocked host in the active tab starts the 10 s countdown; any other host gets the
+//   corner timer or hide (cornerOrHide).
 // - Warning on tab A, page shown on A: a blocked host (route change, reload, recheck) resends
 //   showWarning with the same deadline (the overlay ignores it); a non-blocked host is leaving:
-//   clear the warning and hide A.
+//   clear the warning and replace it on A with cornerOrHide.
 // - Warning on A, another tab activated: leaving A (clear + hide A); a blocked new tab then starts
-//   its own fresh countdown. Another tab via load/history/recheck changes nothing.
+//   its own fresh countdown, a non-blocked one with display corner gets the corner timer. Another
+//   tab via load/history/recheck changes nothing.
 // Leaving never touches session.endsAt, progress or anything but `warning`.
 function reducePageShown(input, event, now) {
   const { tabId, hostname, via } = event;
@@ -391,7 +412,7 @@ function reducePageShown(input, event, now) {
   const entry = matchingEntry(hostname, input.blocklist);
 
   if (input.warning === null) {
-    if (entry === null) return accept(input, []);
+    if (entry === null) return accept(input, [cornerOrHide(input, tabId)]);
     const state = structuredClone(input);
     const deadline = now + WARNING_MS;
     state.warning = { tabId, deadline };
@@ -403,7 +424,7 @@ function reducePageShown(input, event, now) {
     if (entry !== null) return accept(input, [showWarning(input, tabId, input.warning.deadline, entry)]);
     const state = structuredClone(input);
     state.warning = null;
-    return accept(state, [hide(warnedTab)]);
+    return accept(state, [cornerOrHide(state, warnedTab)]);
   }
 
   if (via !== 'activate') return accept(input, []);
@@ -414,6 +435,8 @@ function reducePageShown(input, event, now) {
     const deadline = now + WARNING_MS;
     state.warning = { tabId, deadline };
     effects.push(showWarning(state, tabId, deadline, entry), ...warningSound(state));
+  } else if (state.settings.timerDisplay === 'corner') {
+    effects.push(cornerOrHide(state, tabId));
   }
   return accept(state, effects);
 }

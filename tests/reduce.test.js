@@ -237,13 +237,28 @@ test('pageShown: the command uses the pick, its required minutes and the session
   assert.deepEqual(out.state.warning, { tabId: 0, deadline: T0 + 10000 });
 });
 
-test('pageShown: a host not on the list is a no-op (same object)', () => {
+// Story 4.3: the corner timer command for tab `tabId` of a running state `s`.
+function corner(s, tabId) {
+  return {
+    type: 'overlay',
+    tabId,
+    command: { type: 'showCornerTimer', endsAt: s.session.endsAt, buildingType: s.progress[s.activeMode].pick },
+  };
+}
+
+function withDisplay(s, timerDisplay) {
+  s.settings.timerDisplay = timerDisplay;
+  return s;
+}
+
+test('pageShown: a host not on the list changes nothing and gets the corner timer (Story 4.3 updates 2.2)', () => {
   const s = stateIn('running');
+  assert.equal(s.settings.timerDisplay, 'corner');
   for (const hostname of ['wikipedia.org', 'notyoutube.com', 'youtu.be', '', 'youtube.com.evil.net']) {
     const out = run(s, blocked(3, hostname), T0);
     assert.deepEqual(out.result, { ok: true });
     assert.equal(out.state, s);
-    assert.deepEqual(out.effects, []);
+    assert.deepEqual(out.effects, [corner(s, 3)]);
   }
 });
 
@@ -295,19 +310,25 @@ test('tabRemoved with a malformed tabId while warned is a same-object no-op', ()
   }
 });
 
-test('pageShown: the warned tab showing a non-blocked host clears the warning with [hide(A)]', () => {
+test('pageShown: the warned tab showing a non-blocked host clears the warning; corner timer or [hide(A)]', () => {
   for (const via of ['load', 'history', 'activate', 'recheck']) {
     for (const hostname of ['wikipedia.org', 'www.wikipedia.org', '', 'youtu.be', 'notyoutube.com']) {
       const s = warned(3);
-      assertLeft(s, blocked(3, hostname, via), T0 + 4000, [{ type: 'hide', tabId: 3 }]);
+      assertLeft(s, blocked(3, hostname, via), T0 + 4000, [corner(s, 3)]);
+      for (const display of ['hidden', 'fullscreen']) {
+        assertLeft(withDisplay(warned(3), display), blocked(3, hostname, via), T0 + 4000, [{ type: 'hide', tabId: 3 }]);
+      }
     }
   }
 });
 
-test('pageShown: activating a non-blocked tab clears the warning with [hide(A)]', () => {
+test('pageShown: activating a non-blocked tab clears the warning; [hide(A), corner(B)] or [hide(A)]', () => {
   for (const hostname of ['wikipedia.org', '']) {
     const s = warned(3);
-    assertLeft(s, blocked(4, hostname, 'activate'), T0 + 4000, [{ type: 'hide', tabId: 3 }]);
+    assertLeft(s, blocked(4, hostname, 'activate'), T0 + 4000, [{ type: 'hide', tabId: 3 }, corner(s, 4)]);
+    for (const display of ['hidden', 'fullscreen']) {
+      assertLeft(withDisplay(warned(3), display), blocked(4, hostname, 'activate'), T0 + 4000, [{ type: 'hide', tabId: 3 }]);
+    }
   }
 });
 
@@ -397,7 +418,7 @@ test('removing the warned entry keeps the warning; a later route change on A the
   const removed = run(s, { type: 'removeBlocked', domain: 'youtube.com' }, T0 + 2000);
   assert.deepEqual(removed.effects, []);
   assert.deepEqual(removed.state.warning, { tabId: 3, deadline: T0 + 10000 });
-  assertLeft(removed.state, blocked(3, 'youtube.com', 'history'), T0 + 3000, [{ type: 'hide', tabId: 3 }]);
+  assertLeft(removed.state, blocked(3, 'youtube.com', 'history'), T0 + 3000, [corner(removed.state, 3)]);
 });
 
 test('tab flip: returning to the left blocked tab starts a fresh 10 s countdown', () => {
@@ -1153,7 +1174,8 @@ test('gap: 44 999 and 45 000 ms move nothing; 45 001 shifts endsAt and sets resu
     lastSeen: T0 + 45001,
     session: { ...s.session, endsAt: endsAt + 45001, resumed: true },
   });
-  assert.deepEqual(out.effects, []);
+  // Story 4.3: a fresh command for the active page, so the corner timer shows the moved endsAt.
+  assert.deepEqual(out.effects, [{ type: 'checkActiveTab' }]);
 });
 
 test('gap: two gaps in one session add up (2 min + 3 min)', () => {
@@ -1165,7 +1187,9 @@ test('gap: two gaps in one session add up (2 min + 3 min)', () => {
   assert.equal(second.state.session.endsAt, endsAt + 5 * MIN);
   assert.equal(second.state.session.resumed, true);
   assert.equal(second.state.phase, 'running');
-  assert.deepEqual(second.effects, []);
+  assert.deepEqual(first.effects, [{ type: 'checkActiveTab' }]);
+  assert.deepEqual(beat.effects, []);
+  assert.deepEqual(second.effects, [{ type: 'checkActiveTab' }]);
 });
 
 test('gap and completion in the same tick: gap first, then completion with exactly lengthMin', () => {
@@ -1746,7 +1770,7 @@ test('privacy: warning, leave, new warning, abort, new session, completion and r
 
   out = run(out.state, blocked(3, HOSTS[2], 'load'), T0 + 3000);
   assert.equal(out.state.warning, null);
-  assert.deepEqual(out.effects, [{ type: 'hide', tabId: 3 }]);
+  assert.deepEqual(out.effects, [corner(out.state, 3)]);
   assertClean(out.state, 'leave');
 
   out = run(out.state, blocked(4, HOSTS[1], 'activate'), T0 + 5000);
@@ -1770,7 +1794,7 @@ test('privacy: warning, leave, new warning, abort, new session, completion and r
 
   out = run(out.state, blocked(4, HOSTS[2], 'recheck'), started);
   assert.equal(out.state.warning, null);
-  assert.deepEqual(out.effects, []);
+  assert.deepEqual(out.effects, [corner(out.state, 4)]);
   assertClean(out.state, 'not blocked');
 
   const E = out.state.session.endsAt;
@@ -1993,14 +2017,16 @@ function assertOnlySettings(before, after, merged) {
   assert.deepEqual(after.settings, { ...before.settings, ...merged });
 }
 
-test('updateSettings: each field, each value, in every phase (incl. boundaries) is merged alone, no effects', () => {
+test('updateSettings: each field, each value, in every phase (incl. boundaries) is merged alone', () => {
   for (const phase of PHASES) {
     for (const [field, values] of Object.entries(SETTING_VALUES)) {
       for (const value of values) {
         const s = stateIn(phase);
         const out = run(s, { type: 'updateSettings', [field]: value }, T0);
         assert.deepEqual(out.result, { ok: true }, `${field}=${value} in ${phase}`);
-        assert.deepEqual(out.effects, []);
+        // Story 4.3: only a real timerDisplay change while running has an effect.
+        const changesDisplay = phase === 'running' && field === 'timerDisplay' && value !== s.settings.timerDisplay;
+        assert.deepEqual(out.effects, changesDisplay ? [{ type: 'checkActiveTab' }] : [], `${field}=${value} in ${phase}`);
         assertOnlySettings(s, out.state, { [field]: value });
       }
     }
@@ -2219,4 +2245,123 @@ test('Story 4.2: toggling takes effect for the next event (sound and warningSoun
   assert.deepEqual(soundsOf(run(warnOn.state, blocked(3), T0 + 2 * MIN).effects), [WARNING_SOUND]);
   const warnOff = run(warnOn.state, { type: 'updateSettings', warningSound: false }, T0 + MIN);
   assert.deepEqual(soundsOf(run(warnOff.state, blocked(3), T0 + 2 * MIN).effects), []);
+});
+
+// --- Story 4.3: the corner timer (FR-3, AD-15, AD-19) ---------------------------
+
+test('Story 4.3: a non-blocked pageShown while running shows the corner timer for every via, real and demo', () => {
+  for (const mode of ['real', 'demo']) {
+    for (const via of ['load', 'history', 'activate', 'recheck']) {
+      const s = runningWith(70, 50, 2, mode);
+      const out = run(s, blocked(7, 'no.wikipedia.org', via), T0 + MIN);
+      assert.deepEqual(out.result, { ok: true });
+      assert.equal(out.state, s, 'nothing stored');
+      assert.deepEqual(out.effects, [{
+        type: 'overlay',
+        tabId: 7,
+        command: { type: 'showCornerTimer', endsAt: s.session.endsAt, buildingType: 2 },
+      }], `${mode} ${via}`);
+    }
+  }
+});
+
+test('Story 4.3: with display hidden or fullscreen the same pageShown emits hide instead', () => {
+  for (const display of ['hidden', 'fullscreen']) {
+    for (const via of ['load', 'history', 'activate', 'recheck']) {
+      const s = withDisplay(stateIn('running'), display);
+      const out = run(s, blocked(7, 'no.wikipedia.org', via), T0 + MIN);
+      assert.equal(out.state, s);
+      assert.deepEqual(out.effects, [{ type: 'hide', tabId: 7 }], `${display} ${via}`);
+    }
+  }
+});
+
+test('Story 4.3: the corner timer uses a gap-moved endsAt', () => {
+  const s = stateIn('running');
+  const gapped = run(s, { type: 'tick' }, T0 + 3 * MIN);
+  assert.deepEqual(gapped.effects, [{ type: 'checkActiveTab' }]);
+  const out = run(gapped.state, blocked(4, 'wikipedia.org', 'recheck'), T0 + 3 * MIN);
+  assert.deepEqual(out.effects, [corner(gapped.state, 4)]);
+  assert.equal(out.effects[0].command.endsAt, s.session.endsAt + 3 * MIN);
+});
+
+test('Story 4.3: no corner timer on blocked hosts, in idle, choice or break, or for malformed pageShown', () => {
+  const blockedOut = run(stateIn('running'), blocked(3, 'www.youtube.com', 'load'), T0);
+  assert.ok(!blockedOut.effects.some((e) => e.type === 'overlay' && e.command.type === 'showCornerTimer'));
+  for (const phase of ['idle', 'choice', 'break']) {
+    for (const via of ['load', 'activate', 'recheck']) {
+      const s = stateIn(phase);
+      const out = run(s, blocked(3, 'wikipedia.org', via), T0);
+      assert.equal(out.state, s, phase);
+      assert.deepEqual(out.effects, [], `${phase} ${via}`);
+    }
+  }
+  const s = stateIn('running');
+  for (const event of [
+    { type: 'pageShown', hostname: 'wikipedia.org', via: 'load' },
+    { type: 'pageShown', tabId: -1, hostname: 'wikipedia.org', via: 'load' },
+    { type: 'pageShown', tabId: 3, via: 'load' },
+  ]) {
+    assert.deepEqual(run(s, event, T0).effects, [], JSON.stringify(event));
+  }
+});
+
+test('Story 4.3: a warned tab flip to a blocked tab is unchanged; another tab via load changes nothing', () => {
+  const s = warned(3);
+  const flip = run(s, blocked(4, 'm.reddit.com', 'activate'), T0 + 4000);
+  assert.deepEqual(flip.effects.map((e) => e.command?.type ?? e.type), ['hide', 'showWarning']);
+  for (const via of ['load', 'history', 'recheck']) {
+    const other = run(s, blocked(4, 'wikipedia.org', via), T0 + 4000);
+    assert.equal(other.state, s);
+    assert.deepEqual(other.effects, [], via);
+  }
+});
+
+test('Story 4.3: checkActiveTab only for a real timerDisplay change while running', () => {
+  const s = stateIn('running');
+  for (const value of ['hidden', 'fullscreen']) {
+    const out = run(s, { type: 'updateSettings', timerDisplay: value }, T0);
+    assert.deepEqual(out.effects, [{ type: 'checkActiveTab' }], value);
+    assert.equal(out.state.settings.timerDisplay, value);
+    // And back to corner.
+    assert.deepEqual(run(out.state, { type: 'updateSettings', timerDisplay: 'corner' }, T0).effects, [{ type: 'checkActiveTab' }]);
+  }
+  // Unchanged value, other fields, or a mixed payload that keeps the display: no effect.
+  assert.deepEqual(run(s, { type: 'updateSettings', timerDisplay: 'corner' }, T0).effects, []);
+  assert.deepEqual(run(s, { type: 'updateSettings', lengthMin: 30, sound: false }, T0).effects, []);
+  assert.deepEqual(run(s, { type: 'updateSettings', timerDisplay: 'corner', breakMin: 10 }, T0).effects, []);
+  // A mixed payload that changes it: one checkActiveTab.
+  assert.deepEqual(run(s, { type: 'updateSettings', timerDisplay: 'hidden', breakMin: 10 }, T0).effects, [{ type: 'checkActiveTab' }]);
+  // A rejected payload: nothing.
+  assertRejected(s, { type: 'updateSettings', timerDisplay: 'hidden', breakMin: 0 }, 'outOfRange');
+  assertRejected(s, { type: 'updateSettings', timerDisplay: 'Hjørne' }, 'outOfRange');
+  // Other phases: never.
+  for (const phase of ['idle', 'choice', 'break']) {
+    assert.deepEqual(run(stateIn(phase), { type: 'updateSettings', timerDisplay: 'hidden' }, T0).effects, [], phase);
+  }
+  // With a warning: the recheck resends the warning (the overlay ignores it), no corner timer.
+  const w = warned(3);
+  assert.deepEqual(run(w, { type: 'updateSettings', timerDisplay: 'hidden' }, T0).effects, [{ type: 'checkActiveTab' }]);
+});
+
+test('Story 4.3: leaving running hides everything (stop, abort, completion, break choice)', () => {
+  const s = stateIn('running');
+  assert.deepEqual(run(s, { type: 'stopSession' }, T0 + MIN).effects, [{ type: 'hideAll' }]);
+  assert.deepEqual(run(s, { type: 'abortSession' }, T0 + MIN).effects, [{ type: 'hideAll' }]);
+  const done = run(seenAt(s, T0 + 25 * MIN), { type: 'tick' }, T0 + 25 * MIN);
+  assert.ok(done.effects.some((e) => e.type === 'hideAll'));
+  // A gap in the completing tick adds no second recheck.
+  const gapped = structuredClone(s);
+  gapped.lastSeen = T0 + 25 * MIN;
+  const late = run(gapped, { type: 'tick' }, T0 + 26 * MIN);
+  assert.equal(late.state.phase, 'choice');
+  assert.equal(late.effects.filter((e) => e.type === 'checkActiveTab').length, 1);
+});
+
+test('Story 4.3: openApp → focusApp in every phase, also with a warning', () => {
+  for (const s of [...PHASES.map((phase) => stateIn(phase)), warned(3)]) {
+    const out = run(s, { type: 'openApp' }, T0);
+    assert.equal(out.state, s);
+    assert.deepEqual(out.effects, [{ type: 'focusApp' }]);
+  }
 });

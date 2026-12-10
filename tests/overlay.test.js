@@ -7,6 +7,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { COMMANDS, INTENTS } from '../extension/shared/messages.js';
 import { formBounds, buildingThumbnail } from '../extension/pages/shared/island.js';
+import { formatClock } from '../extension/pages/app/hud.js';
 
 const FILE = join(dirname(fileURLToPath(import.meta.url)), '..', 'extension', 'overlay', 'overlay.js');
 const SOURCE = readFileSync(FILE, 'utf8');
@@ -1313,11 +1314,11 @@ test('missing data omits the note and the gain line, never shows undefined', () 
   assert.ok(noSub.vignette());
 });
 
-test('the overlay sends only abortSession, countdownExpired, startSession and chooseBreak', () => {
+test('the overlay sends only abortSession, countdownExpired, openApp, startSession and chooseBreak', () => {
   // Calls of send()/request() and awaitReply(button, TYPE, seq), not their definitions; awaitReply
   // passes its own `type` parameter to request().
   const direct = [...SOURCE.matchAll(/(?<!function )\b(?:send|request)\((\w+)\)/g)].map((m) => m[1]);
-  assert.deepEqual([...new Set(direct)].sort(), ['ABORT_SESSION', 'COUNTDOWN_EXPIRED', 'type']);
+  assert.deepEqual([...new Set(direct)].sort(), ['ABORT_SESSION', 'COUNTDOWN_EXPIRED', 'OPEN_APP', 'type']);
   const viaReply = [...SOURCE.matchAll(/(?<!function )\bawaitReply\(\w+, (\w+), \w+\)/g)].map((m) => m[1]);
   assert.deepEqual([...new Set(viaReply)].sort(), ['CHOOSE_BREAK', 'START_SESSION']);
   assert.equal(SOURCE.match(/\brequest\(/g).length, 2, 'request is called only inside awaitReply');
@@ -1903,4 +1904,197 @@ test('an identical repeat after the page detached the host is not a no-op: one c
   assert.equal(reminder.documentElement.children.length, 1);
   assert.equal(reminder.keyListeners.length, 1);
   assert.equal(reminder.heartbeats.size, 1);
+});
+
+// --- Story 4.3: the corner timer (FR-3, AD-9, AD-20, UX-DR16) -----------------------------
+
+function showCorner(page, endsAt = page.now + 25 * 60000, buildingName = 'Naust', extra = {}) {
+  page.message({ type: 'showCornerTimer', endsAt, buildingType: 2, buildingName, ...extra });
+}
+const plate = (page) => page.find((el) => el.tagName === 'BUTTON' && el.className === 'corner');
+
+test('corner timer: message constants are inlined and match shared/messages.js', () => {
+  assert.match(SOURCE, new RegExp(`const SHOW_CORNER_TIMER = '${COMMANDS.showCornerTimer}';`));
+  assert.match(SOURCE, new RegExp(`const OPEN_APP = '${INTENTS.openApp}';`));
+});
+
+test('corner timer: the overlay formatClock copy matches the HUD', () => {
+  // Pull the overlay's copy out of the source and compare it with pages/app/hud.js on many values.
+  const at = SOURCE.indexOf('function formatClock(ms)');
+  const end = SOURCE.slice(at).search(/\r?\n  \}\r?\n/);
+  const copy = new Function(`${SOURCE.slice(at, at + end)}\n  }\n  return formatClock;`)();
+  for (const ms of [-5, 0, 1, 999, 1000, 1001, 59_000, 59_001, 60_000, 599_000, 3_599_000, 3_599_001, 3_600_000, 4_000_000, 14_400_000]) {
+    assert.equal(copy(ms), formatClock(ms), String(ms));
+  }
+});
+
+test('corner timer: one opaque plate bottom-right with time and name, one button, no scrim, no key trap', () => {
+  const page = load();
+  showCorner(page);
+  assert.ok(page.host());
+  assert.equal(page.host().shadowMode, 'closed');
+  assert.equal(page.byClass('scrim'), null);
+  assert.equal(page.buttons().length, 1);
+  assert.deepEqual(page.texts(), ['25:00', 'Naust']);
+  assert.equal(plate(page).attributes['aria-label'], 'Åpne Focus App, 25:00 igjen');
+  assert.equal(plate(page).attributes.type, 'button');
+  assert.equal(page.keyListeners.length, 0, 'keys reach the page');
+  assert.equal(page.state.focusCalls, 0, 'never steals focus');
+  const style = page.style();
+  const corner = style.slice(style.indexOf('.corner {'), style.indexOf('}', style.indexOf('.corner {')));
+  assert.match(corner, /position: fixed; right: 16px; bottom: 16px/);
+  assert.match(corner, /background: #122a3e/);
+  assert.match(style, /\.corner:focus-visible \{ outline: 2px solid #e3b04b; outline-offset: 3px; \}/);
+  assert.doesNotMatch(style, /@font-face|url\(/);
+});
+
+test('corner timer: counts down from endsAt, h:mm:ss from one hour, and removes itself at 0:00', () => {
+  const page = load();
+  showCorner(page, page.now + 3_600_000 + 1500);
+  assert.equal(page.texts()[0], '1:00:02');
+  page.run250(1000);
+  assert.equal(page.texts()[0], '1:00:01');
+  page.run250(1000);
+  assert.equal(page.texts()[0], '1:00:00');
+  page.run250(1000);
+  assert.equal(page.texts()[0], '59:59');
+  assert.equal(plate(page).attributes['aria-label'], 'Åpne Focus App, 59:59 igjen');
+
+  const short = load();
+  showCorner(short, short.now + 1500);
+  assert.equal(short.texts()[0], '0:02');
+  short.run250(1000);
+  assert.equal(short.texts()[0], '0:01');
+  short.run250(500);
+  assert.equal(short.host(), null, 'gone at 0:00');
+  assert.equal(short.intervals.size, 0);
+  assert.equal(short.heartbeats.size, 0);
+});
+
+test('corner timer: a past or malformed endsAt shows nothing; a missing name shows only the time', () => {
+  for (const endsAt of [undefined, null, '123', NaN, Infinity]) {
+    const page = load();
+    page.message({ type: 'showCornerTimer', endsAt, buildingName: 'Naust' });
+    assert.equal(page.host(), null, String(endsAt));
+  }
+  const past = load();
+  showCorner(past, past.now - 1);
+  assert.equal(past.host(), null);
+  const noName = load();
+  noName.message({ type: 'showCornerTimer', endsAt: noName.now + 61_000, buildingType: 2 });
+  assert.deepEqual(noName.texts(), ['1:01']);
+  assert.ok(noName.all().every((el) => !String(el.textContent).includes('undefined')));
+});
+
+test('corner timer: a repeat with the same endsAt and name is a no-op; a new endsAt rebuilds it', () => {
+  const page = load();
+  const endsAt = page.now + 10 * 60000;
+  showCorner(page, endsAt);
+  const host = page.host();
+  showCorner(page, endsAt);
+  assert.equal(page.host(), host);
+  assert.equal(page.intervals.size, 1);
+  showCorner(page, endsAt + 2 * 60000);
+  assert.notEqual(page.host(), host);
+  assert.equal(page.documentElement.children.length, 1);
+  assert.equal(page.texts()[0], '12:00');
+  assert.equal(page.intervals.size, 1);
+  assert.equal(page.heartbeats.size, 1);
+});
+
+test('corner timer: click sends openApp once per click and keeps the plate', () => {
+  const page = load({ reply: () => Promise.resolve({ ok: true }) });
+  showCorner(page);
+  plate(page).click();
+  assert.deepEqual(page.sent, [{ type: 'openApp' }]);
+  plate(page).click();
+  assert.deepEqual(page.sent, [{ type: 'openApp' }, { type: 'openApp' }]);
+  assert.ok(page.host());
+});
+
+test('corner timer: hide removes it; a later warning, reminder or aborted prompt replaces it', () => {
+  const page = load();
+  showCorner(page);
+  page.message({ type: 'hide' });
+  assert.equal(page.host(), null);
+  assert.equal(page.intervals.size, 0);
+
+  showCorner(page);
+  showFull(page);
+  assert.equal(page.documentElement.children.length, 1);
+  assert.equal(plate(page), null);
+  assert.equal(page.heading().textContent, HEADING);
+  assert.equal(page.intervals.size, 1);
+
+  for (const message of [
+    { type: 'showReminder', gainMin: 25, buildingType: 2, buildingName: 'naustet', minutes: 25, required: 120 },
+    { type: 'showAborted', buildingType: 2, buildingName: 'naustet', minutes: 85, required: 120, lengthMin: 25 },
+  ]) {
+    const p = load();
+    showCorner(p);
+    p.message(message);
+    assert.equal(p.documentElement.children.length, 1, message.type);
+    assert.equal(plate(p), null, message.type);
+    assert.ok(p.byClass('dialog'), message.type);
+    assert.equal(p.keyListeners.length, 1, message.type);
+  }
+
+  // And back: leaving the warning shows the plate again in place of the window.
+  showCorner(page);
+  assert.ok(plate(page));
+  assert.equal(page.byClass('scrim'), null);
+  assert.equal(page.keyListeners.length, 0);
+});
+
+test('corner timer: never on the extension\'s own pages', () => {
+  const page = load({ global: { location: { protocol: 'chrome-extension:' } } });
+  showCorner(page);
+  assert.equal(page.host(), null);
+  const web = load({ global: { location: { protocol: 'https:' } } });
+  showCorner(web);
+  assert.ok(web.host());
+});
+
+test('corner timer: after the page detached the host, an identical repeat rebuilds it and the heartbeat drops it', () => {
+  const page = load();
+  const endsAt = page.now + 10 * 60000;
+  showCorner(page, endsAt);
+  page.host().remove();
+  showCorner(page, endsAt);
+  assert.ok(page.host());
+  assert.equal(page.host().isConnected, true);
+  assert.equal(page.documentElement.children.length, 1);
+  assert.equal(page.intervals.size, 1);
+  assert.equal(page.heartbeats.size, 1);
+
+  const dropped = load();
+  showCorner(dropped);
+  dropped.host().remove();
+  dropped.advance(1000);
+  assert.equal(dropped.intervals.size, 0);
+  assert.equal(dropped.heartbeats.size, 0);
+  assert.equal(dropped.listeners.length, 1, 'still listening for the next command');
+  showCorner(dropped);
+  assert.ok(dropped.host());
+});
+
+test('corner timer: hidden when printing', () => {
+  const page = load();
+  showCorner(page);
+  assert.match(page.style(), /@media print \{ \.corner \{ display: none; \} \}/);
+});
+
+test('corner timer: a bfcache restore drops it; an orphaned overlay tears it down', () => {
+  const page = load();
+  showCorner(page);
+  page.pageshow(true);
+  assert.equal(page.host(), null);
+
+  const orphan = load();
+  showCorner(orphan);
+  orphan.chrome.runtime.id = undefined;
+  orphan.advance(1000);
+  assert.equal(orphan.host(), null);
+  assert.equal(orphan.listeners.length, 0);
+  assert.equal(orphan.intervals.size, 0);
 });

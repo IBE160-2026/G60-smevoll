@@ -1,5 +1,5 @@
 // Effect handlers (AD-19), one per EFFECTS key, run in list order after the save.
-// overlay, hide, hideAll and checkActiveTab are real from Story 2.2; openFullscreen logs until Epic 4.
+// overlay, hide, hideAll and checkActiveTab are real from Story 2.2; openFullscreen logs until Story 4.4.
 // Failed Chrome calls are caught and logged to the console only; tab and scripting failures are logged
 // with fixed text and the tabId only (never a URL, hostname or the error object).
 
@@ -55,10 +55,13 @@ function notBuilt(effect) {
   console.log('effect not built yet', effect);
 }
 
-// The command as sent to the overlay: a copy with buildingName / nextBuildingName added.
+// The command as sent to the overlay: a copy with buildingName / nextBuildingName added. The corner
+// timer gets the capitalised display name, as in the HUD («Naust»); the windows the definite form.
 export function overlayMessage(command) {
   const message = { ...command };
-  if (NAMED_COMMANDS.has(command.type)) {
+  if (command.type === COMMANDS.showCornerTimer) {
+    message.buildingName = buildingName(command.buildingType, 'display');
+  } else if (NAMED_COMMANDS.has(command.type)) {
     message.buildingName = buildingName(command.buildingType, 'definite');
     if (Object.hasOwn(command, 'nextBuildingType')) {
       message.nextBuildingName = buildingName(command.nextBuildingType, 'definite');
@@ -68,6 +71,8 @@ export function overlayMessage(command) {
 }
 
 // Inject the overlay into the tab's top frame, then send it the command. No send after a failed injection.
+// The corner timer is sent to every normal page, so its injection failures (chrome://, the Web Store, the
+// PDF viewer, the Focus App tab) are expected and stay quiet (AD-9).
 async function showOverlay({ tabId, command }) {
   if (command === null || typeof command !== 'object') {
     console.error('overlay: no command for tab', tabId);
@@ -81,7 +86,7 @@ async function showOverlay({ tabId, command }) {
       injectImmediately: true,
     });
   } catch {
-    console.error('overlay: injection failed in tab', tabId);
+    if (command.type !== COMMANDS.showCornerTimer) console.error('overlay: injection failed in tab', tabId);
     return;
   }
   try {

@@ -20,6 +20,11 @@
 // double-injection guard is orphan-aware: a live instance makes a second run return at once, a dead
 // one is torn down and replaced. A page restored from the back/forward cache drops any shown window
 // without sending anything; the shell's next pageShown shows it again if it still applies.
+// Story 4.3: the corner timer. showCornerTimer { endsAt, buildingName } shows a small opaque plate fixed
+// bottom-right with the remaining time (as the HUD: m:ss, h:mm:ss from one hour) and the building name.
+// It is one button («Åpne Focus App, ‹tid› igjen») that sends openApp; no scrim, no key capture, no
+// motion. It removes itself at 0:00, is replaced by any later show* and removed by hide. A repeat with the
+// same endsAt and name is a no-op. Never shown on the extension's own pages.
 
 (() => {
   // A second injection into a page with a live instance returns at once, so there is one root and
@@ -58,6 +63,8 @@
   const START_SESSION = 'startSession';
   const SHOW_REMINDER = 'showReminder';
   const CHOOSE_BREAK = 'chooseBreak';
+  const SHOW_CORNER_TIMER = 'showCornerTimer';
+  const OPEN_APP = 'openApp';
 
   const WARNING_SECONDS = 10;
   const UPDATE_MS = 250;
@@ -122,6 +129,16 @@
     '.btn:focus-visible { outline: 2px solid #e3b04b; outline-offset: 3px; }',
     '.sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;',
     '  clip: rect(0 0 0 0); white-space: nowrap; border: 0; }',
+    // Corner timer (Story 4.3, UX-DR16): the Fjord Panel plate, bottom-right, above the page.
+    '.corner { position: fixed; right: 16px; bottom: 16px; z-index: 2147483647; box-sizing: border-box; margin: 0;',
+    '  display: flex; flex-direction: column; align-items: flex-end; gap: 2px; min-width: 88px; padding: 8px 14px;',
+    '  background: #122a3e; border: 1px solid #2c5470; border-radius: 10px; box-shadow: 0 8px 20px -8px rgba(5,15,25,.6);',
+    `  color: #eef3f6; font: 500 13px/1.25 ${FONT}; text-align: right; cursor: pointer; pointer-events: auto; }`,
+    '.corner:hover { border-color: #b4c8d6; }',
+    '.corner:focus-visible { outline: 2px solid #e3b04b; outline-offset: 3px; }',
+    `.corner-time { display: block; font: 700 20px/1.1 ${FONT}; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }`,
+    '.corner-name { display: block; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;',
+    '  color: #b4c8d6; }',
     '@media (max-width: 479.98px) {',
     '  .dialog { padding: 20px; gap: 16px; }',
     '  .head { padding-right: 36px; }',
@@ -131,6 +148,7 @@
     '  .figure { font-size: 44px; }',
     '  .heading { font-size: 22px; }',
     '}',
+    '@media print { .corner { display: none; } }',
     '@media (prefers-reduced-motion: reduce) {',
     '  .dialog, .figure.pulse-a, .figure.pulse-b { animation: none; }',
     '  .drain { stroke-dashoffset: 0 !important; transition: none; }',
@@ -442,6 +460,8 @@
   let shownReminder = null; // the shown reminder's payload key; a repeat with the same key is a no-op
   let expiredDeadline = null;
   let shownFigure = null;
+  let shownCorner = null; // the shown corner timer's `endsAt|name`; a repeat with the same key is a no-op
+  let corner = null; // { plate, time, endsAt, text } while the corner timer is shown
   let pulseB = false;
   let announced = new Set();
 
@@ -595,6 +615,8 @@
     ui = null;
     mode = null;
     shownReminder = null;
+    shownCorner = null;
+    corner = null;
     renderSeq += 1;
     resetCountdown();
   }
@@ -741,8 +763,13 @@
   const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1);
   const isName = (value) => typeof value === 'string' && value !== '';
 
-  // Stops the warning's countdown before an in-place mode change and empties the live region.
+  // Stops the warning's countdown before an in-place mode change and empties the live region. The
+  // corner timer is no window to change in place: it is removed, and the caller builds a fresh one.
   function leaveCountdown() {
+    if (mode === 'corner') {
+      remove();
+      return;
+    }
     stopTimer();
     resetCountdown();
     if (frame !== null) frame.live.textContent = '';
@@ -866,11 +893,82 @@
     announceOnce(heading, 'Økta er ferdig.', seq);
   }
 
+  // ---------- Corner timer ----------
+
+  // m:ss below one hour, h:mm:ss from one hour; seconds rounded up, never negative. A copy of formatClock
+  // in pages/app/hud.js (the overlay imports nothing); tests/overlay.test.js checks both agree.
+  function formatClock(ms) {
+    const total = Math.ceil(Math.max(0, ms) / 1000);
+    const h = Math.floor(total / 3600);
+    const m = Math.floor((total % 3600) / 60);
+    const s = String(total % 60).padStart(2, '0');
+    return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
+  }
+
+  // The extension's own pages (the Focus App tab) never get the corner timer.
+  function onExtensionPage() {
+    try {
+      return globalThis.location?.protocol === 'chrome-extension:';
+    } catch {
+      return false;
+    }
+  }
+
+  // Each update: the time left from endsAt; at 0:00 the plate removes itself.
+  function updateCorner() {
+    if (mode !== 'corner' || corner === null) return;
+    const left = corner.endsAt - Date.now();
+    if (left <= 0) {
+      remove();
+      return;
+    }
+    const text = formatClock(left);
+    if (text === corner.text) return;
+    corner.text = text;
+    corner.time.textContent = text;
+    corner.plate.setAttribute('aria-label', `Åpne Focus App, ${text} igjen`);
+  }
+
+  function showCornerTimer(message) {
+    const { endsAt, buildingName } = message;
+    if (!Number.isFinite(endsAt) || onExtensionPage()) return;
+    const name = isName(buildingName) ? buildingName : '';
+    const key = `${endsAt}|${name}`;
+    // Route changes and rechecks on a shown plate neither rebuild it nor move focus.
+    if (mode === 'corner' && key === shownCorner && !detached()) return;
+    remove();
+    if (endsAt - Date.now() <= 0) return;
+
+    host = document.createElement('div');
+    host.setAttribute('style', 'all: initial !important;');
+    const root = host.attachShadow({ mode: 'closed' });
+    const plate = el('button', 'corner');
+    plate.setAttribute('type', 'button');
+    const time = el('span', 'corner-time');
+    plate.append(time);
+    if (name !== '') plate.append(el('span', 'corner-name', name));
+    // Each click sends once; the reducer answers with focusApp.
+    plate.addEventListener('click', () => send(OPEN_APP));
+    root.append(el('style', '', STYLE), plate);
+
+    frame = { root, dialog: null, live: null };
+    mode = 'corner';
+    shownCorner = key;
+    renderSeq += 1;
+    corner = { plate, time, endsAt, text: null };
+    updateCorner();
+    document.documentElement.append(host);
+    stopHeartbeat();
+    heartbeat = setInterval(beat, HEARTBEAT_MS);
+    timer = setInterval(updateCorner, UPDATE_MS);
+  }
+
   function onMessage(message) {
     if (message === null || typeof message !== 'object') return false;
     if (message.type === SHOW_WARNING) showWarning(message);
     else if (message.type === SHOW_ABORTED) showAborted(message);
     else if (message.type === SHOW_REMINDER) showReminder(message);
+    else if (message.type === SHOW_CORNER_TIMER) showCornerTimer(message);
     else if (message.type === HIDE && mode !== 'aborted') remove();
     return false;
   }

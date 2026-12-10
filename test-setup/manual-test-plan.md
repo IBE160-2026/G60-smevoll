@@ -1288,3 +1288,63 @@ Innstillinger har en gruppe «Lyd» under lengdefeltene med to brytere: «Lyd n�
 - **Steg:**
   1. Med begge lydene på: utløs varselet (MT-4.2-04 steg 2), og la en forkortet økt bli ferdig.
 - **Forventet resultat:** Varseltonen er én lav, dempet tone under ett sekund, tydelig forskjellig fra (lavere og kortere enn) sluttonen. Ingen melodi, stigende toner, akkord eller fanfare; den oppleves som en nøytral beskjed, ikke en belønning.
+
+## Story 4.3: Hjørnetidtakeren
+
+Innstillinger har en radiogruppe «Tidtaker under økta» mellom «Lengde» og «Lyd» med «Hjørne» (standard), «Fullskjerm» og «Skjult». Med «Hjørne» viser vanlige nettsider en liten, mørk plate nederst til høyre med gjenværende tid (`m:ss`, eller `t:mm:ss` fra én time) og navnet på bygget. Platen er én knapp som åpner Focus App. «Fullskjerm» skjuler hjørnetidtakeren; selve fullskjermvinduet kommer i Story 4.4. Lagret verdi: `(await chrome.storage.local.get('settings')).settings.timerDisplay` i service worker-konsollen. Bruk snarveien fra Story 1.5 for å forkorte økter, og sidene i `test-setup/test-blocklist.md`.
+
+### MT-4.3-01 — Radiogruppen, standardverdi og tastatur
+
+- **Krav:** FR-2, FR-3, UX-DR19, UX-DR24
+- **Steg:**
+  1. Åpne Innstillinger.
+  2. Trykk Tab til radiogruppen og bruk pil ned og pil opp.
+  3. Klikk på teksten «Hjørne».
+- **Forventet resultat:** Steg 1: rekkefølgen er «Øktlengde», «Pauselengde», «Tidtaker under økta» med «Hjørne», «Fullskjerm», «Skjult», så «Lyd». «Hjørne» er valgt. Steg 2: valget flytter seg med piltastene, fokusringen er gull, og «Lagret» vises under gruppen for hvert valg; `timerDisplay` i konsollen følger. Steg 3: «Hjørne» er valgt og lagret. Ingen Lagre-knapp, ingen dialog.
+
+### MT-4.3-02 — Tidtakeren vises ved fanebytte og teller riktig
+
+- **Krav:** FR-3, AD-9, AD-20
+- **Steg:**
+  1. Med «Hjørne»: start en økt i Focus App-fanen.
+  2. Bytt til en fane med en vanlig nettside (f.eks. `https://no.wikipedia.org/`). Følg med i ti sekunder.
+  3. Klikk en lenke på siden (ny side i samme fane). Bytt så til en annen vanlig fane.
+  4. Sammenlign tiden med Byen i Focus App-fanen.
+- **Forventet resultat:** Steg 2: innen ett sekund vises platen nederst til høyre med tiden (f.eks. «24:51») og navnet på bygget (f.eks. «Stabbur»), og tiden teller ned hvert sekund. Den bruker systemskrift og har ingen andre knapper. Steg 3: platen kommer tilbake på den nye siden og på den andre fanen innen ett sekund. Steg 4: samme tid som Byen (høyst ett sekunds forskjell). Focus App-fanen viser aldri platen.
+
+### MT-4.3-03 — Skjult under varselet, tilbake etterpå
+
+- **Krav:** FR-3, AD-9
+- **Steg:**
+  1. Med platen synlig: åpne `https://www.youtube.com/` i den aktive fanen.
+  2. Gå tilbake (Tilbake-knappen) til en ikke-blokkert side før tallet når 0.
+  3. Åpne YouTube igjen, og bytt til en annen, ikke-blokkert fane før tallet når 0.
+- **Forventet resultat:** Steg 1: bare varselvinduet vises; ingen plate samtidig. Steg 2: varselet forsvinner, og platen vises igjen på siden. Steg 3: platen vises på den andre fanen; YouTube-fanen har ingenting.
+
+### MT-4.3-04 — «Skjult» og «Fullskjerm» midt i økta
+
+- **Krav:** FR-3, AD-15
+- **Steg:**
+  1. Med en økt i gang og platen synlig på en vanlig fane: åpne Innstillinger i et eget vindu ved siden av, og velg «Skjult». Klikk så i vinduet med den vanlige fanen.
+  2. Bytt mellom noen vanlige faner.
+  3. Velg «Hjørne» igjen i Innstillinger-vinduet, og klikk i vinduet med den vanlige fanen. Gjør det samme med «Fullskjerm».
+- **Forventet resultat:** Steg 1: platen forsvinner senest når vinduet med siden får fokus (endringen sjekker bare den aktive fanen i det sist brukte vinduet; andre faner oppdateres når de blir aktive). Steg 2: ingen plate på noen fane. Steg 3: med «Hjørne» kommer platen tilbake når vinduet får fokus; med «Fullskjerm» forsvinner den igjen (fullskjermvinduet kommer i Story 4.4). Økta og tiden er uendret hele veien.
+
+### MT-4.3-05 — Klikk eller tastatur åpner appen
+
+- **Krav:** FR-3, UX-DR16, UX-DR24
+- **Steg:**
+  1. Med platen synlig: klikk på den.
+  2. Gå tilbake til en vanlig fane. Trykk Tab til platen (etter sidens egne lenker) og trykk Enter. Gjenta med mellomrom.
+  3. Lukk Focus App-fanen, gå til en vanlig fane og klikk på platen.
+- **Forventet resultat:** Steg 1 og 2: Focus App-fanen kommer fram på Byen. Platen har gull fokusring, og en skjermleser leser «Åpne Focus App, ‹tid› igjen». Siden under får tastene som før når platen ikke har fokus. Steg 3: en ny Focus App-fane åpnes.
+
+### MT-4.3-06 — Ingen plate der den ikke hører hjemme
+
+- **Krav:** FR-3, AD-9, NFR-6
+- **Steg:**
+  1. Med en økt i gang: åpne `chrome://extensions`, Chrome Nettmarked og en PDF-fil i Chrome.
+  2. Se i service worker-konsollen.
+  3. La en forkortet økt bli ferdig mens en vanlig fane er aktiv. Stopp også en økt mens platen vises.
+  4. Lukk Chrome midt i en økt, vent minst ett minutt, og åpne den igjen.
+- **Forventet resultat:** Steg 1: ingen plate på noen av sidene. Steg 2: ingen feilmeldinger om dette (mislykket innsetting av tidtakeren er forventet). Steg 3: platen forsvinner ved 0:00 og når økta stoppes; ingen plate i valget, under pausen eller når ingen økt går. Steg 4: platen viser den forskjøvne sluttiden (samme som Byen), ikke den gamle.

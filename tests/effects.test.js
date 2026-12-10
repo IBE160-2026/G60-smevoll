@@ -124,6 +124,36 @@ test('overlay: a failed injection is logged without the URL, nothing is sent, la
   assert.ok(logged[0].includes(3));
 });
 
+// Story 4.3 (AD-20 as amended): the corner timer gets the display name, as in the HUD.
+const CORNER = Object.freeze({ type: 'showCornerTimer', endsAt: 1_000_000, buildingType: 2 });
+
+test('overlayMessage: showCornerTimer gets the capitalised display name and keeps endsAt and the number', () => {
+  assert.deepEqual(overlayMessage(CORNER), { ...CORNER, buildingName: 'Naust' });
+  const names = [1, 2, 3, 4, 5, 6].map((buildingType) => overlayMessage({ ...CORNER, buildingType }).buildingName);
+  assert.deepEqual(names, ['Stabbur', 'Naust', 'Våningshus', 'Låve', 'Fyr', 'Brygge']);
+  assert.equal(overlayMessage({ ...CORNER, buildingType: 9 }).buildingName, undefined);
+  const command = { ...CORNER };
+  overlayMessage(command);
+  assert.deepEqual(command, CORNER);
+});
+
+test('overlay: showCornerTimer is injected and sent like the windows', async () => {
+  withChrome();
+  await HANDLERS.overlay({ type: 'overlay', tabId: 8, command: CORNER });
+  assert.deepEqual(tabCalls, [
+    ['executeScript', { target: { tabId: 8, frameIds: [0] }, files: ['overlay/overlay.js'], injectImmediately: true }],
+    ['sendMessage', 8, { ...CORNER, buildingName: 'Naust' }],
+  ]);
+  assert.deepEqual(logged, []);
+});
+
+test('overlay: a failed corner timer injection (chrome://, Web Store, PDF, app tab) stays quiet and sends nothing', async () => {
+  withChrome({ fail: { inject: true } });
+  await HANDLERS.overlay({ type: 'overlay', tabId: 8, command: CORNER });
+  assert.deepEqual(tabCalls.map(([name]) => name), ['executeScript']);
+  assert.deepEqual(logged, []);
+});
+
 test('overlay: a failed send is logged with fixed text and the tabId only', async () => {
   withChrome({ fail: { send: true } });
   await HANDLERS.overlay({ type: 'overlay', tabId: 5, command: WARNING });

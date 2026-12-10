@@ -1,4 +1,4 @@
-// Story 4.1 (FR-2) and Story 4.2 (FR-5, FR-6), UX-DR19/22/24: the Innstillinger view in pages/app/settings.js.
+// Story 4.1 (FR-2), Story 4.2 (FR-5, FR-6) and Story 4.3 (FR-3), UX-DR19/22/24: the Innstillinger view in pages/app/settings.js.
 import { test, mock, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -11,6 +11,7 @@ import {
   parseMinutes,
   LENGTH_FIELDS,
   SOUND_SWITCHES,
+  TIMER_DISPLAYS,
   SAVED_MS,
 } from '../extension/pages/app/settings.js';
 import { initialState } from '../extension/core/state.js';
@@ -95,8 +96,8 @@ test('viewHtml: heading, «Øktlengde» and «Pauselengde» as whole-minute numb
   assert.match(html, /<p id="settings-lengthMin-message" class="settings-message" data-message="lengthMin" aria-live="polite"><\/p>/);
   assert.match(html, /data-saved="lengthMin" role="status"/);
   assert.match(textOf(html), /Endringer gjelder fra neste økt eller pause\./);
-  // No Save button, no confirmation, nothing from later stories yet.
-  assert.doesNotMatch(html, /<button|<form|Lagre\b|type="radio"|Tidtaker|presentasjon/);
+  // No Save button, no confirmation, nothing from Epic 5 yet.
+  assert.doesNotMatch(html, /<button|<form|Lagre\b|presentasjon/);
   assert.doesNotMatch(html, /!/);
 });
 
@@ -391,4 +392,118 @@ test('switches: disabled until the first snapshot; a snapshot without the key le
   assert.equal(input.checked, true);
   view({ ...snapshot(), settings: {} });
   assert.equal(input.checked, true, 'not forced off by a missing value');
+});
+
+// --- Story 4.3: «Tidtaker under økta» (FR-3) ------------------------------------------
+
+const radio = (t, value) => t.root.querySelector(`[data-display="${value}"]`);
+const displaySaved = (t) => t.root.querySelector('[data-saved="timerDisplay"]');
+const checkedDisplay = (t) => TIMER_DISPLAYS.map((d) => d.value).filter((v) => radio(t, v).checked);
+
+// Chooses a display like a click or an arrow key: the new radio is checked, the others not, then change.
+async function choose(t, value) {
+  for (const d of TIMER_DISPLAYS) radio(t, d.value).checked = d.value === value;
+  radio(t, value).dispatch('change');
+  await flush();
+}
+
+test('viewHtml: «Tidtaker under økta» is a native radio group between the length fields and the sound switches', () => {
+  const html = viewHtml();
+  assert.deepEqual(TIMER_DISPLAYS.map((d) => [d.value, d.label]), [
+    ['corner', 'Hjørne'], ['fullscreen', 'Fullskjerm'], ['hidden', 'Skjult'],
+  ]);
+  const order = ['>Pauselengde</label>', '>Tidtaker under økta</legend>', '>Hjørne</label>', '>Fullskjerm</label>',
+    '>Skjult</label>', '>Lyd</h2>', '>Lyd når økta eller pausen er ferdig</label>'].map((part) => html.indexOf(part));
+  assert.ok(order.every((i) => i > 0), 'all parts present');
+  assert.deepEqual([...order].sort((a, b) => a - b), order, 'fixed order');
+  assert.match(html, /<fieldset class="settings-group settings-radios" aria-describedby="settings-timerDisplay-saved">/);
+  for (const { value, label } of TIMER_DISPLAYS) {
+    assert.match(html, new RegExp(`<input id="settings-timerDisplay-${value}" class="settings-radio" data-display="${value}" type="radio" name="timerDisplay" value="${value}" disabled>`));
+    assert.match(html, new RegExp(`<label class="settings-radio-label" for="settings-timerDisplay-${value}">${label}</label>`));
+  }
+  assert.match(html, /<span id="settings-timerDisplay-saved" class="settings-saved" data-saved="timerDisplay" role="status"><\/span>/);
+  assert.equal((html.match(/name="timerDisplay"/g) ?? []).length, 3);
+});
+
+test('timer display: disabled until the first snapshot, then checked from the snapshot (default «Hjørne»)', () => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  const doc = createDoc();
+  const root = fakeElement(doc, 'main', { id: 'settings' });
+  const view = createSettingsView({ root, doc, send: async () => ({ ok: true }), log: () => {} });
+  const t = { root };
+  for (const d of TIMER_DISPLAYS) assert.equal(radio(t, d.value).hasAttribute('disabled'), true);
+  view(snapshot());
+  for (const d of TIMER_DISPLAYS) assert.equal(radio(t, d.value).hasAttribute('disabled'), false);
+  assert.deepEqual(checkedDisplay(t), ['corner']);
+  view(snapshot({ timerDisplay: 'hidden' }));
+  assert.deepEqual(checkedDisplay(t), ['hidden']);
+  // A snapshot without a known value leaves the choice as it is.
+  view({ ...snapshot(), settings: {} });
+  view(snapshot({ timerDisplay: 'Hjørne' }));
+  assert.deepEqual(checkedDisplay(t), ['hidden']);
+});
+
+test('timer display: a choice sends updateSettings { timerDisplay } and shows «Lagret» for about 2 s', async () => {
+  const t = setup();
+  await choose(t, 'hidden');
+  assert.deepEqual(t.sent, [{ type: 'updateSettings', timerDisplay: 'hidden' }]);
+  assert.equal(displaySaved(t).textContent, 'Lagret');
+  assert.equal(t.part('lengthMin').saved.textContent, '');
+  assert.deepEqual(checkedDisplay(t), ['hidden'], 'stays before its snapshot arrives');
+  t.view(snapshot({ timerDisplay: 'hidden' }));
+  assert.deepEqual(checkedDisplay(t), ['hidden']);
+  mock.timers.tick(SAVED_MS);
+  assert.equal(displaySaved(t).textContent, '');
+  await choose(t, 'fullscreen');
+  assert.deepEqual(t.sent[1], { type: 'updateSettings', timerDisplay: 'fullscreen' });
+  // A change event on a radio that is not checked (the one being left) sends nothing.
+  radio(t, 'corner').dispatch('change');
+  await flush();
+  assert.equal(t.sent.length, 2);
+  assert.equal(t.log.mock.callCount(), 0);
+});
+
+test('timer display: a failed send, a rejection or a thrown error shows the stored choice again and logs once', async () => {
+  for (const reply of [() => undefined, () => ({ ok: false, reason: 'outOfRange' }), () => { throw new Error('gone'); }]) {
+    const u = setup({ reply, settings: { timerDisplay: 'corner' } });
+    await choose(u, 'hidden');
+    assert.deepEqual(u.sent, [{ type: 'updateSettings', timerDisplay: 'hidden' }]);
+    assert.deepEqual(checkedDisplay(u), ['corner']);
+    assert.equal(displaySaved(u).textContent, '');
+    assert.equal(u.log.mock.callCount(), 1);
+  }
+});
+
+test('timer display: a snapshot does not move the choice while its change is pending; the latest reply decides', async () => {
+  const releases = [];
+  const t = setup({ reply: () => new Promise((resolve) => releases.push(resolve)) });
+  for (const d of TIMER_DISPLAYS) radio(t, d.value).checked = d.value === 'hidden';
+  radio(t, 'hidden').dispatch('change');
+  t.view(snapshot({ timerDisplay: 'corner' }));
+  assert.deepEqual(checkedDisplay(t), ['hidden'], 'an older snapshot does not move it back');
+  for (const d of TIMER_DISPLAYS) radio(t, d.value).checked = d.value === 'fullscreen';
+  radio(t, 'fullscreen').dispatch('change');
+  releases[0]({ ok: true });
+  await flush();
+  assert.equal(displaySaved(t).textContent, '', 'the first reply is superseded');
+  releases[1]({ ok: true });
+  await flush();
+  assert.deepEqual(checkedDisplay(t), ['fullscreen']);
+  assert.equal(displaySaved(t).textContent, 'Lagret');
+  // Not pending any more: a change from another tab moves the choice.
+  t.view(snapshot({ timerDisplay: 'corner' }));
+  assert.deepEqual(checkedDisplay(t), ['corner']);
+});
+
+test('timer display styles: fieldset without frame, gold accent, 24px radios, rows at least 48px, no outline override', () => {
+  const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'extension', 'pages', 'app', 'app.css'), 'utf8');
+  const rules = cssRules(css);
+  const group = findRule(rules, '.settings-radios').decls;
+  assert.equal(group.get('border'), '0');
+  assert.equal(group.get('padding'), '0');
+  const box = findRule(rules, '.settings-radio').decls;
+  assert.equal(box.get('accent-color'), 'var(--color-gold)');
+  assert.equal(box.get('width'), '24px');
+  assert.equal(findRule(rules, '.settings-radio-row').decls.get('min-height'), '48px');
+  assert.doesNotMatch(css, /settings-radio[^{]*\{[^}]*outline:\s*none/);
 });

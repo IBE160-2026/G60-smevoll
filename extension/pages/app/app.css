@@ -529,6 +529,42 @@ body {
   cursor: pointer;
 }
 
+/* Timer display (Story 4.3, UX-DR19, UX-DR24): a native radio group, laid out like the switch rows. The
+   fieldset loses its browser frame; the legend looks like the other group titles. */
+.settings-radios {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.settings-radios > legend {
+  padding: 0;
+  margin-bottom: var(--space-md);
+}
+
+.settings-radio-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 48px;
+}
+
+.settings-radio {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--color-gold);
+  cursor: pointer;
+}
+
+.settings-radio-label {
+  flex: 0 1 auto;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
 @media (max-width: 1000px) {
   /* Three tabs and the streak may not fit on one 64px row just above 620px: the streak then wraps to its
      own row instead of overflowing (Story 4.1). When it all fits the bar stays one 64px row. */

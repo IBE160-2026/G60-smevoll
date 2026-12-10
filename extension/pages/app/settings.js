@@ -1,9 +1,10 @@
-// Innstillinger view (Story 4.1, FR-2; Story 4.2, FR-5/FR-6; UX-DR19/22/24): pure markup helpers plus a DOM binder.
+// Innstillinger view (Story 4.1, FR-2; Story 4.2, FR-5/FR-6; Story 4.3, FR-3; UX-DR19/22/24): pure markup helpers
+// plus a DOM binder.
 // The view keeps no copy of the settings beyond the latest snapshot and never writes storage (AD-1): each
-// committed field or toggled switch sends updateSettings and «Lagret» shows on { ok: true }. A rejected length
-// shows an inline message; a switch that was not saved shows the stored value again.
-// Fixed order (Story 4.2): length fields, the timer display (Story 4.3, goes between), the two sound switches,
-// and last «For presentasjon» (Story 5.2).
+// committed field, chosen timer display or toggled switch sends updateSettings and «Lagret» shows on { ok: true }.
+// A rejected length shows an inline message; a display choice or switch that was not saved shows the stored value
+// again. Fixed order: length fields, the timer display radios, the two sound switches, and last «For presentasjon»
+// (Story 5.2).
 import { INTENTS, REASONS } from '../../shared/messages.js';
 
 export const SAVED_MS = 2000;
@@ -11,6 +12,13 @@ export const SAVED_MS = 2000;
 export const LENGTH_FIELDS = Object.freeze([
   Object.freeze({ key: 'lengthMin', label: 'Øktlengde', min: 10, max: 240 }),
   Object.freeze({ key: 'breakMin', label: 'Pauselengde', min: 1, max: 60 }),
+]);
+
+// The timer display choices (Story 4.3): native radios in one group, each sending its value.
+export const TIMER_DISPLAYS = Object.freeze([
+  Object.freeze({ value: 'corner', label: 'Hjørne' }),
+  Object.freeze({ value: 'fullscreen', label: 'Fullskjerm' }),
+  Object.freeze({ value: 'hidden', label: 'Skjult' }),
 ]);
 
 // The sound switches (Story 4.2): native checkboxes with role="switch", each sending its boolean.
@@ -67,6 +75,16 @@ function switchHtml(item) {
   ].join('');
 }
 
+function radioHtml(item) {
+  const id = `settings-timerDisplay-${item.value}`;
+  return [
+    '<div class="settings-radio-row">',
+    `<input id="${id}" class="settings-radio" data-display="${item.value}" type="radio" name="timerDisplay" value="${item.value}" disabled>`,
+    `<label class="settings-radio-label" for="${id}">${item.label}</label>`,
+    '</div>',
+  ].join('');
+}
+
 export function viewHtml() {
   return [
     '<section class="panel settings-panel" aria-labelledby="settings-title">',
@@ -76,6 +94,11 @@ export function viewHtml() {
     '<p id="settings-lengths-note" class="settings-note">Endringer gjelder fra neste økt eller pause.</p>',
     ...LENGTH_FIELDS.map(fieldHtml),
     '</div>',
+    '<fieldset class="settings-group settings-radios" aria-describedby="settings-timerDisplay-saved">',
+    '<legend class="t-title settings-group-title">Tidtaker under økta</legend>',
+    ...TIMER_DISPLAYS.map(radioHtml),
+    '<span id="settings-timerDisplay-saved" class="settings-saved" data-saved="timerDisplay" role="status"></span>',
+    '</fieldset>',
     '<div class="settings-group" role="group" aria-labelledby="settings-sounds-title">',
     '<h2 id="settings-sounds-title" class="t-title settings-group-title">Lyd</h2>',
     ...SOUND_SWITCHES.map(switchHtml),
@@ -243,9 +266,56 @@ export function createSettingsView({
     };
   });
 
+  // Timer display (Story 4.3): the same rules as a switch, for the whole radio group. Native radios move the
+  // choice with the arrow keys and fire change on the newly checked one.
+  const radios = TIMER_DISPLAYS.map((item) => ({ value: item.value, input: root.querySelector(`[data-display="${item.value}"]`) }));
+  const display = (() => {
+    const { show: showSaved, hide: hideSaved } = savedIndicator(root.querySelector('[data-saved="timerDisplay"]'));
+    let seq = 0;
+    let pending = false;
+    const restore = () => {
+      const value = latest?.settings?.timerDisplay;
+      if (!TIMER_DISPLAYS.some((item) => item.value === value)) return;
+      for (const { value: own, input } of radios) input.checked = own === value;
+    };
+
+    for (const { value, input } of radios) {
+      input.addEventListener('change', async () => {
+        if (input.checked !== true) return;
+        const mine = ++seq;
+        pending = true;
+        let reply;
+        let failed = false;
+        try {
+          reply = await send({ type: INTENTS.updateSettings, timerDisplay: value });
+        } catch (error) {
+          failed = true;
+          log('Focus App: updateSettings failed', error);
+        }
+        if (mine !== seq) return;
+        pending = false;
+        if (reply?.ok === true) {
+          showSaved();
+          return;
+        }
+        hideSaved();
+        if (!failed) log('Focus App: updateSettings was not accepted', reply);
+        restore();
+      });
+    }
+
+    return {
+      render() {
+        if (latest !== null) for (const { input } of radios) input.removeAttribute('disabled');
+        if (!pending) restore();
+      },
+    };
+  })();
+
   return function settingsView(snapshot) {
     latest = snapshot;
     for (const b of bindings) b.render();
+    display.render();
     for (const s of switches) s.render();
   };
 }
