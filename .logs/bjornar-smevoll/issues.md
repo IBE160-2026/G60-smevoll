@@ -115,5 +115,6 @@
 - [x] 2026-12-10 [roeyktest-v1](970-2026-12-10-18-00-58-roeyktest-v1.md) — MT-5.4-04: kjør README-testen i en ny Chrome-profil på denne PC-en, eller begrunn at den er utelatt (løst 2026-12-10: bestått)
 - [x] 2026-12-14 [refleksjonsrapport](969-2026-12-14-15-53-13-refleksjonsrapport.md) — rapporten nevner ikke at den er skrevet med hjelp fra Claude Code; vurder å si det (løst 2026-12-14: lagt inn i 2.2)
 - [ ] 2026-12-14 [refleksjonsrapport](969-2026-12-14-15-53-13-refleksjonsrapport.md) — rapporten er ca. 2650 ord, under forventet 3000–5000
-- [ ] 2026-12-14 [refleksjonsrapport](969-2026-12-14-15-53-13-refleksjonsrapport.md) — les gjennom vedlegg-prompter.md før commit
-- [ ] 2026-12-14 [refleksjonsrapport](969-2026-12-14-15-53-13-refleksjonsrapport.md) — commit og push rapport, vedlegg og endringene i PRD/README/testplan før innlevering
+- [ ] 2026-12-14 [refleksjonsrapport](969-2026-12-14-15-53-13-refleksjonsrapport.md) — les gjennom vedlegg-prompter.md (pushet til offentlig repo)
+- [x] 2026-12-14 [refleksjonsrapport](969-2026-12-14-15-53-13-refleksjonsrapport.md) — commit og push rapport, vedlegg og endringene i PRD/README/testplan før innlevering (løst 2026-12-14: pushet; rapporten lastes opp til skolen i stedet)
+- [ ] 2026-12-14 [refleksjonsrapport](969-2026-12-14-15-53-13-refleksjonsrapport.md) — last opp rapporten til skolen; lenkene i punkt 8 er relative og virker ikke utenfor repoet

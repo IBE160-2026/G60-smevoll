@@ -15,9 +15,9 @@ Gå gjennom `reflection-report-template.md` punkt for punkt og lage refleksjonsr
 - `vedlegg-prompter.md`: 282 innslag fra 17 økter (16.11–14.12), også rapportøkten. «AI» er endret til «KI» i brukerens prompter og svar.
 - Setning om at rapporten er laget med hjelp fra Claude Code er lagt inn i 2.2.
 - SM-1 i PRD-en (med `.memlog.md`), README og testplanen krever nå bare røyktesten på 13 tester, datert endring etter v1.0.0. `npm test`: 765/765 bestått.
-- Rapporten, vedlegget og endringene over er ikke committet.
+- Committet og pushet til main: SM-1-endringene og malen (340af3d), vedlegget uten studentnummer (85ae20a). Rapporten pushes ikke; den lastes opp til skolen (repoet er offentlig).
 
 ### Åpne punkter
 - Rapporten er ca. 2650 ord, under forventet 3000–5000.
-- Les gjennom `vedlegg-prompter.md` før den committes.
-- Rapport, vedlegg og endringene i PRD/README/testplan må pushes for at faglærer skal se dem.
+- Last opp rapporten til skolen; lenkene i punkt 8 er relative og virker ikke utenfor repoet.
+- Les gjennom `vedlegg-prompter.md` (pushet til offentlig repo).
