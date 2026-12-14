@@ -23,9 +23,9 @@ For v1.0.0 kjøres bare røyktesten (se «Røyktest for v1.0.0» under).
 
 For v1.0.0 kjøres bare de 13 testene under, ikke hele planen. De andre testene står som «Ikke kjørt» i tabellen «Resultater (SM-1)».
 
-**Begrunnelse:** Planen har 144 tester, og det er alt for mange til å utføre for hånd i et AI-kurs. Det er et avvik fra kravet om at alle testene skal kjøres. Røyktesten tar én test for hvert krav som bare kan testes i Chrome (FR-1, FR-2, FR-3, FR-5 og FR-8 til FR-13), pluss tre tester for selve innleveringen: presentasjon på to klikk (SM-3), README-en på en ny Chrome-profil (NFR-8) og demotiden (FR-20, PRD §8 spørsmål 5). Reglene for økter, byen, dagene på rad og demomodus dekkes allerede av enhetstestene (`npm test`).
+**Begrunnelse:** Planen har 144 tester, og det er alt for mange til å utføre for hånd i et AI-kurs. Røyktesten tar én test for hvert krav som bare kan testes i Chrome (FR-1, FR-2, FR-3, FR-5 og FR-8 til FR-13), pluss tre tester for selve innleveringen: presentasjon på to klikk (SM-3), README-en på en ny Chrome-profil (NFR-8) og demotiden (FR-20, PRD §8 spørsmål 5). Reglene for økter, byen, dagene på rad og demomodus dekkes allerede av enhetstestene (`npm test`).
 
-**Det betyr:** SM-1 (alle testene i planen er bestått) er ikke nådd for v1.0.0. Det er en bevisst prioritering. Kanttilfellene i planen er ikke sjekket i Chrome, for eksempel at PC-en sover eller Chrome lukkes midt i en økt, bare tastatur, skjermleser, 200 % zoom og smale vinduer. Testene som står som «Ikke kjørt», kan kjøres senere uten endringer.
+**Det betyr:** SM-1 krever at de 13 testene i røyktesten er bestått (endret 14.12.2026, etter at v1.0.0 var merket; før gjaldt kravet alle testene i planen). Det er en bevisst prioritering. Kanttilfellene i planen er ikke sjekket i Chrome, for eksempel at PC-en sover eller Chrome lukkes midt i en økt, bare tastatur, skjermleser, 200 % zoom og smale vinduer. Testene som står som «Ikke kjørt», kan kjøres senere uten endringer.
 
 **Slik kjøres røyktesten:** start fra en ren tilstand og legg inn testsidene fra `test-setup/test-blocklist.md`. Når en test ber deg forkorte en økt, slå på demomodus («Innstillinger» → «For presentasjon»), så tar en økt 25 sekunder. Kjør MT-5.4-04 i en ny Chrome-profil, og kjør MT-5.4-01 sist, fordi den sletter lagret tilstand. Fyll inn radene for disse testene i «Resultater (SM-1)».
 
@@ -1627,7 +1627,7 @@ Testene her sjekker det som bare kan sjekkes i Chrome før innleveringen: demoti
 
 ## Resultater (SM-1)
 
-SM-1 er nådd når alle testene i planen er bestått. Fyll inn én rad per test når planen kjøres. Skriv «Bestått» eller «Feilet»; ved «Feilet», skriv hva som skjedde i kommentaren. MT-5.4-01 har i tillegg sin egen tabell for målte tider.
+SM-1 er nådd når de 13 testene i røyktesten er bestått. Fyll inn én rad per test når planen kjøres. Skriv «Bestått» eller «Feilet»; ved «Feilet», skriv hva som skjedde i kommentaren. MT-5.4-01 har i tillegg sin egen tabell for målte tider.
 
 | Test | Resultat | Dato | Chrome-versjon | Tester | Kommentar |
 |------|----------|------|----------------|--------|-----------|

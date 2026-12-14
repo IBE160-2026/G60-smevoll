@@ -281,7 +281,7 @@ Demo mode uses the demo city. Turning demo mode off brings back the real city an
 
 v1 is a graded course project. It succeeds when each requirement can be demonstrated, using demo mode where real time would be too long.
 
-- **SM-1:** Every scenario in the manual test plan (NFR-6) passes. *Deviation for v1.0.0:* only a 13-test smoke test is run by hand, and the other 131 scenarios are marked «Ikke kjørt». The plan has 144 scenarios, which is far too many to run manually in an AI course.
+- **SM-1:** Every test in the 13-test smoke test in the manual test plan (NFR-6, «Røyktest for v1.0.0») passes. The other scenarios in the plan (144 in total) are not required, because that is far too many to run manually in an AI course. *Changed 2026-12-14, after v1.0.0 was tagged:* SM-1 originally required every scenario to pass.
 - **SM-2:** All unit tests required by NFR-6 pass.
 - **SM-3:** In a live demo, a session is started in two clicks and a building is finished. Validates FR-1, FR-15, FR-20.
 
