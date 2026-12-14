@@ -117,4 +117,4 @@
 - [ ] 2026-12-14 [refleksjonsrapport](969-2026-12-14-15-53-13-refleksjonsrapport.md) — rapporten er ca. 2650 ord, under forventet 3000–5000
 - [ ] 2026-12-14 [refleksjonsrapport](969-2026-12-14-15-53-13-refleksjonsrapport.md) — les gjennom vedlegg-prompter.md (pushet til offentlig repo)
 - [x] 2026-12-14 [refleksjonsrapport](969-2026-12-14-15-53-13-refleksjonsrapport.md) — commit og push rapport, vedlegg og endringene i PRD/README/testplan før innlevering (løst 2026-12-14: pushet; rapporten lastes opp til skolen i stedet)
-- [ ] 2026-12-14 [refleksjonsrapport](969-2026-12-14-15-53-13-refleksjonsrapport.md) — last opp rapporten til skolen; lenkene i punkt 8 er relative og virker ikke utenfor repoet
+- [ ] 2026-12-14 [refleksjonsrapport](969-2026-12-14-15-53-13-refleksjonsrapport.md) — last opp rapporten til skolen
