@@ -113,3 +113,7 @@
 - [x] 2026-12-10 [roeyktest-v1](970-2026-12-10-18-00-58-roeyktest-v1.md) — resultatene fra røyktesten er ikke lagret i test-setup/manual-test-plan.md; lagre eller send dem (løst 2026-12-10)
 - [x] 2026-12-10 [roeyktest-v1](970-2026-12-10-18-00-58-roeyktest-v1.md) — MT-5.4-01: mål demotiden på den utpakkede utvidelsen (Chrome nektet .crx) og fyll inn «Målt»-tabellen (løst 2026-12-10: 25 010 ms / 5 013 ms, bestått)
 - [x] 2026-12-10 [roeyktest-v1](970-2026-12-10-18-00-58-roeyktest-v1.md) — MT-5.4-04: kjør README-testen i en ny Chrome-profil på denne PC-en, eller begrunn at den er utelatt (løst 2026-12-10: bestått)
+- [ ] 2026-12-14 [refleksjonsrapport](969-2026-12-14-15-53-13-refleksjonsrapport.md) — rapporten nevner ikke at den er skrevet med hjelp fra Claude Code; vurder å si det
+- [ ] 2026-12-14 [refleksjonsrapport](969-2026-12-14-15-53-13-refleksjonsrapport.md) — rapporten er ca. 2650 ord, under forventet 3000–5000
+- [ ] 2026-12-14 [refleksjonsrapport](969-2026-12-14-15-53-13-refleksjonsrapport.md) — les gjennom vedlegg-prompter.md før commit
+- [ ] 2026-12-14 [refleksjonsrapport](969-2026-12-14-15-53-13-refleksjonsrapport.md) — commit og push rapport, vedlegg og endringene i PRD/README/testplan før innlevering
